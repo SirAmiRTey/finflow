@@ -51,23 +51,20 @@ export const CategoryDrillDrawer: React.FC = () => {
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm transition-opacity animate-fade-in"
+        className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm transition-opacity animate-fade-in"
         onClick={close}
         aria-hidden="true"
       />
 
-      {/* Drawer Container: Right slide-in on desktop, Bottom sheet on mobile */}
+      {/* Drawer Container: Full height viewport coverage */}
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="drill-drawer-title"
-        className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-0 sm:right-0 sm:inset-x-auto z-50 w-full sm:w-[440px] max-h-[88vh] sm:max-h-none sm:h-full rounded-t-3xl sm:rounded-none bg-[#131B2E]/95 backdrop-blur-md border-t sm:border-t-0 sm:border-l border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+        className="fixed inset-y-0 right-0 h-full z-[70] w-full sm:w-[440px] bg-[#131B2E]/95 backdrop-blur-md border-l border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
       >
-        {/* Mobile handle pull bar */}
-        <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 sm:hidden" />
-
-        {/* Drawer Header */}
-        <div className="p-5 sm:p-6 border-b border-dark-border/60 flex items-center justify-between gap-3">
+        {/* Drawer Header with generous top padding */}
+        <div className="p-5 pt-6 sm:p-6 sm:pt-8 border-b border-dark-border/60 flex items-center justify-between gap-3">
           {isLoading || !data ? (
             <div className="flex items-center gap-3 animate-pulse">
               <div className="w-10 h-10 rounded-xl bg-slate-800" />

@@ -62,7 +62,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, [periodsData, setAvailablePeriods]);
 
   return (
-    <header className="sticky top-0 z-40 bg-dark-bg/90 backdrop-blur-xl border-b border-dark-border px-4 lg:px-8 py-2.5 transition-all">
+    <header className="sticky top-0 z-30 bg-dark-bg/90 backdrop-blur-xl border-b border-dark-border px-4 lg:px-8 py-2.5 transition-all">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Top bar row on mobile / Left group on desktop */}
         <div className="flex items-center justify-between md:justify-start gap-4">

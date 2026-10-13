@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Dict, List, Optional, Tuple
 from fastapi import APIRouter, HTTPException, Query, status
@@ -407,12 +407,11 @@ async def get_heatmap(
 
     if period_key in VALID_RANGES:
         now_utc = datetime.now(timezone.utc)
+        today = now_utc.date()
+
         if period_key == "7d":
             total_days = 7
-            date_list = [(now_utc - timedelta(days=7 - i)).date() for i in range(1, 8)]
-        elif period_key == "30d":
-            total_days = 30
-            date_list = [(now_utc - timedelta(days=30 - i)).date() for i in range(1, 31)]
+            date_list = [(today - timedelta(days=6 - i)) for i in range(7)]
         elif period_key == "1y":
             # 12 Jalali months of the year
             total_days = 12
@@ -451,31 +450,37 @@ async def get_heatmap(
                 days=days_list,
                 max_daily_spend=max_spend,
             )
-        else:  # "all"
+        else:  # "30d" or "all"
             total_days = 30
-            date_list = [(now_utc - timedelta(days=30 - i)).date() for i in range(1, 31)]
+            date_list = [(today - timedelta(days=29 - i)) for i in range(30)]
 
         # For 7d, 30d, all:
         first_date = date_list[0]
+        last_date = date_list[-1]
         start_date_bound = datetime.combine(first_date, datetime.min.time(), tzinfo=timezone.utc)
+        end_date_bound = datetime.combine(last_date, datetime.max.time(), tzinfo=timezone.utc)
+
         stmt = (
-            select(
-                func.date(Transaction.transaction_date).label("tx_date"),
-                func.sum(Transaction.amount).label("daily_spend"),
-                func.count(Transaction.id).label("tx_count"),
-            )
+            select(Transaction)
             .where(
                 Transaction.user_id == current_user.id,
                 Transaction.type == "expense",
                 Transaction.transaction_date >= start_date_bound,
+                Transaction.transaction_date <= end_date_bound,
             )
-            .group_by(func.date(Transaction.transaction_date))
         )
-        rows = (await db.execute(stmt)).all()
-        date_spend_map = {row.tx_date: (row.daily_spend, row.tx_count) for row in rows}
+        tx_rows = (await db.execute(stmt)).scalars().all()
+
+        date_spend_map: Dict[str, tuple[Decimal, int]] = {}
+        for tx in tx_rows:
+            tx_dt = tx.transaction_date if tx.transaction_date.tzinfo is not None else tx.transaction_date.replace(tzinfo=timezone.utc)
+            d_key = tx_dt.strftime("%Y-%m-%d")
+            cur_spend, cur_cnt = date_spend_map.get(d_key, (Decimal("0.00"), 0))
+            date_spend_map[d_key] = (cur_spend + tx.amount, cur_cnt + 1)
 
         for idx, d_date in enumerate(date_list):
-            spend, count = date_spend_map.get(d_date, (Decimal("0.00"), 0))
+            d_key = d_date.strftime("%Y-%m-%d")
+            spend, count = date_spend_map.get(d_key, (Decimal("0.00"), 0))
             if spend > max_spend:
                 max_spend = spend
             dt_repr = datetime.combine(d_date, datetime.min.time())
@@ -568,10 +573,10 @@ async def get_cumulative_burn(
 
     if period_key in VALID_RANGES:
         now_utc = datetime.now(timezone.utc)
+        today = now_utc.date()
+
         if period_key == "7d":
-            date_list = [(now_utc - timedelta(days=7 - i)).date() for i in range(1, 8)]
-        elif period_key == "30d":
-            date_list = [(now_utc - timedelta(days=30 - i)).date() for i in range(1, 31)]
+            date_list = [(today - timedelta(days=6 - i)) for i in range(7)]
         elif period_key == "1y":
             # 12 Jalali months of the year
             stmt = (
@@ -622,7 +627,7 @@ async def get_cumulative_burn(
                 crossover_occurred=crossover_occurred,
                 crossover_day=crossover_day,
             )
-        else:  # "all"
+        elif period_key == "all":
             # Distinct periods across all transactions
             periods_stmt = (
                 select(Transaction.j_period)
@@ -679,34 +684,40 @@ async def get_cumulative_burn(
                 crossover_occurred=crossover_occurred,
                 crossover_day=crossover_day,
             )
+        else:  # "30d" (or any daily range fallback)
+            date_list = [(today - timedelta(days=29 - i)) for i in range(30)]
 
         # For 7d and 30d:
         first_date = date_list[0]
+        last_date = date_list[-1]
         start_date_bound = datetime.combine(first_date, datetime.min.time(), tzinfo=timezone.utc)
+        end_date_bound = datetime.combine(last_date, datetime.max.time(), tzinfo=timezone.utc)
+
         stmt = (
-            select(
-                func.date(Transaction.transaction_date).label("tx_date"),
-                Transaction.type,
-                func.sum(Transaction.amount).label("total"),
-            )
+            select(Transaction)
             .where(
                 Transaction.user_id == current_user.id,
                 Transaction.transaction_date >= start_date_bound,
+                Transaction.transaction_date <= end_date_bound,
             )
-            .group_by(func.date(Transaction.transaction_date), Transaction.type)
+            .order_by(Transaction.transaction_date.asc())
         )
-        rows = (await db.execute(stmt)).all()
-        inc_map = {}
-        exp_map = {}
-        for r in rows:
-            if r.type == "income":
-                inc_map[r.tx_date] = r.total
-            elif r.type == "expense":
-                exp_map[r.tx_date] = r.total
+        tx_rows = (await db.execute(stmt)).scalars().all()
+
+        daily_inc_map: Dict[str, Decimal] = {}
+        daily_exp_map: Dict[str, Decimal] = {}
+        for tx in tx_rows:
+            tx_dt = tx.transaction_date if tx.transaction_date.tzinfo is not None else tx.transaction_date.replace(tzinfo=timezone.utc)
+            d_key = tx_dt.strftime("%Y-%m-%d")
+            if tx.type == "income":
+                daily_inc_map[d_key] = daily_inc_map.get(d_key, Decimal("0.00")) + tx.amount
+            elif tx.type == "expense":
+                daily_exp_map[d_key] = daily_exp_map.get(d_key, Decimal("0.00")) + tx.amount
 
         for idx, d_date in enumerate(date_list):
-            d_inc = inc_map.get(d_date, Decimal("0.00"))
-            d_exp = exp_map.get(d_date, Decimal("0.00"))
+            d_key = d_date.strftime("%Y-%m-%d")
+            d_inc = daily_inc_map.get(d_key, Decimal("0.00"))
+            d_exp = daily_exp_map.get(d_key, Decimal("0.00"))
             running_income += d_inc
             running_expense += d_exp
             if running_expense > running_income and not crossover_occurred and running_expense > Decimal("0.00"):

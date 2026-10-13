@@ -45,7 +45,7 @@ export const HeatmapDayInspector: React.FC = () => {
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm transition-opacity animate-fade-in"
+        className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm transition-opacity animate-fade-in"
         onClick={closeInspect}
         aria-hidden="true"
       />
@@ -55,7 +55,7 @@ export const HeatmapDayInspector: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="heatmap-day-title"
-        className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:inset-x-auto z-50 w-full sm:w-[480px] max-h-[88vh] rounded-t-3xl sm:rounded-2xl bg-[#131B2E]/95 backdrop-blur-md border sm:border border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+        className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:inset-x-auto z-[70] w-full sm:w-[480px] max-h-[88vh] rounded-t-3xl sm:rounded-2xl bg-[#131B2E]/95 backdrop-blur-md border sm:border border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
       >
         {/* Mobile drag handle */}
         <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 sm:hidden" />
