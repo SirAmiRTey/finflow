@@ -5,6 +5,8 @@ import { CumulativeBurnChart } from "@/components/dashboard/CumulativeBurnChart"
 import { CategoryWaterfallDonut } from "@/components/dashboard/CategoryWaterfallDonut";
 import { SpendingHeatmap } from "@/components/dashboard/SpendingHeatmap";
 import { TopExpensesCard } from "@/components/dashboard/TopExpensesCard";
+import { CategoryDrillDrawer } from "@/components/dashboard/CategoryDrillDrawer";
+import { HeatmapDayInspector } from "@/components/dashboard/HeatmapDayInspector";
 import { usePeriodStore } from "@/store/usePeriodStore";
 import { getJalaliPeriodLabel } from "@/utils/jalali";
 import { Activity } from "lucide-react";
@@ -67,6 +69,10 @@ export const DashboardView: React.FC<DashboardViewProps> = () => {
           Deep Analytics Engine active for {periodLabel} • Jalali time-series indexed
         </span>
       </footer>
+
+      {/* Drill-down drawers and inspectors */}
+      <CategoryDrillDrawer />
+      <HeatmapDayInspector />
     </div>
   );
 };

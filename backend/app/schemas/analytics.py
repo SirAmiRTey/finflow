@@ -157,3 +157,70 @@ class TopExpensesResponse(BaseModel):
     period: str
     limit: int
     expenses: List[TopExpenseItem]
+
+
+# ------------------------------------------------------------------------------
+# 8. Category Drill-Down
+# ------------------------------------------------------------------------------
+class CategoryDrillCategory(BaseModel):
+    id: UUID
+    name: str
+    type: str
+    icon: str
+    color_hex: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CategoryDrillTransaction(BaseModel):
+    id: UUID
+    amount: Decimal
+    description: Optional[str] = None
+    transaction_date: datetime
+    j_day: int
+    j_period: str
+    account_name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CategoryDrillResponse(BaseModel):
+    category: CategoryDrillCategory
+    total_amount: Decimal
+    transaction_count: int
+    avg_ticket_size: Decimal
+    burn_velocity: Decimal
+    transactions: List[CategoryDrillTransaction]
+    period: Optional[str] = None
+    period_label: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ------------------------------------------------------------------------------
+# 9. Heatmap Day Inspector
+# ------------------------------------------------------------------------------
+class HeatmapDayTransactionItem(BaseModel):
+    id: UUID
+    amount: Decimal
+    description: Optional[str] = None
+    category_name: str
+    category_icon: str
+    category_color: str
+    time: str
+    account_name: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class HeatmapDayResponse(BaseModel):
+    day: int
+    date_label: str
+    total_income: Decimal
+    total_expense: Decimal
+    net_position: Decimal
+    transaction_count: int
+    inflows: List[HeatmapDayTransactionItem]
+    outflows: List[HeatmapDayTransactionItem]
+
+    model_config = ConfigDict(from_attributes=True)

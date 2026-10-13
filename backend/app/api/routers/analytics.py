@@ -35,6 +35,11 @@ from app.schemas.analytics import (
     SankeyResponse,
     TopExpenseItem,
     TopExpensesResponse,
+    CategoryDrillCategory,
+    CategoryDrillResponse,
+    CategoryDrillTransaction,
+    HeatmapDayResponse,
+    HeatmapDayTransactionItem,
 )
 
 router = APIRouter(prefix="/analytics", tags=["Deep Analytics Engine"])
@@ -920,4 +925,193 @@ async def get_top_expenses(
         period=period_key,
         limit=limit,
         expenses=items,
+    )
+
+
+# ------------------------------------------------------------------------------
+# 8. GET /api/analytics/category-drill
+# ------------------------------------------------------------------------------
+@router.get(
+    "/category-drill",
+    response_model=CategoryDrillResponse,
+    summary="Category drill-down analytics & itemized transactions",
+    description="Provides deep metrics (burn velocity, average ticket size, totals) and itemized ledger for a specific category within a time window.",
+)
+async def get_category_drill(
+    current_user: CurrentUserDep,
+    db: SessionDep,
+    category_id: uuid.UUID = Query(..., description="Target category UUID"),
+    period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
+    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+) -> CategoryDrillResponse:
+    # 1. Fetch category ensuring user permission
+    cat_stmt = select(Category).where(
+        Category.id == category_id,
+        (Category.user_id == current_user.id) | (Category.is_system == True),
+    )
+    category = (await db.execute(cat_stmt)).scalar_one_or_none()
+    if not category:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Category not found",
+        )
+
+    # 2. Resolve time scope
+    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, range)
+    tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
+
+    # 3. Compute elapsed days for burn velocity
+    if period_key in VALID_RANGES:
+        if period_key == "7d":
+            days_elapsed = 7
+        elif period_key == "30d":
+            days_elapsed = 30
+        elif period_key == "1y":
+            days_elapsed = 365
+        else:  # "all"
+            min_date_stmt = select(func.min(Transaction.transaction_date)).where(
+                Transaction.user_id == current_user.id,
+                Transaction.category_id == category_id,
+            )
+            min_date = (await db.execute(min_date_stmt)).scalar()
+            if min_date:
+                now_utc = datetime.now(timezone.utc)
+                if min_date.tzinfo is None:
+                    min_date = min_date.replace(tzinfo=timezone.utc)
+                days_elapsed = max(1, (now_utc - min_date).days)
+            else:
+                days_elapsed = 1
+    else:
+        year, month = parse_jalali_period(period_key)
+        days_elapsed = get_elapsed_days_in_period(year, month)
+
+    # 4. Fetch transactions ordered by transaction_date DESC
+    stmt = (
+        select(Transaction)
+        .options(
+            selectinload(Transaction.account),
+        )
+        .where(
+            *tx_filters,
+            Transaction.category_id == category_id,
+        )
+        .order_by(Transaction.transaction_date.desc())
+    )
+    records = (await db.execute(stmt)).scalars().all()
+
+    total_amount = sum((tx.amount for tx in records), Decimal("0.00"))
+    transaction_count = len(records)
+    avg_ticket_size = (
+        round(total_amount / Decimal(transaction_count), 2)
+        if transaction_count > 0
+        else Decimal("0.00")
+    )
+    burn_velocity = (
+        round(total_amount / Decimal(days_elapsed), 2)
+        if days_elapsed > 0
+        else Decimal("0.00")
+    )
+
+    transactions = [
+        CategoryDrillTransaction(
+            id=tx.id,
+            amount=tx.amount,
+            description=tx.description,
+            transaction_date=tx.transaction_date,
+            j_day=tx.j_day,
+            j_period=tx.j_period,
+            account_name=tx.account.name if tx.account else "Unknown Wallet",
+        )
+        for tx in records
+    ]
+
+    return CategoryDrillResponse(
+        category=CategoryDrillCategory(
+            id=category.id,
+            name=category.name,
+            type=category.type,
+            icon=category.icon,
+            color_hex=category.color_hex,
+        ),
+        total_amount=total_amount,
+        transaction_count=transaction_count,
+        avg_ticket_size=avg_ticket_size,
+        burn_velocity=burn_velocity,
+        transactions=transactions,
+        period=period_key,
+        period_label=period_label,
+    )
+
+
+# ------------------------------------------------------------------------------
+# 9. GET /api/analytics/heatmap-day
+# ------------------------------------------------------------------------------
+@router.get(
+    "/heatmap-day",
+    response_model=HeatmapDayResponse,
+    summary="Inspect daily financial activity for calendar heatmap",
+    description="Returns detailed inflows, outflows, and net position for a specific Jalali day within a period.",
+)
+async def get_heatmap_day(
+    current_user: CurrentUserDep,
+    db: SessionDep,
+    day: int = Query(..., ge=1, le=31, description="Jalali day of month (1-31)"),
+    period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
+) -> HeatmapDayResponse:
+    resolved_period = validate_and_resolve_period(period)
+    year, month = parse_jalali_period(resolved_period)
+    month_name = get_jalali_month_name(month)
+    date_label = f"{month_name} {day}, {year}"
+
+    stmt = (
+        select(Transaction)
+        .options(
+            selectinload(Transaction.category),
+            selectinload(Transaction.account),
+        )
+        .where(
+            Transaction.user_id == current_user.id,
+            Transaction.j_period == resolved_period,
+            Transaction.j_day == day,
+        )
+        .order_by(Transaction.transaction_date.desc())
+    )
+    records = (await db.execute(stmt)).scalars().all()
+
+    inflows: List[HeatmapDayTransactionItem] = []
+    outflows: List[HeatmapDayTransactionItem] = []
+    total_income = Decimal("0.00")
+    total_expense = Decimal("0.00")
+
+    for tx in records:
+        time_str = tx.transaction_date.strftime("%H:%M")
+        item = HeatmapDayTransactionItem(
+            id=tx.id,
+            amount=tx.amount,
+            description=tx.description,
+            category_name=tx.category.name if tx.category else "Uncategorized",
+            category_icon=tx.category.icon if tx.category else "circle-dollar-sign",
+            category_color=tx.category.color_hex if tx.category else "#64748B",
+            time=time_str,
+            account_name=tx.account.name if tx.account else None,
+        )
+        if tx.type == "income":
+            total_income += tx.amount
+            inflows.append(item)
+        else:
+            total_expense += tx.amount
+            outflows.append(item)
+
+    net_position = total_income - total_expense
+    transaction_count = len(inflows) + len(outflows)
+
+    return HeatmapDayResponse(
+        day=day,
+        date_label=date_label,
+        total_income=total_income,
+        total_expense=total_expense,
+        net_position=net_position,
+        transaction_count=transaction_count,
+        inflows=inflows,
+        outflows=outflows,
     )

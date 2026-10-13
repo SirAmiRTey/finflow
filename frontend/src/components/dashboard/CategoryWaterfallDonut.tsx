@@ -5,11 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { CategoryIcon } from "@/components/common/CategoryIcon";
 import { usePeriodStore } from "@/store/usePeriodStore";
+import { useCategoryDrillStore } from "@/store/useCategoryDrillStore";
 import { formatKToman, getJalaliPeriodLabel } from "@/utils/jalali";
 import { CategoryBreakdownResponse } from "@/types";
 
 export const CategoryWaterfallDonut: React.FC = () => {
   const { selectedPeriod, selectedRange } = usePeriodStore();
+  const { open: openCategoryDrill } = useCategoryDrillStore();
 
   const { data, isLoading } = useQuery<CategoryBreakdownResponse>({
     queryKey: ["analytics", "category-breakdown", selectedPeriod, selectedRange],
@@ -43,6 +45,17 @@ export const CategoryWaterfallDonut: React.FC = () => {
   const totalSpend = parseFloat(data?.total_spend || "0");
   const hasData = breakdown.length > 0 && totalSpend > 0;
 
+  const handlePieClick = (params: any) => {
+    if (params?.data?.categoryId) {
+      openCategoryDrill(params.data.categoryId);
+    } else if (params?.name) {
+      const found = breakdown.find((b) => b.category_name === params.name);
+      if (found) {
+        openCategoryDrill(found.category_id);
+      }
+    }
+  };
+
   const donutOption = hasData
     ? {
         backgroundColor: "transparent",
@@ -62,6 +75,7 @@ export const CategoryWaterfallDonut: React.FC = () => {
               <div class="text-[11px] text-slate-400 font-medium">${params.name}</div>
               <div class="text-sm font-mono font-bold text-white tabular-nums">${formatKToman(params.value)} <span class="text-[10px] text-slate-400 font-sans font-normal">k-Toman</span></div>
               <div class="text-[11px] text-brand font-semibold">${params.percent}% of spend</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">Click to inspect drill-down</div>
             </div>
           `,
         },
@@ -87,6 +101,7 @@ export const CategoryWaterfallDonut: React.FC = () => {
             data: breakdown.map((item) => ({
               value: parseFloat(item.total_amount),
               name: item.category_name,
+              categoryId: item.category_id,
               itemStyle: { color: item.color_hex || "#3B82F6" },
             })),
           },
@@ -111,12 +126,9 @@ export const CategoryWaterfallDonut: React.FC = () => {
         </div>
 
         {hasData && (
-          <div className="text-right">
-            <span className="text-[10px] text-slate-400 block leading-none">Total Outflow</span>
-            <span className="text-xs font-mono font-bold text-outflow tabular-nums">
-              {formatKToman(totalSpend)} <span className="text-[10px] text-slate-400 font-sans font-normal">k-Toman</span>
-            </span>
-          </div>
+          <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
+            Click slice or category to drill-down
+          </span>
         )}
       </div>
 
@@ -128,6 +140,7 @@ export const CategoryWaterfallDonut: React.FC = () => {
               option={donutOption}
               style={{ width: "100%", height: "100%" }}
               opts={{ renderer: "svg" }}
+              onEvents={{ click: handlePieClick }}
             />
             {/* Center Text inside Donut */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
@@ -142,14 +155,21 @@ export const CategoryWaterfallDonut: React.FC = () => {
           </div>
 
           {/* Ranked Breakdown List */}
-          <div className="md:col-span-7 space-y-3 max-h-[250px] overflow-y-auto pr-1.5">
+          <div className="md:col-span-7 space-y-2 max-h-[250px] overflow-y-auto pr-1.5">
             {breakdown.map((item) => (
-              <div key={item.category_id} className="space-y-1">
+              <div
+                key={item.category_id}
+                onClick={() => openCategoryDrill(item.category_id)}
+                role="button"
+                tabIndex={0}
+                title={`Click to inspect drill-down for ${item.category_name}`}
+                className="group p-1.5 -mx-1.5 rounded-xl hover:bg-dark-hover/70 transition-all cursor-pointer active:scale-[0.99] space-y-1"
+              >
                 <div className="flex items-center justify-between text-xs gap-3">
                   {/* Category icon and full name */}
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
-                      className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                      className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform"
                       style={{
                         backgroundColor: `${item.color_hex}18`,
                         color: item.color_hex,
@@ -159,7 +179,7 @@ export const CategoryWaterfallDonut: React.FC = () => {
                     </div>
                     <span
                       title={item.category_name}
-                      className="font-medium text-slate-200 truncate"
+                      className="font-medium text-slate-200 group-hover:text-white transition-colors truncate"
                     >
                       {item.category_name}
                     </span>

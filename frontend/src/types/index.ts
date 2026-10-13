@@ -202,3 +202,54 @@ export interface TopExpensesResponse {
   expenses: TopExpenseItem[];
 }
 
+export interface CategoryDrillCategory {
+  id: string;
+  name: string;
+  type: string;
+  icon: string;
+  color_hex: string;
+}
+
+export interface CategoryDrillTransaction {
+  id: string;
+  amount: string;
+  description: string | null;
+  transaction_date: string;
+  j_day: number;
+  j_period: string;
+  account_name: string;
+}
+
+export interface CategoryDrillResponse {
+  category: CategoryDrillCategory;
+  total_amount: string;
+  transaction_count: number;
+  avg_ticket_size: string;
+  burn_velocity: string;
+  transactions: CategoryDrillTransaction[];
+  period?: string;
+  period_label?: string;
+}
+
+export interface HeatmapDayTransactionItem {
+  id: string;
+  amount: string;
+  description: string | null;
+  category_name: string;
+  category_icon: string;
+  category_color: string;
+  time: string;
+  account_name?: string | null;
+}
+
+export interface HeatmapDayResponse {
+  day: number;
+  date_label: string;
+  total_income: string;
+  total_expense: string;
+  net_position: string;
+  transaction_count: number;
+  inflows: HeatmapDayTransactionItem[];
+  outflows: HeatmapDayTransactionItem[];
+}
+

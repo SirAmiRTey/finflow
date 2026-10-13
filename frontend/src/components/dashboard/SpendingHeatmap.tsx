@@ -3,11 +3,13 @@ import { Calendar, Flame, TrendingUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { usePeriodStore } from "@/store/usePeriodStore";
+import { useHeatmapInspectStore } from "@/store/useHeatmapInspectStore";
 import { formatKToman, getJalaliPeriodLabel } from "@/utils/jalali";
 import { HeatmapDayItem, HeatmapResponse } from "@/types";
 
 export const SpendingHeatmap: React.FC = () => {
   const { selectedPeriod, selectedRange } = usePeriodStore();
+  const { openInspect } = useHeatmapInspectStore();
   const [hoveredDay, setHoveredDay] = useState<HeatmapDayItem | null>(null);
 
   const { data, isLoading } = useQuery<HeatmapResponse>({
@@ -44,17 +46,17 @@ export const SpendingHeatmap: React.FC = () => {
   const getCellColor = (amountStr: string) => {
     const val = parseFloat(amountStr);
     if (!val || val === 0 || maxSpend === 0) {
-      return "bg-[#162032] border-[#1E293B] text-slate-500";
+      return "bg-[#162032] border-[#1E293B] text-slate-500 hover:border-slate-600";
     }
     const ratio = val / maxSpend;
     if (ratio < 0.25) {
-      return "bg-emerald-950/70 border-emerald-800/60 text-emerald-400";
+      return "bg-emerald-950/70 border-emerald-800/60 text-emerald-400 hover:border-emerald-600";
     } else if (ratio < 0.55) {
-      return "bg-emerald-700/80 border-emerald-600/80 text-white";
+      return "bg-emerald-700/80 border-emerald-600/80 text-white hover:border-emerald-400";
     } else if (ratio < 0.8) {
-      return "bg-amber-600/80 border-amber-500/80 text-white shadow-sm shadow-amber-500/20";
+      return "bg-amber-600/80 border-amber-500/80 text-white shadow-sm shadow-amber-500/20 hover:border-amber-400";
     } else {
-      return "bg-outflow border-red-500 text-white shadow-md shadow-outflow/30";
+      return "bg-outflow border-red-500 text-white shadow-md shadow-outflow/30 hover:border-red-400";
     }
   };
 
@@ -93,15 +95,19 @@ export const SpendingHeatmap: React.FC = () => {
         {days.map((d) => (
           <div
             key={d.day}
+            onClick={() => openInspect(d.day)}
             onMouseEnter={() => setHoveredDay(d)}
             onMouseLeave={() => setHoveredDay(null)}
-            className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-1 cursor-pointer transition-all hover:scale-105 active:scale-95 ${getCellColor(
+            role="button"
+            tabIndex={0}
+            title={`Inspect day ${d.day} (${d.date_label})`}
+            className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-1 cursor-pointer active:scale-95 transition-transform hover:scale-105 ${getCellColor(
               d.amount
             )}`}
           >
-            <span className="text-[10px] font-mono tabular-nums font-bold leading-none">{d.day}</span>
+            <span className="text-[10px] font-mono tabular-nums font-bold leading-tight">{d.day}</span>
             {parseFloat(d.amount) > 0 && (
-              <span className="text-[8px] font-mono tabular-nums opacity-80 mt-0.5 truncate max-w-full">
+              <span className="text-[10px] font-mono tabular-nums opacity-90 truncate max-w-full leading-tight">
                 {formatKToman(d.amount)}
               </span>
             )}
@@ -118,7 +124,7 @@ export const SpendingHeatmap: React.FC = () => {
               {formatKToman(hoveredDay.amount)} <span className="text-[10px] text-slate-400 font-sans font-normal">k-Toman</span>
             </span>
             <span className="text-slate-400 text-[11px] font-sans">
-              ({hoveredDay.transaction_count} {hoveredDay.transaction_count === 1 ? "entry" : "entries"})
+              ({hoveredDay.transaction_count} {hoveredDay.transaction_count === 1 ? "entry" : "entries"} • Click to inspect)
             </span>
           </div>
         ) : (
@@ -139,7 +145,7 @@ export const SpendingHeatmap: React.FC = () => {
             )}
           </div>
         )}
-        <span className="text-[10px] text-slate-500 hidden sm:inline">Hover square to inspect</span>
+        <span className="text-[10px] text-slate-500 hidden sm:inline">Click day square to inspect</span>
       </div>
     </div>
   );

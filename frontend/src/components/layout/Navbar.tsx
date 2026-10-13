@@ -138,7 +138,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={goToPreviousPeriod}
                 title="Previous Month"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
+                className="p-2.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -162,14 +162,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={goToNextPeriod}
                 title="Next Month"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
+                className="p-2.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {/* Dashboard Time Range Selector Pill-Tabs [ 7D | 30D | 1Y | ALL ] */}
-            <div className="flex items-center bg-dark-surface/90 border border-dark-border rounded-xl p-0.5 shadow-inner">
+            <div className="flex items-center gap-1.5 bg-dark-surface/90 border border-dark-border rounded-xl p-0.5 shadow-inner">
               {(["7d", "30d", "1y", "all"] as const).map((r) => {
                 const labelMap = { "7d": "7D", "30d": "30D", "1y": "1Y", all: "ALL" };
                 const isActive = selectedRange === r;
