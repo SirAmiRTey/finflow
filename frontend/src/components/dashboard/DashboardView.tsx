@@ -1,5 +1,6 @@
 import React from "react";
 import { OverviewKPIs } from "@/components/dashboard/OverviewKPIs";
+import { DebtSummaryCard } from "@/components/debts/DebtSummaryCard";
 import { CashFlowSankey } from "@/components/dashboard/CashFlowSankey";
 import { CumulativeBurnChart } from "@/components/dashboard/CumulativeBurnChart";
 import { CategoryWaterfallDonut } from "@/components/dashboard/CategoryWaterfallDonut";
@@ -13,9 +14,14 @@ import { Activity } from "lucide-react";
 
 interface DashboardViewProps {
   onOpenFastEntry: () => void;
+  onNavigateToDebts?: () => void;
+  onOpenCreateDebt?: () => void;
 }
 
-export const DashboardView: React.FC<DashboardViewProps> = () => {
+export const DashboardView: React.FC<DashboardViewProps> = ({
+  onNavigateToDebts = () => {},
+  onOpenCreateDebt = () => {},
+}) => {
   const { selectedPeriod, selectedRange } = usePeriodStore();
 
   const periodLabel = selectedRange
@@ -29,6 +35,14 @@ export const DashboardView: React.FC<DashboardViewProps> = () => {
       {/* Executive KPI Banner */}
       <section aria-label="Executive Overview KPIs">
         <OverviewKPIs />
+      </section>
+
+      {/* Debts & Credits Summary Card */}
+      <section aria-label="Debts and Receivables Overview">
+        <DebtSummaryCard
+          onNavigateToDebts={onNavigateToDebts}
+          onOpenCreateModal={onOpenCreateDebt}
+        />
       </section>
 
       {/* Main Flow Section: Cash Flow Sankey Flow */}

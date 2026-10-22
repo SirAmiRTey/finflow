@@ -10,17 +10,18 @@ import {
   Calendar,
   BarChart3,
   Receipt,
+  Scale,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { useAuthStore } from "@/store/useAuthStore";
 import { usePeriodStore } from "@/store/usePeriodStore";
 import { formatKToman } from "@/utils/jalali";
-import { PeriodsResponse } from "@/types";
+import { DebtSummary, PeriodsResponse } from "@/types";
 
 interface NavbarProps {
-  currentView: "dashboard" | "transactions";
-  onViewChange: (view: "dashboard" | "transactions") => void;
+  currentView: "dashboard" | "transactions" | "debts";
+  onViewChange: (view: "dashboard" | "transactions" | "debts") => void;
   onOpenFastEntry: () => void;
   onOpenAuth: () => void;
 }
@@ -50,6 +51,16 @@ export const Navbar: React.FC<NavbarProps> = ({
     queryKey: ["analytics", "periods"],
     queryFn: async () => {
       const res = await apiClient.get<PeriodsResponse>("/analytics/periods");
+      return res.data;
+    },
+    enabled: isAuthenticated,
+  });
+
+  // Fetch debt summary for overdue notification badge
+  const { data: debtSummary } = useQuery<DebtSummary>({
+    queryKey: ["debts", "summary"],
+    queryFn: async () => {
+      const res = await apiClient.get<DebtSummary>("/debts/summary");
       return res.data;
     },
     enabled: isAuthenticated,
@@ -107,6 +118,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <Receipt className="w-3.5 h-3.5" />
                 <span>Ledger</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onViewChange("debts")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer relative ${
+                  currentView === "debts"
+                    ? "bg-brand text-white shadow-sm shadow-brand/30"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span>Debts & Loans</span>
+                {debtSummary && debtSummary.overdue_count > 0 && (
+                  <span className="w-2 h-2 rounded-full bg-outflow animate-pulse" />
+                )}
               </button>
             </div>
           )}

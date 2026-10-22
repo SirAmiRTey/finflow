@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from app.models.account import Account
     from app.models.category import Category
     from app.models.transaction import Transaction
+    from app.models.debt import Debt
 
 
 class User(Base, TimestampMixin):
@@ -60,6 +61,12 @@ class User(Base, TimestampMixin):
         "Transaction",
         back_populates="user",
         cascade="all, delete-orphan"
+    )
+    debts: Mapped[List["Debt"]] = relationship(
+        "Debt",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="desc(Debt.created_at)"
     )
 
     def __repr__(self) -> str:

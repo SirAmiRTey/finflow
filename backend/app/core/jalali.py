@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import Tuple
+from typing import Optional, Tuple
 import jdatetime
 
 
@@ -111,4 +111,15 @@ def get_elapsed_days_in_period(year: int, month: int) -> int:
         return max(1, min(j_now.day, total_days))
     else:
         return 1
+
+
+def format_jalali_date_str(dt: Optional[datetime]) -> Optional[str]:
+    """
+    Formats a Gregorian datetime as a standard Jalali date string 'YYYY/MM/DD'.
+    Returns None if dt is None.
+    """
+    if dt is None:
+        return None
+    j_year, j_month, j_day, _ = to_jalali_components(dt)
+    return f"{j_year:04d}/{j_month:02d}/{j_day:02d}"
 

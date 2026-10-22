@@ -44,6 +44,14 @@ from app.schemas.analytics import (
     TopExpenseItem,
     TopExpensesResponse,
 )
+from app.schemas.debt import (
+    DebtCreate,
+    DebtUpdate,
+    DebtOut,
+    DebtPaymentCreate,
+    DebtPaymentOut,
+    DebtSummaryOut,
+)
 
 __all__ = [
     "UserRegisterRequest",
@@ -82,4 +90,10 @@ __all__ = [
     "CategoryBreakdownResponse",
     "TopExpenseItem",
     "TopExpensesResponse",
+    "DebtCreate",
+    "DebtUpdate",
+    "DebtOut",
+    "DebtPaymentCreate",
+    "DebtPaymentOut",
+    "DebtSummaryOut",
 ]

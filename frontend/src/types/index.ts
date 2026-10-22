@@ -253,3 +253,85 @@ export interface HeatmapDayResponse {
   outflows: HeatmapDayTransactionItem[];
 }
 
+// -----------------------------------------------------------------------------
+// Debts & Credits Types
+// -----------------------------------------------------------------------------
+export interface DebtPayment {
+  id: string;
+  debt_id: string;
+  account_id?: string | null;
+  amount: string;
+  payment_date: string;
+  j_payment_date: string;
+  notes?: string | null;
+  created_at: string;
+}
+
+export interface Debt {
+  id: string;
+  user_id: string;
+  account_id?: string | null;
+  person_name: string;
+  type: "lent" | "borrowed";
+  amount: string;
+  remaining_amount: string;
+  status: "pending" | "partially_paid" | "settled" | "overdue";
+  description?: string | null;
+  contact_info?: string | null;
+  due_date?: string | null;
+  j_due_date?: string | null;
+  issue_date: string;
+  j_issue_date: string;
+  days_until_due?: number | null;
+  is_overdue: boolean;
+  payments_count: number;
+  payments: DebtPayment[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DebtSummary {
+  total_lent: string;
+  total_borrowed: string;
+  remaining_lent: string;
+  remaining_borrowed: string;
+  net_balance: string;
+  active_lent_count: number;
+  active_borrowed_count: number;
+  overdue_count: number;
+  overdue_amount: string;
+  due_soon_count: number;
+  settled_count: number;
+  settled_amount: string;
+  currency_symbol: string;
+  recent_urgent_debts: Debt[];
+}
+
+export interface CreateDebtPayload {
+  person_name: string;
+  type: "lent" | "borrowed";
+  amount: number | string;
+  due_date?: string | null;
+  issue_date?: string | null;
+  description?: string | null;
+  contact_info?: string | null;
+  account_id?: string | null;
+}
+
+export interface UpdateDebtPayload {
+  person_name?: string;
+  type?: "lent" | "borrowed";
+  amount?: number | string;
+  due_date?: string | null;
+  description?: string | null;
+  contact_info?: string | null;
+  account_id?: string | null;
+}
+
+export interface CreateDebtPaymentPayload {
+  amount: number | string;
+  payment_date?: string | null;
+  notes?: string | null;
+  account_id?: string | null;
+}
+

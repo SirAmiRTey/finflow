@@ -5,15 +5,18 @@ import { AuthModal } from "@/components/auth/AuthModal";
 import { FastEntryModal } from "@/components/transactions/FastEntryModal";
 import { TransactionListView } from "@/components/transactions/TransactionListView";
 import { DashboardView } from "@/components/dashboard/DashboardView";
+import { DebtsView } from "@/components/debts/DebtsView";
+import { CreateDebtModal } from "@/components/debts/CreateDebtModal";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Sparkles, Shield, ArrowRight, Zap, RefreshCw } from "lucide-react";
 
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, fetchProfile, user } = useAuthStore();
 
-  const [currentView, setCurrentView] = useState<"dashboard" | "transactions">("dashboard");
+  const [currentView, setCurrentView] = useState<"dashboard" | "transactions" | "debts">("dashboard");
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isFastEntryOpen, setIsFastEntryOpen] = useState(false);
+  const [isCreateDebtOpen, setIsCreateDebtOpen] = useState(false);
 
   // Sync profile on mount
   useEffect(() => {
@@ -129,10 +132,16 @@ export const App: React.FC = () => {
             </div>
           </div>
         ) : (
-          /* Authenticated Dashboard / Ledger View Switcher */
+          /* Authenticated Dashboard / Ledger / Debts View Switcher */
           <div className="animate-fade-in">
             {currentView === "dashboard" ? (
-              <DashboardView onOpenFastEntry={() => setIsFastEntryOpen(true)} />
+              <DashboardView
+                onOpenFastEntry={() => setIsFastEntryOpen(true)}
+                onNavigateToDebts={() => setCurrentView("debts")}
+                onOpenCreateDebt={() => setIsCreateDebtOpen(true)}
+              />
+            ) : currentView === "debts" ? (
+              <DebtsView onOpenCreateModal={() => setIsCreateDebtOpen(true)} />
             ) : (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -159,6 +168,14 @@ export const App: React.FC = () => {
       {/* Fast Entry Transaction Modal */}
       {isAuthenticated && (
         <FastEntryModal isOpen={isFastEntryOpen} onClose={() => setIsFastEntryOpen(false)} />
+      )}
+
+      {/* Global Create Debt Modal */}
+      {isAuthenticated && (
+        <CreateDebtModal
+          isOpen={isCreateDebtOpen}
+          onClose={() => setIsCreateDebtOpen(false)}
+        />
       )}
     </div>
   );

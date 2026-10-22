@@ -10,6 +10,7 @@ from app.api.routers import (
     analytics_router,
     auth_router,
     categories_router,
+    debts_router,
     transactions_router,
 )
 from app.core.config import settings
@@ -66,6 +67,7 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(accounts_router, prefix="/api")
 app.include_router(categories_router, prefix="/api")
 app.include_router(transactions_router, prefix="/api")
+app.include_router(debts_router, prefix="/api")
 app.include_router(analytics_router, prefix="/api")
 
 

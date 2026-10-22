@@ -95,3 +95,54 @@ export function formatKToman(amount: number | string, includeSuffix = false): st
 
   return includeSuffix ? `${formatted} k-Toman` : formatted;
 }
+
+/**
+ * Returns human-readable relative due status for debts with styling tokens.
+ */
+export function formatJalaliRelativeDue(daysUntilDue?: number | null, isSettled = false): {
+  label: string;
+  badgeClass: string;
+  isOverdue: boolean;
+} {
+  if (isSettled) {
+    return {
+      label: "تسویه شده (Settled)",
+      badgeClass: "text-inflow bg-inflow/10 border-inflow/30",
+      isOverdue: false,
+    };
+  }
+  if (daysUntilDue === undefined || daysUntilDue === null) {
+    return {
+      label: "بدون سررسید",
+      badgeClass: "text-slate-400 bg-slate-800/40 border-slate-700/40",
+      isOverdue: false,
+    };
+  }
+  if (daysUntilDue < 0) {
+    const overdueDays = Math.abs(daysUntilDue);
+    return {
+      label: `${overdueDays} روز معوق (Overdue)`,
+      badgeClass: "text-outflow bg-outflow/10 border-outflow/30 font-semibold animate-pulse",
+      isOverdue: true,
+    };
+  }
+  if (daysUntilDue === 0) {
+    return {
+      label: "سررسید امروز (Due Today)",
+      badgeClass: "text-amber-400 bg-amber-400/10 border-amber-400/30 font-semibold",
+      isOverdue: false,
+    };
+  }
+  if (daysUntilDue <= 3) {
+    return {
+      label: `${daysUntilDue} روز مانده`,
+      badgeClass: "text-amber-400 bg-amber-400/10 border-amber-400/30",
+      isOverdue: false,
+    };
+  }
+  return {
+    label: `${daysUntilDue} روز مانده`,
+    badgeClass: "text-cyan-400 bg-cyan-400/10 border-cyan-400/20",
+    isOverdue: false,
+  };
+}
