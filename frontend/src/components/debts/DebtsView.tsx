@@ -220,12 +220,12 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
       {/* Filter Tabs & Search Bar */}
       <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Segmented Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-dark-bg/80 rounded-xl border border-dark-border/80">
+          {/* Segmented Filter Pills (Horizontal swipeable on mobile) */}
+          <div className="flex items-center gap-1.5 p-1 bg-dark-bg/80 rounded-xl border border-dark-border/80 overflow-x-auto no-scrollbar scroll-smooth w-full md:w-auto">
             <button
               type="button"
               onClick={() => setActiveFilter("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                 activeFilter === "all"
                   ? "bg-brand text-white shadow-sm"
                   : "text-slate-400 hover:text-white"
@@ -236,7 +236,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
             <button
               type="button"
               onClick={() => setActiveFilter("lent")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
                 activeFilter === "lent"
                   ? "bg-inflow text-dark-bg font-bold shadow-sm"
                   : "text-slate-400 hover:text-white"
@@ -248,7 +248,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
             <button
               type="button"
               onClick={() => setActiveFilter("borrowed")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
                 activeFilter === "borrowed"
                   ? "bg-outflow text-white font-bold shadow-sm"
                   : "text-slate-400 hover:text-white"
@@ -260,7 +260,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
             <button
               type="button"
               onClick={() => setActiveFilter("overdue")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
                 activeFilter === "overdue"
                   ? "bg-outflow/20 text-outflow border border-outflow/40 font-bold"
                   : "text-slate-400 hover:text-white"
@@ -272,7 +272,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
             <button
               type="button"
               onClick={() => setActiveFilter("settled")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
                 activeFilter === "settled"
                   ? "bg-emerald-500/20 text-inflow border border-inflow/30 font-bold"
                   : "text-slate-400 hover:text-white"

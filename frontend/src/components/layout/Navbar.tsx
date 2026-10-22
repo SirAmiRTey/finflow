@@ -24,6 +24,8 @@ interface NavbarProps {
   onViewChange: (view: "dashboard" | "transactions" | "debts") => void;
   onOpenFastEntry: () => void;
   onOpenAuth: () => void;
+  isProfileOpen?: boolean;
+  onToggleProfile?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -31,6 +33,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onViewChange,
   onOpenFastEntry,
   onOpenAuth,
+  isProfileOpen,
+  onToggleProfile,
 }) => {
   const { user, totalLiquidity, isAuthenticated, logout } = useAuthStore();
   const {
@@ -44,7 +48,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     goToNextPeriod,
   } = usePeriodStore();
 
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [localShowProfile, setLocalShowProfile] = useState(false);
+  const showProfileMenu = isProfileOpen !== undefined ? isProfileOpen : localShowProfile;
+  const toggleProfile = onToggleProfile || (() => setLocalShowProfile((prev) => !prev));
 
   // Sync available Jalali periods from backend
   const { data: periodsData } = useQuery<PeriodsResponse>({
@@ -92,9 +98,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* View Switcher Tabs (Segmented control) */}
+          {/* View Switcher Tabs (Segmented control) - Desktop only (Mobile uses BottomNav) */}
           {isAuthenticated && (
-            <div className="flex items-center p-1 bg-dark-surface/90 border border-dark-border rounded-xl">
+            <div className="hidden md:flex items-center p-1 bg-dark-surface/90 border border-dark-border rounded-xl">
               <button
                 type="button"
                 onClick={() => onViewChange("dashboard")}
@@ -142,7 +148,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="md:hidden">
               <button
                 type="button"
-                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                onClick={toggleProfile}
                 className="w-8 h-8 rounded-xl bg-dark-surface border border-dark-border flex items-center justify-center text-slate-300"
               >
                 <User className="w-4 h-4" />
@@ -227,15 +233,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
 
-            {/* "+ New Transaction" Button */}
+            {/* "+ New Transaction" Button (Desktop only; Mobile has center FAB) */}
             <button
               type="button"
               onClick={onOpenFastEntry}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-md shadow-brand/25 transition-all cursor-pointer active:scale-95"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-md shadow-brand/25 transition-all cursor-pointer active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New</span>
-              <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.2 text-[9px] font-mono bg-white/20 rounded">
+              <kbd className="ml-1 px-1.5 py-0.2 text-[9px] font-mono bg-white/20 rounded">
                 N
               </kbd>
             </button>
@@ -244,7 +250,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative hidden md:block">
               <button
                 type="button"
-                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                onClick={toggleProfile}
                 className="w-8 h-8 rounded-xl bg-dark-surface border border-dark-border hover:border-slate-600 flex items-center justify-center text-slate-300 hover:text-white transition-all cursor-pointer"
               >
                 <User className="w-4 h-4" />
@@ -264,7 +270,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setShowProfileMenu(false);
+                      if (onToggleProfile) onToggleProfile();
+                      else setLocalShowProfile(false);
                       logout();
                     }}
                     className="w-full mt-1 px-3 py-2 rounded-xl text-xs font-medium text-outflow hover:bg-outflow-dim flex items-center gap-2 transition-colors cursor-pointer"
@@ -305,7 +312,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => {
-              setShowProfileMenu(false);
+              if (onToggleProfile) onToggleProfile();
+              else setLocalShowProfile(false);
               logout();
             }}
             className="w-full mt-2 py-1.5 rounded-lg text-xs font-medium text-outflow hover:bg-outflow-dim flex items-center justify-center gap-2 cursor-pointer"

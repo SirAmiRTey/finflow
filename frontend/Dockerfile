@@ -24,6 +24,9 @@ RUN rm -rf /usr/share/nginx/html/*
 # Copy built artifacts from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+# Validate that modern index.html exists and is properly populated
+RUN test -s /usr/share/nginx/html/index.html || (echo "ERROR: index.html not found or empty in /usr/share/nginx/html" && exit 1)
+
 # Copy custom Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 

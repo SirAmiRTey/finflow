@@ -60,12 +60,27 @@ export const SpendingHeatmap: React.FC = () => {
     }
   };
 
+  // Helper for mobile ultra-compact amount formatting to prevent cell clipping
+  const formatCellAmount = (amountStr: string) => {
+    const val = parseFloat(amountStr);
+    if (!val || val === 0) return null;
+    if (val >= 1000) {
+      return (
+        <>
+          <span className="sm:hidden">{val >= 10000 ? `${Math.round(val / 1000)}m` : `${(val / 1000).toFixed(1)}k`}</span>
+          <span className="hidden sm:inline">{formatKToman(amountStr)}</span>
+        </>
+      );
+    }
+    return <span>{Math.round(val)}</span>;
+  };
+
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden flex flex-col justify-between">
+    <div className="p-4 sm:p-6 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden flex flex-col justify-between">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 mb-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400">
+          <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 shrink-0">
             <Calendar className="w-4 h-4" />
           </div>
           <div>
@@ -77,21 +92,21 @@ export const SpendingHeatmap: React.FC = () => {
         </div>
 
         {/* Legend */}
-        <div className="flex items-center gap-2 text-[10px] text-slate-400">
-          <span>0 spend</span>
+        <div className="flex items-center gap-1.5 text-[9px] sm:text-[10px] text-slate-400 self-end sm:self-auto">
+          <span>Zero</span>
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded bg-[#162032] border border-[#1E293B]" />
-            <div className="w-3 h-3 rounded bg-emerald-950/70 border border-emerald-800/60" />
-            <div className="w-3 h-3 rounded bg-emerald-700/80 border border-emerald-600/80" />
-            <div className="w-3 h-3 rounded bg-amber-600/80 border border-amber-500/80" />
-            <div className="w-3 h-3 rounded bg-outflow border border-red-500" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-[#162032] border border-[#1E293B]" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-emerald-950/70 border border-emerald-800/60" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-emerald-700/80 border border-emerald-600/80" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-amber-600/80 border border-amber-500/80" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-outflow border border-red-500" />
           </div>
-          <span>Peak spend</span>
+          <span>Peak</span>
         </div>
       </div>
 
       {/* Heatmap Grid */}
-      <div className="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-11 lg:grid-cols-16 gap-2 my-2">
+      <div className="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-11 lg:grid-cols-16 gap-1.5 sm:gap-2 my-1">
         {days.map((d) => (
           <div
             key={d.day}
@@ -101,14 +116,16 @@ export const SpendingHeatmap: React.FC = () => {
             role="button"
             tabIndex={0}
             title={`Inspect day ${d.day} (${d.date_label})`}
-            className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-1 cursor-pointer active:scale-95 transition-transform hover:scale-105 ${getCellColor(
+            className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-0.5 sm:p-1 cursor-pointer active:scale-90 transition-all hover:scale-105 select-none ${getCellColor(
               d.amount
             )}`}
           >
-            <span className="text-[10px] font-mono tabular-nums font-bold leading-tight">{d.day}</span>
+            <span className="text-[10px] sm:text-xs font-mono tabular-nums font-bold leading-tight">
+              {d.day}
+            </span>
             {parseFloat(d.amount) > 0 && (
-              <span className="text-[10px] font-mono tabular-nums opacity-90 truncate max-w-full leading-tight">
-                {formatKToman(d.amount)}
+              <span className="text-[8px] sm:text-[10px] font-mono tabular-nums opacity-90 truncate max-w-full leading-none mt-0.5">
+                {formatCellAmount(d.amount)}
               </span>
             )}
           </div>
@@ -116,19 +133,19 @@ export const SpendingHeatmap: React.FC = () => {
       </div>
 
       {/* Footer Info / Hovered Tooltip */}
-      <div className="mt-4 pt-3 border-t border-dark-border/60 flex items-center justify-between text-xs min-h-[32px]">
+      <div className="mt-3 pt-2.5 border-t border-dark-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs gap-2 min-h-[32px]">
         {hoveredDay ? (
-          <div className="flex items-center gap-2 text-white animate-fade-in font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-white animate-fade-in font-mono tabular-nums">
             <span className="font-semibold text-cyan-400 font-sans">{hoveredDay.date_label}:</span>
             <span className="font-mono tabular-nums font-bold text-white">
               {formatKToman(hoveredDay.amount)} <span className="text-[10px] text-slate-400 font-sans font-normal">k-Toman</span>
             </span>
             <span className="text-slate-400 text-[11px] font-sans">
-              ({hoveredDay.transaction_count} {hoveredDay.transaction_count === 1 ? "entry" : "entries"} • Click to inspect)
+              ({hoveredDay.transaction_count} {hoveredDay.transaction_count === 1 ? "entry" : "entries"} • Tap to inspect)
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-4 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] text-slate-400">
             <span className="flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5 text-brand" />
               <span>
@@ -139,13 +156,13 @@ export const SpendingHeatmap: React.FC = () => {
               <span className="flex items-center gap-1">
                 <Flame className="w-3.5 h-3.5 text-outflow" />
                 <span>
-                  Peak day burn: <strong className="text-white font-mono tabular-nums">{formatKToman(maxSpend)} <span className="text-[10px] text-slate-400 font-sans font-normal">k-Toman</span></strong>
+                  Peak day: <strong className="text-white font-mono tabular-nums">{formatKToman(maxSpend)} <span className="text-[10px] text-slate-400 font-sans font-normal">k-T</span></strong>
                 </span>
               </span>
             )}
           </div>
         )}
-        <span className="text-[10px] text-slate-500 hidden sm:inline">Click day square to inspect</span>
+        <span className="text-[10px] text-slate-500 hidden sm:inline">Tap day cell to inspect</span>
       </div>
     </div>
   );

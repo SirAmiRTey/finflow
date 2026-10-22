@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
-import { MobileFAB } from "@/components/layout/MobileFAB";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { FastEntryModal } from "@/components/transactions/FastEntryModal";
 import { TransactionListView } from "@/components/transactions/TransactionListView";
@@ -17,6 +17,7 @@ export const App: React.FC = () => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isFastEntryOpen, setIsFastEntryOpen] = useState(false);
   const [isCreateDebtOpen, setIsCreateDebtOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   // Sync profile on mount
   useEffect(() => {
@@ -58,10 +59,12 @@ export const App: React.FC = () => {
         onViewChange={setCurrentView}
         onOpenFastEntry={() => setIsFastEntryOpen(true)}
         onOpenAuth={() => setIsAuthModalOpen(true)}
+        isProfileOpen={isProfileOpen}
+        onToggleProfile={() => setIsProfileOpen((prev) => !prev)}
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 pb-24 sm:pb-12">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 pb-28 sm:pb-12">
         {isLoading ? (
           <div className="py-24 flex flex-col items-center justify-center gap-3">
             <div className="w-10 h-10 border-2 border-brand/30 border-t-brand rounded-full animate-spin" />
@@ -159,8 +162,15 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Persistent Mobile Floating Action Button */}
-      {isAuthenticated && <MobileFAB onClick={() => setIsFastEntryOpen(true)} />}
+      {/* Native-feeling Mobile Bottom Navigation Bar */}
+      {isAuthenticated && (
+        <MobileBottomNav
+          currentView={currentView}
+          onViewChange={setCurrentView}
+          onOpenFastEntry={() => setIsFastEntryOpen(true)}
+          onOpenProfile={() => setIsProfileOpen((prev) => !prev)}
+        />
+      )}
 
       {/* Auth Modal */}
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />

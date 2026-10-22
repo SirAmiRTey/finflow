@@ -167,9 +167,9 @@ async def get_overview(
     current_user: CurrentUserDep,
     db: SessionDep,
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
-    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> OverviewAnalyticsResponse:
-    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, range)
+    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, time_range)
     tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
 
     # Inflow and Outflow sums
@@ -272,9 +272,9 @@ async def get_sankey(
     current_user: CurrentUserDep,
     db: SessionDep,
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
-    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> SankeyResponse:
-    period_key, _, start_dt, end_dt = resolve_time_scope(period, range)
+    period_key, _, start_dt, end_dt = resolve_time_scope(period, time_range)
     tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
     pool_node_name = "Total Inflow Pool"
 
@@ -398,9 +398,9 @@ async def get_heatmap(
     current_user: CurrentUserDep,
     db: SessionDep,
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
-    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> HeatmapResponse:
-    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, range)
+    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, time_range)
 
     days_list: List[HeatmapDayItem] = []
     max_spend = Decimal("0.00")
@@ -561,9 +561,9 @@ async def get_cumulative_burn(
     current_user: CurrentUserDep,
     db: SessionDep,
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
-    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> CumulativeBurnResponse:
-    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, range)
+    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, time_range)
 
     days_data: List[CumulativeBurnDay] = []
     running_income = Decimal("0.00")
@@ -830,9 +830,9 @@ async def get_category_breakdown(
     current_user: CurrentUserDep,
     db: SessionDep,
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
-    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> CategoryBreakdownResponse:
-    period_key, _, start_dt, end_dt = resolve_time_scope(period, range)
+    period_key, _, start_dt, end_dt = resolve_time_scope(period, time_range)
     tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
 
     stmt = (
@@ -894,10 +894,10 @@ async def get_top_expenses(
     current_user: CurrentUserDep,
     db: SessionDep,
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
-    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
     limit: int = Query(5, ge=1, le=50, description="Number of entries to return"),
 ) -> TopExpensesResponse:
-    period_key, _, start_dt, end_dt = resolve_time_scope(period, range)
+    period_key, _, start_dt, end_dt = resolve_time_scope(period, time_range)
     tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
 
     stmt = (
@@ -953,7 +953,7 @@ async def get_category_drill(
     db: SessionDep,
     category_id: uuid.UUID = Query(..., description="Target category UUID"),
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
-    range: Optional[str] = Query(None, description="Time range: '7d', '30d', '1y', 'all'"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> CategoryDrillResponse:
     # 1. Fetch category ensuring user permission
     cat_stmt = select(Category).where(
@@ -968,7 +968,7 @@ async def get_category_drill(
         )
 
     # 2. Resolve time scope
-    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, range)
+    period_key, period_label, start_dt, end_dt = resolve_time_scope(period, time_range)
     tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
 
     # 3. Compute elapsed days for burn velocity
@@ -1068,8 +1068,12 @@ async def get_heatmap_day(
     db: SessionDep,
     day: int = Query(..., ge=1, le=31, description="Jalali day of month (1-31)"),
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
+    time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> HeatmapDayResponse:
-    resolved_period = validate_and_resolve_period(period)
+    if time_range or (period and period.strip() in VALID_RANGES):
+        resolved_period = get_current_jalali_period()
+    else:
+        resolved_period = validate_and_resolve_period(period)
     year, month = parse_jalali_period(resolved_period)
     month_name = get_jalali_month_name(month)
     date_label = f"{month_name} {day}, {year}"
