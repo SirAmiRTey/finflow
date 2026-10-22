@@ -83,7 +83,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
   });
 
   const handleDeleteDebt = (id: string, name: string) => {
-    if (window.confirm(`آیا از حذف پرونده بدهی/طلب «${name}» اطمینان دارید؟ تمامی تاریخچه پرداخت‌های آن نیز حذف خواهد شد.`)) {
+    if (window.confirm(`Are you sure you want to delete the debt/loan record for "${name}"? All payment history will also be removed.`)) {
       deleteMutation.mutate(id);
     }
   };
@@ -105,10 +105,10 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
             </div>
             <div>
               <h2 className="text-xl font-extrabold text-white tracking-tight">
-                دفتر مطالبات و بدهی‌ها (Debts & Loans)
+                Debts & Receivables Ledger
               </h2>
               <p className="text-xs text-slate-400">
-                ردیابی مطالبات، دیون مالی، سررسیدها و تسویه‌های مرحله‌ای
+                Track counterparties, maturities, promissory notes & installment settlements
               </p>
             </div>
           </div>
@@ -123,7 +123,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
           className="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-lg shadow-brand/30 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>ثبت بدهی یا طلب جدید</span>
+          <span>New Debt / Loan</span>
         </button>
       </div>
 
@@ -133,7 +133,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
           {/* Receivables */}
           <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-inflow/40 transition-all">
             <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-medium">طلب‌های من (Receivable)</span>
+              <span className="text-xs font-medium">Receivables (Lent)</span>
               <div className="p-1.5 rounded-lg bg-inflow/10 text-inflow">
                 <ArrowUpRight className="w-4 h-4" />
               </div>
@@ -143,15 +143,15 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               <span className="text-xs font-sans font-normal text-slate-400">k-Toman</span>
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-dark-border/60">
-              <span>بدهکاران فعال:</span>
-              <span className="font-mono text-slate-300 font-semibold">{summary.active_lent_count} پرونده</span>
+              <span>Active Borrowers:</span>
+              <span className="font-mono text-slate-300 font-semibold">{summary.active_lent_count} records</span>
             </div>
           </div>
 
           {/* Payables */}
           <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-outflow/40 transition-all">
             <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-medium">بدهی‌های من (Payable)</span>
+              <span className="text-xs font-medium">Payables (Borrowed)</span>
               <div className="p-1.5 rounded-lg bg-outflow/10 text-outflow">
                 <ArrowDownRight className="w-4 h-4" />
               </div>
@@ -161,15 +161,15 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               <span className="text-xs font-sans font-normal text-slate-400">k-Toman</span>
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-dark-border/60">
-              <span>بستانکاران فعال:</span>
-              <span className="font-mono text-slate-300 font-semibold">{summary.active_borrowed_count} پرونده</span>
+              <span>Active Lenders:</span>
+              <span className="font-mono text-slate-300 font-semibold">{summary.active_borrowed_count} records</span>
             </div>
           </div>
 
           {/* Net Position */}
           <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-brand/40 transition-all">
             <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-medium">تراز خالص مطالبات</span>
+              <span className="text-xs font-medium">Net Position</span>
               <div className="p-1.5 rounded-lg bg-brand/10 text-brand">
                 <Scale className="w-4 h-4" />
               </div>
@@ -183,9 +183,9 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               <span className="text-xs font-sans font-normal text-slate-400">k-Toman</span>
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-dark-border/60">
-              <span>وضعیت تراز:</span>
+              <span>Status:</span>
               <span className={`font-semibold ${parseFloat(summary.net_balance) >= 0 ? "text-inflow" : "text-outflow"}`}>
-                {parseFloat(summary.net_balance) >= 0 ? "مازاد طلبکاری" : "مازاد بدهکاری"}
+                {parseFloat(summary.net_balance) >= 0 ? "Net Creditor" : "Net Debtor"}
               </span>
             </div>
           </div>
@@ -193,7 +193,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
           {/* Overdue & Urgent */}
           <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-amber-400/40 transition-all">
             <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-medium">معوقات و سررسیدها</span>
+              <span className="text-xs font-medium">Overdue & Maturities</span>
               <div
                 className={`p-1.5 rounded-lg ${
                   summary.overdue_count > 0 ? "bg-outflow/15 text-outflow" : "bg-amber-400/10 text-amber-400"
@@ -204,14 +204,14 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
             </div>
             <div className="text-xl sm:text-2xl font-mono font-bold text-white tracking-tight tabular-nums">
               {summary.overdue_count > 0 ? (
-                <span className="text-outflow">{summary.overdue_count} معوق</span>
+                <span className="text-outflow">{summary.overdue_count} Overdue</span>
               ) : (
-                <span className="text-inflow">صفر معوق</span>
+                <span className="text-inflow">0 Overdue</span>
               )}
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-dark-border/60">
-              <span>در ۷ روز آینده:</span>
-              <span className="font-mono text-amber-400 font-semibold">{summary.due_soon_count} سررسید</span>
+              <span>Due in 7 days:</span>
+              <span className="font-mono text-amber-400 font-semibold">{summary.due_soon_count} pending</span>
             </div>
           </div>
         </div>
@@ -231,7 +231,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              همه ({summary ? summary.active_lent_count + summary.active_borrowed_count + summary.settled_count : 0})
+              All ({summary ? summary.active_lent_count + summary.active_borrowed_count + summary.settled_count : 0})
             </button>
             <button
               type="button"
@@ -243,7 +243,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               }`}
             >
               <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>طلب‌های من ({summary?.active_lent_count || 0})</span>
+              <span>Receivables ({summary?.active_lent_count || 0})</span>
             </button>
             <button
               type="button"
@@ -255,7 +255,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               }`}
             >
               <ArrowDownRight className="w-3.5 h-3.5" />
-              <span>بدهی‌های من ({summary?.active_borrowed_count || 0})</span>
+              <span>Payables ({summary?.active_borrowed_count || 0})</span>
             </button>
             <button
               type="button"
@@ -267,7 +267,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>معوقات ({summary?.overdue_count || 0})</span>
+              <span>Overdue ({summary?.overdue_count || 0})</span>
             </button>
             <button
               type="button"
@@ -279,7 +279,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>تسویه شده ({summary?.settled_count || 0})</span>
+              <span>Settled ({summary?.settled_count || 0})</span>
             </button>
           </div>
 
@@ -292,7 +292,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               </div>
               <input
                 type="text"
-                placeholder="جستجوی نام شخص یا توضیحات..."
+                placeholder="Search counterparty or notes..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pr-9 pl-3 py-1.5 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand placeholder:text-slate-500"
@@ -309,12 +309,12 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
               }}
               className="px-3 py-1.5 rounded-xl bg-dark-bg border border-dark-border text-slate-300 text-xs focus:outline-none focus:border-brand cursor-pointer"
             >
-              <option value="due_date-asc">سررسید (نزدیک‌ترین)</option>
-              <option value="due_date-desc">سررسید (دورترین)</option>
-              <option value="remaining_amount-desc">مانده (بیشترین)</option>
-              <option value="remaining_amount-asc">مانده (کمترین)</option>
-              <option value="created_at-desc">جدیدترین</option>
-              <option value="person_name-asc">نام (الفبا)</option>
+              <option value="due_date-asc">Maturity (Earliest)</option>
+              <option value="due_date-desc">Maturity (Latest)</option>
+              <option value="remaining_amount-desc">Balance (Highest)</option>
+              <option value="remaining_amount-asc">Balance (Lowest)</option>
+              <option value="created_at-desc">Newest Added</option>
+              <option value="person_name-asc">Name (A-Z)</option>
             </select>
           </div>
         </div>
@@ -370,7 +370,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                                 : "bg-outflow/10 text-outflow border-outflow/30"
                             }`}
                           >
-                            {isLent ? "طلبکارم" : "بدهکارم"}
+                            {isLent ? "Receivable" : "Payable"}
                           </span>
                         </div>
 
@@ -404,18 +404,18 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(debt)}
-                            className="w-full text-right px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-dark-hover hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-dark-hover hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5 text-brand" />
-                            <span>ویرایش مشخصات</span>
+                            <span>Edit Terms</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteDebt(debt.id, debt.person_name)}
-                            className="w-full text-right px-2.5 py-1.5 rounded-lg text-xs text-outflow hover:bg-outflow/10 flex items-center gap-2 transition-colors cursor-pointer"
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-outflow hover:bg-outflow/10 flex items-center gap-2 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            <span>حذف پرونده</span>
+                            <span>Delete Record</span>
                           </button>
                         </div>
                       )}
@@ -425,7 +425,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                   {/* Financial Figures */}
                   <div className="p-3 rounded-xl bg-dark-bg/60 border border-dark-border/80 mb-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-400">مانده تسویه نشده:</span>
+                      <span className="text-xs text-slate-400">Remaining Balance:</span>
                       <div className="font-mono text-base font-bold text-white tabular-nums">
                         {formatKToman(debt.remaining_amount)}{" "}
                         <span className="text-[11px] font-sans text-slate-400">k-Toman</span>
@@ -433,7 +433,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1.5 border-t border-dark-border/50">
-                      <span>کل مبلغ تعهد:</span>
+                      <span>Total Principal:</span>
                       <span className="font-mono text-slate-300 font-semibold">
                         {formatKToman(debt.amount)} k-T
                       </span>
@@ -442,9 +442,9 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                     {/* Progress Bar */}
                     <div className="pt-1">
                       <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-                        <span>تسویه: {paidPct}٪</span>
+                        <span>Settled: {paidPct}%</span>
                         <span className="font-mono text-inflow">
-                          {formatKToman(totalPaid)} k-T پرداخت شده
+                          {formatKToman(totalPaid)} k-T paid
                         </span>
                       </div>
                       <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
@@ -461,7 +461,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-400 flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                        <span>سررسید:</span>
+                        <span>Maturity:</span>
                       </span>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full border ${dueInfo.badgeClass}`}>
                         {debt.j_due_date ? `${debt.j_due_date} (${dueInfo.label})` : dueInfo.label}
@@ -485,14 +485,14 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                     className="flex-1 py-2 px-3 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow hover:text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{isSettled ? "تسویه شده" : "ثبت بازپرداخت"}</span>
+                    <span>{isSettled ? "Settled" : "Record Payment"}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSelectedDebtForHistory(debt)}
                     className="py-2 px-3 rounded-xl bg-dark-hover hover:bg-dark-border text-slate-300 hover:text-white text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5"
-                    title="مشاهده تاریخچه تسویه‌ها"
+                    title="View payment history"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>({debt.payments_count || 0})</span>
@@ -506,9 +506,9 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
         /* Empty State */
         <div className="p-12 text-center rounded-2xl bg-dark-surface border border-dark-border space-y-3">
           <Scale className="w-12 h-12 text-slate-600 mx-auto" />
-          <h3 className="text-base font-bold text-white">رکوردی با این شرایط یافت نشد</h3>
+          <h3 className="text-base font-bold text-white">No debt or loan records found</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            می‌توانید با کلیک روی دکمه زیر اولین مورد از طلب‌ها یا بدهی‌های خود را ثبت کنید.
+            Keep your financial counterparties organized. Track receivables and promissory notes with installment settlements.
           </p>
           <button
             type="button"
@@ -519,7 +519,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
             className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            <span>ثبت اولین پرونده</span>
+            <span>Create First Record</span>
           </button>
         </div>
       )}

@@ -78,6 +78,7 @@ class HeatmapDayItem(BaseModel):
     """Daily spending aggregate for monthly calendar grid."""
     day: int = Field(..., ge=1, le=31)
     date_label: str = Field(..., examples=["Mehr 1"])
+    date_str: Optional[str] = Field(None, description="ISO Date YYYY-MM-DD for day inspection")
     amount: Decimal = Field(..., description="Total spent on this day in k-Toman")
     transaction_count: int = Field(..., description="Number of expense transactions")
 
@@ -216,6 +217,7 @@ class HeatmapDayTransactionItem(BaseModel):
 class HeatmapDayResponse(BaseModel):
     day: int
     date_label: str
+    date_str: Optional[str] = None
     total_income: Decimal
     total_expense: Decimal
     net_position: Decimal

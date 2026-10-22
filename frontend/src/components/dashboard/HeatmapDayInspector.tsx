@@ -9,8 +9,8 @@ import { formatKToman } from "@/utils/jalali";
 import { HeatmapDayResponse } from "@/types";
 
 export const HeatmapDayInspector: React.FC = () => {
-  const { isOpen, selectedDay, closeInspect } = useHeatmapInspectStore();
-  const { selectedPeriod } = usePeriodStore();
+  const { isOpen, selectedDay, selectedDateStr, closeInspect } = useHeatmapInspectStore();
+  const { selectedPeriod, selectedRange } = usePeriodStore();
 
   // Close on Escape key
   useEffect(() => {
@@ -26,10 +26,16 @@ export const HeatmapDayInspector: React.FC = () => {
   }, [isOpen, closeInspect]);
 
   const { data, isLoading } = useQuery<HeatmapDayResponse>({
-    queryKey: ["analytics", "heatmap-day", selectedPeriod, selectedDay],
+    queryKey: ["analytics", "heatmap-day", selectedPeriod, selectedRange, selectedDay, selectedDateStr],
     queryFn: async (): Promise<HeatmapDayResponse> => {
+      const params = new URLSearchParams();
+      params.append("day", String(selectedDay));
+      if (selectedDateStr) params.append("date", selectedDateStr);
+      if (selectedPeriod) params.append("period", selectedPeriod);
+      if (selectedRange) params.append("range", selectedRange);
+
       const res = await apiClient.get<HeatmapDayResponse>(
-        `/analytics/heatmap-day?day=${selectedDay}&period=${selectedPeriod}`
+        `/analytics/heatmap-day?${params.toString()}`
       );
       return res.data;
     },

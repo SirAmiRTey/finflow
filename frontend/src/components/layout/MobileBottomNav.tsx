@@ -50,7 +50,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-brand" />
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">داشبورد</span>
+          <span className="text-[10px] mt-1 tracking-tight">Dashboard</span>
         </button>
 
         {/* Tab 2: Ledger / History */}
@@ -69,7 +69,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-brand" />
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">تراکنش‌ها</span>
+          <span className="text-[10px] mt-1 tracking-tight">Ledger</span>
         </button>
 
         {/* Center: Elevated Fast-Entry Button */}
@@ -77,12 +77,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={onOpenFastEntry}
-            aria-label="ثبت سریع تراکنش"
+            aria-label="Quick Fast Entry"
             className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-brand via-blue-600 to-cyan-400 text-white flex items-center justify-center shadow-lg shadow-brand/40 border-2 border-dark-bg active:scale-90 transition-transform cursor-pointer"
           >
             <Plus className="w-7 h-7 stroke-[2.5]" />
           </button>
-          <span className="text-[9px] font-bold text-slate-300 mt-1">ثبت</span>
+          <span className="text-[9px] font-bold text-slate-300 mt-1">Entry</span>
         </div>
 
         {/* Tab 4: Debts & Loans */}
@@ -104,10 +104,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-brand" />
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">بدهی‌ها</span>
+          <span className="text-[10px] mt-1 tracking-tight">Debts</span>
         </button>
 
-        {/* Tab 5: User Account / Menu */}
+        {/* Tab 5: User Account / Profile */}
         <button
           type="button"
           onClick={onOpenProfile}
@@ -116,7 +116,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <div className="relative">
             <User className="w-5 h-5" />
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">حساب</span>
+          <span className="text-[10px] mt-1 tracking-tight">Profile</span>
         </button>
       </div>
     </nav>

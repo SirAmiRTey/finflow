@@ -49,7 +49,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
   const handleDeletePayment = (paymentId: string, amount: string) => {
     if (
       window.confirm(
-        `آیا از ابطال و حذف این رکورد پرداخت (${formatKToman(amount)} k-Toman) اطمینان دارید؟ مبلغ به مانده بدهی افزوده خواهد شد.`
+        `Are you sure you want to delete and void this payment record (${formatKToman(amount)} k-Toman)? The amount will be added back to remaining balance.`
       )
     ) {
       deletePaymentMutation.mutate({ debtId: debt.id, paymentId });
@@ -81,10 +81,10 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-white tracking-tight">
-                تاریخچه تسویه‌ها و بازپرداخت‌ها
+                Settlement & Payment History
               </h3>
               <p className="text-[11px] text-slate-400">
-                {debt.person_name} • {isLent ? "طلب از ایشان" : "بدهی به ایشان"}
+                {debt.person_name} • {isLent ? "Receivable (They owe you)" : "Payable (You owe them)"}
               </p>
             </div>
           </div>
@@ -103,7 +103,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
           <div className="p-4 rounded-2xl bg-dark-bg/80 border border-dark-border space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[11px] text-slate-400">طرف حساب:</span>
+                <span className="text-[11px] text-slate-400">Counterparty:</span>
                 <div className="text-base font-bold text-white">{debt.person_name}</div>
               </div>
               <span className={`text-[10px] px-2.5 py-0.5 rounded-full border ${dueInfo.badgeClass}`}>
@@ -114,13 +114,13 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             {/* Financial Stats */}
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dark-border/60">
               <div>
-                <div className="text-[10px] text-slate-400">مبلغ اولیه کل:</div>
+                <div className="text-[10px] text-slate-400">Original Principal:</div>
                 <div className="font-mono text-sm font-bold text-slate-200">
                   {formatKToman(debt.amount)} <span className="text-[10px] font-sans text-slate-400">k-T</span>
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[10px] text-slate-400">مانده قابل پرداخت:</div>
+                <div className="text-[10px] text-slate-400">Remaining Balance:</div>
                 <div className="font-mono text-base font-bold text-white">
                   {formatKToman(debt.remaining_amount)} <span className="text-[10px] font-sans text-slate-400">k-T</span>
                 </div>
@@ -130,9 +130,9 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             {/* Progress */}
             <div>
               <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                <span>پیشرفت بازپرداخت ({paidPct}٪)</span>
+                <span>Repayment Progress ({paidPct}%)</span>
                 <span className="font-mono text-inflow">
-                  {formatKToman(totalPaid)} k-T تسویه شده
+                  {formatKToman(totalPaid)} k-T Settled
                 </span>
               </div>
               <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
@@ -145,7 +145,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
 
             {debt.description && (
               <div className="p-2.5 rounded-xl bg-dark-surface/60 border border-dark-border/60 text-xs text-slate-300">
-                <span className="text-[10px] text-slate-500 block mb-0.5">یادداشت ثبت شده:</span>
+                <span className="text-[10px] text-slate-500 block mb-0.5">Recorded Notes:</span>
                 {debt.description}
               </div>
             )}
@@ -156,7 +156,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-brand" />
-                <span>لیست ریز پرداختی‌ها ({debt.payments?.length || 0})</span>
+                <span>Payment Breakdown ({debt.payments?.length || 0})</span>
               </h4>
               {!isSettled && (
                 <button
@@ -168,20 +168,20 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
                   className="px-2.5 py-1 rounded-lg bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>ثبت واریزی جدید</span>
+                  <span>Record Payment</span>
                 </button>
               )}
             </div>
 
             {debt.payments && debt.payments.length > 0 ? (
-              <div className="space-y-2 relative before:absolute before:inset-0 before:right-3 before:w-0.5 before:bg-dark-border">
+              <div className="space-y-2 relative before:absolute before:inset-0 before:left-3 before:w-0.5 before:bg-dark-border">
                 {debt.payments.map((p) => (
                   <div
                     key={p.id}
-                    className="relative pr-7 p-3 rounded-xl bg-dark-bg/60 border border-dark-border/80 hover:border-slate-700 transition-all group"
+                    className="relative pl-7 p-3 rounded-xl bg-dark-bg/60 border border-dark-border/80 hover:border-slate-700 transition-all group"
                   >
                     {/* Timeline bullet */}
-                    <div className="absolute right-2 top-4 w-2.5 h-2.5 rounded-full bg-inflow ring-4 ring-dark-surface" />
+                    <div className="absolute left-2 top-4 w-2.5 h-2.5 rounded-full bg-inflow ring-4 ring-dark-surface" />
 
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -203,7 +203,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeletePayment(p.id, p.amount)}
-                        title="حذف و ابطال این پرداخت"
+                        title="Delete and void this payment"
                         className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-500 hover:text-outflow hover:bg-outflow/10 transition-all cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -215,7 +215,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             ) : (
               <div className="p-8 text-center rounded-2xl bg-dark-bg/40 border border-dark-border/60 text-slate-400 space-y-2">
                 <History className="w-8 h-8 text-slate-600 mx-auto" />
-                <p className="text-xs">هنوز هیچ پرداختی برای این بدهی ثبت نشده است.</p>
+                <p className="text-xs">No payments recorded for this debt yet.</p>
                 {!isSettled && (
                   <button
                     type="button"
@@ -226,7 +226,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
                     className="mt-2 px-3 py-1.5 rounded-xl bg-inflow text-dark-bg text-xs font-bold shadow-md shadow-inflow/20 cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>ثبت اولین پرداخت</span>
+                    <span>Record First Payment</span>
                   </button>
                 )}
               </div>
@@ -241,7 +241,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             onClick={onClose}
             className="w-full py-2.5 rounded-xl bg-dark-surface hover:bg-dark-hover border border-dark-border text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
           >
-            بستن
+            Close
           </button>
         </div>
       </div>

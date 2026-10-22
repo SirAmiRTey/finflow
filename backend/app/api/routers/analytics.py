@@ -16,6 +16,7 @@ from app.core.jalali import (
     get_jalali_period_label,
     parse_jalali_period,
     to_jalali_components,
+    jalali_to_gregorian,
 )
 from app.models.account import Account
 from app.models.category import Category
@@ -489,6 +490,7 @@ async def get_heatmap(
                 HeatmapDayItem(
                     day=idx + 1,
                     date_label=f"{get_jalali_month_name(jm)} {jd}",
+                    date_str=d_key,
                     amount=spend,
                     transaction_count=count,
                 )
@@ -530,10 +532,13 @@ async def get_heatmap(
             spend, count = day_spend_map.get(d, (Decimal("0.00"), 0))
             if spend > max_spend:
                 max_spend = spend
+            dt_greg = jalali_to_gregorian(year, month, d)
+            d_key = dt_greg.strftime("%Y-%m-%d")
             days_list.append(
                 HeatmapDayItem(
                     day=d,
                     date_label=f"{month_name} {d}",
+                    date_str=d_key,
                     amount=spend,
                     transaction_count=count,
                 )
@@ -1061,36 +1066,77 @@ async def get_category_drill(
     "/heatmap-day",
     response_model=HeatmapDayResponse,
     summary="Inspect daily financial activity for calendar heatmap",
-    description="Returns detailed inflows, outflows, and net position for a specific Jalali day within a period.",
+    description="Returns detailed inflows, outflows, and net position for a specific day or date.",
 )
 async def get_heatmap_day(
     current_user: CurrentUserDep,
     db: SessionDep,
-    day: int = Query(..., ge=1, le=31, description="Jalali day of month (1-31)"),
+    day: int = Query(..., ge=1, le=31, description="Day number (or index 1-31)"),
+    date: Optional[str] = Query(None, description="Exact target date YYYY-MM-DD for inspection"),
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
     time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
 ) -> HeatmapDayResponse:
-    if time_range or (period and period.strip() in VALID_RANGES):
-        resolved_period = get_current_jalali_period()
+    target_date = None
+    if date and date.strip():
+        try:
+            target_date = datetime.strptime(date.strip(), "%Y-%m-%d").date()
+        except ValueError:
+            target_date = None
+
+    if not target_date and (time_range or (period and period.strip() in VALID_RANGES)):
+        scope = time_range or period.strip()
+        now_utc = datetime.now(timezone.utc)
+        today = now_utc.date()
+        if scope == "7d":
+            offset = max(0, min(6, 7 - day))
+            target_date = today - timedelta(days=offset)
+        else:
+            offset = max(0, min(29, 30 - day))
+            target_date = today - timedelta(days=offset)
+
+    if target_date:
+        start_bound = datetime.combine(target_date, datetime.min.time(), tzinfo=timezone.utc)
+        end_bound = datetime.combine(target_date, datetime.max.time(), tzinfo=timezone.utc)
+        jy, jm, jd, _ = to_jalali_components(start_bound)
+        month_name = get_jalali_month_name(jm)
+        date_label = f"{month_name} {jd}, {jy}"
+        date_str = target_date.strftime("%Y-%m-%d")
+
+        stmt = (
+            select(Transaction)
+            .options(
+                selectinload(Transaction.category),
+                selectinload(Transaction.account),
+            )
+            .where(
+                Transaction.user_id == current_user.id,
+                Transaction.transaction_date >= start_bound,
+                Transaction.transaction_date <= end_bound,
+            )
+            .order_by(Transaction.transaction_date.desc())
+        )
     else:
         resolved_period = validate_and_resolve_period(period)
-    year, month = parse_jalali_period(resolved_period)
-    month_name = get_jalali_month_name(month)
-    date_label = f"{month_name} {day}, {year}"
+        year, month = parse_jalali_period(resolved_period)
+        month_name = get_jalali_month_name(month)
+        date_label = f"{month_name} {day}, {year}"
+        dt_greg = jalali_to_gregorian(year, month, day)
+        date_str = dt_greg.strftime("%Y-%m-%d")
 
-    stmt = (
-        select(Transaction)
-        .options(
-            selectinload(Transaction.category),
-            selectinload(Transaction.account),
+        stmt = (
+            select(Transaction)
+            .options(
+                selectinload(Transaction.category),
+                selectinload(Transaction.account),
+            )
+            .where(
+                Transaction.user_id == current_user.id,
+                Transaction.j_period == resolved_period,
+                Transaction.j_day == day,
+            )
+            .order_by(Transaction.transaction_date.desc())
         )
-        .where(
-            Transaction.user_id == current_user.id,
-            Transaction.j_period == resolved_period,
-            Transaction.j_day == day,
-        )
-        .order_by(Transaction.transaction_date.desc())
-    )
+
     records = (await db.execute(stmt)).scalars().all()
 
     inflows: List[HeatmapDayTransactionItem] = []
@@ -1123,6 +1169,7 @@ async def get_heatmap_day(
     return HeatmapDayResponse(
         day=day,
         date_label=date_label,
+        date_str=date_str,
         total_income=total_income,
         total_expense=total_expense,
         net_position=net_position,

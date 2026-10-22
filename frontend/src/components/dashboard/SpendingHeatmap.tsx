@@ -110,7 +110,7 @@ export const SpendingHeatmap: React.FC = () => {
         {days.map((d) => (
           <div
             key={d.day}
-            onClick={() => openInspect(d.day)}
+            onClick={() => openInspect(d.day, d.date_str)}
             onMouseEnter={() => setHoveredDay(d)}
             onMouseLeave={() => setHoveredDay(null)}
             role="button"

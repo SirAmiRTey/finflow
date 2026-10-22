@@ -63,7 +63,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     },
     onError: (err: any) => {
       setErrorMessage(
-        err.response?.data?.detail || "خطا در ثبت پرداخت تسویه. لطفاً مبلغ را بررسی کنید."
+        err.response?.data?.detail || "Failed to record payment. Please verify inputs."
       );
     },
   });
@@ -88,13 +88,13 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMessage("مبلغ پرداخت باید عددی بزرگتر از صفر باشد.");
+      setErrorMessage("Payment amount must be greater than zero.");
       return;
     }
 
     if (parsedAmount > remaining) {
       setErrorMessage(
-        `مبلغ پرداختی (${formatKToman(parsedAmount)} k-Toman) نمی‌تواند بیشتر از مانده بدهی (${formatKToman(remaining)} k-Toman) باشد.`
+        `Payment amount (${formatKToman(parsedAmount)} k-Toman) cannot exceed remaining balance (${formatKToman(remaining)} k-Toman).`
       );
       return;
     }
@@ -136,12 +136,12 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-white tracking-tight">
-                ثبت بازپرداخت و تسویه
+                Record Settlement & Payment
               </h3>
               <p className="text-[11px] text-slate-400">
                 {isLent
-                  ? `دریافت وجه از طرف حساب: ${debt.person_name}`
-                  : `پرداخت و واریز وجه به: ${debt.person_name}`}
+                  ? `Receipt of funds from: ${debt.person_name}`
+                  : `Disbursement of payment to: ${debt.person_name}`}
               </p>
             </div>
           </div>
@@ -165,7 +165,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           {/* Current Debt Snapshot */}
           <div className="p-3.5 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex items-center justify-between">
             <div>
-              <div className="text-[10px] text-slate-400">مانده فعلی قابل تسویه:</div>
+              <div className="text-[10px] text-slate-400">Remaining Balance Due:</div>
               <div className="font-mono text-lg font-bold text-white">
                 {formatKToman(debt.remaining_amount)} <span className="text-xs font-sans text-slate-400">k-Toman</span>
               </div>
@@ -178,10 +178,10 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     : "bg-outflow/10 text-outflow border-outflow/30"
                 }`}
               >
-                {isLent ? "طلب از ایشان" : "بدهی به ایشان"}
+                {isLent ? "Receivable" : "Payable"}
               </span>
               <div className="text-[10px] text-slate-500 mt-1">
-                از کل: {formatKToman(debt.amount)} k-T
+                of Total: {formatKToman(debt.amount)} k-T
               </div>
             </div>
           </div>
@@ -190,11 +190,11 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-semibold text-slate-300">
-                مبلغ بازپرداخت (k-Toman) <span className="text-brand">*</span>
+                Payment Amount (k-Toman) <span className="text-brand">*</span>
               </label>
               {amount && !isNaN(parseFloat(amount)) && (
                 <span className="text-[11px] font-mono text-brand font-semibold">
-                  = {formatKToman(parseFloat(amount) * 1000)} تومان
+                  = {formatKToman(parseFloat(amount) * 1000)} Toman
                 </span>
               )}
             </div>
@@ -204,12 +204,12 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 step="any"
                 required
                 autoFocus
-                placeholder="مبلغ پرداختی را وارد کنید"
+                placeholder="Enter amount"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand pr-16"
               />
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-xs text-slate-400 font-mono">
+              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-xs text-slate-400 font-mono">
                 k-Toman
               </div>
             </div>
@@ -222,7 +222,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 className="px-2.5 py-1 rounded-lg bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-[11px] font-bold text-inflow transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Sparkles className="w-3 h-3" />
-                <span>تسویه کامل ۱۰۰٪ ({formatKToman(debt.remaining_amount)})</span>
+                <span>Full Settlement 100% ({formatKToman(debt.remaining_amount)})</span>
               </button>
               {remaining > 1 && (
                 <button
@@ -230,7 +230,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   onClick={handleHalfSettlement}
                   className="px-2.5 py-1 rounded-lg bg-dark-bg hover:bg-dark-border border border-dark-border text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer"
                 >
-                  ۵۰٪ مانده
+                  50% Balance
                 </button>
               )}
             </div>
@@ -240,21 +240,21 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-semibold text-slate-300">
-                تاریخ پرداخت
+                Payment Date
               </label>
               <span className="text-[11px] text-cyan-400 font-medium">
                 {getJalaliDatePreview()}
               </span>
             </div>
             <div className="relative">
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-500">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <Calendar className="w-4 h-4" />
               </div>
               <input
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full pr-10 pl-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full pl-10 pr-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
               />
             </div>
           </div>
@@ -262,18 +262,18 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           {/* Account Selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              حساب بانکی / کیف‌پول مرتبط
+              Funding Account / Wallet (Optional)
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-500">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <Wallet className="w-3.5 h-3.5" />
               </div>
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
-                className="w-full pr-9 pl-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
               >
-                <option value="">بدون انتساب به حساب بانکی</option>
+                <option value="">No linked account</option>
                 {accounts?.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({formatKToman(acc.current_balance)} k-T)
@@ -286,18 +286,18 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           {/* Notes */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              یادداشت یا شماره پیگیری تراکنش (اختیاری)
+              Notes or Transaction Ref (Optional)
             </label>
             <div className="relative">
-              <div className="absolute top-2.5 right-3 pointer-events-none text-slate-500">
+              <div className="absolute top-2.5 left-3 pointer-events-none text-slate-500">
                 <FileText className="w-3.5 h-3.5" />
               </div>
               <input
                 type="text"
-                placeholder="مثلاً: شماره پیگیری، کارت به کارت، واریز نقدی..."
+                placeholder="e.g. Reference number, cash receipt, bank transfer ID..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full pr-9 pl-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500"
               />
             </div>
           </div>
@@ -310,7 +310,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               disabled={paymentMutation.isPending}
               className="px-4 py-2 rounded-xl bg-dark-bg hover:bg-dark-hover border border-dark-border text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
             >
-              انصراف
+              Cancel
             </button>
             <button
               type="submit"
@@ -322,7 +322,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               ) : (
                 <CheckCircle2 className="w-4 h-4" />
               )}
-              <span>ثبت قطعی تسویه</span>
+              <span>Confirm Payment</span>
             </button>
           </div>
         </form>

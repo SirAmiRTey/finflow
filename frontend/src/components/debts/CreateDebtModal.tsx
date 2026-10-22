@@ -88,7 +88,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
     },
     onError: (err: any) => {
       setErrorMessage(
-        err.response?.data?.detail || "خطا در ثبت اطلاعات بدهی/طلب. لطفاً ورودی‌ها را بررسی کنید."
+        err.response?.data?.detail || "Failed to save debt record. Please verify inputs."
       );
     },
   });
@@ -104,7 +104,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
     },
     onError: (err: any) => {
       setErrorMessage(
-        err.response?.data?.detail || "خطا در بروزرسانی اطلاعات. لطفاً ورودی‌ها را بررسی کنید."
+        err.response?.data?.detail || "Failed to update debt record. Please verify inputs."
       );
     },
   });
@@ -116,13 +116,13 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
     setErrorMessage(null);
 
     if (!personName.trim()) {
-      setErrorMessage("نام طرف حساب (شخص یا شرکت) الزامی است.");
+      setErrorMessage("Counterparty name (person or organization) is required.");
       return;
     }
 
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMessage("مبلغ باید عددی بزرگتر از صفر باشد.");
+      setErrorMessage("Amount must be a positive number.");
       return;
     }
 
@@ -155,7 +155,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
   };
 
   const getJalaliDueDatePreview = () => {
-    if (!dueDate) return "بدون تاریخ سررسید";
+    if (!dueDate) return "No due date";
     try {
       const { jy, jm, jd } = toJalali(new Date(dueDate));
       return `${jd} ${getJalaliMonthName(jm)} ${jy} (${jy}/${String(jm).padStart(2, "0")}/${String(jd).padStart(2, "0")})`;
@@ -191,12 +191,12 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-white tracking-tight">
-                {debtToEdit ? "ویرایش بدهی / طلب" : "ثبت بدهی یا طلب جدید"}
+                {debtToEdit ? "Edit Debt / Credit" : "New Debt or Credit"}
               </h3>
               <p className="text-[11px] text-slate-400">
                 {debtType === "lent"
-                  ? "ثبت پولی که به شخصی قرض داده‌اید (طلبکار هستید)"
-                  : "ثبت پولی که از شخصی قرض گرفته‌اید (بدهکار هستید)"}
+                  ? "Record money you lent (receivable - they owe you)"
+                  : "Record money you borrowed (payable - you owe them)"}
               </p>
             </div>
           </div>
@@ -220,7 +220,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
           {/* Type Switcher Segmented Control */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              نوع تراکنش مالی
+              Transaction Type
             </label>
             <div className="grid grid-cols-2 gap-2 p-1 bg-dark-bg rounded-xl border border-dark-border">
               <button
@@ -233,7 +233,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
                 }`}
               >
                 <ArrowUpRight className="w-4 h-4" />
-                <span>طلبکارم (بهم بدهکاره)</span>
+                <span>Lent (They Owe Me)</span>
               </button>
               <button
                 type="button"
@@ -245,7 +245,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
                 }`}
               >
                 <ArrowDownRight className="w-4 h-4" />
-                <span>بدهکارم (بهش بدهکارم)</span>
+                <span>Borrowed (I Owe Them)</span>
               </button>
             </div>
           </div>
@@ -253,20 +253,20 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
           {/* Person Name */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              نام طرف حساب (شخص / شرکت / بانک) <span className="text-brand">*</span>
+              Counterparty Name <span className="text-brand">*</span>
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-500">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <User className="w-4 h-4" />
               </div>
               <input
                 type="text"
                 required
                 autoFocus
-                placeholder="مثلاً: علی رضایی، بانک رسالت، صندوق وام"
+                placeholder="e.g., Ali Rezaei, Resalat Bank, Tech Corp"
                 value={personName}
                 onChange={(e) => setPersonName(e.target.value)}
-                className="w-full pr-10 pl-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500"
               />
             </div>
           </div>
@@ -275,11 +275,11 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-semibold text-slate-300">
-                مبلغ اصلی (k-Toman) <span className="text-brand">*</span>
+                Principal Amount (k-Toman) <span className="text-brand">*</span>
               </label>
               {amount && !isNaN(parseFloat(amount)) && (
                 <span className="text-[11px] font-mono text-brand font-semibold">
-                  = {formatKToman(parseFloat(amount) * 1000)} تومان
+                  = {formatKToman(parseFloat(amount) * 1000)} Toman
                 </span>
               )}
             </div>
@@ -288,19 +288,19 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
                 type="number"
                 step="any"
                 required
-                placeholder="مثلاً 5000 (برای ۵ میلیون تومان)"
+                placeholder="e.g. 5000 (for 5M Toman)"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500 pr-16"
               />
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-xs text-slate-400 font-mono">
+              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-xs text-slate-400 font-mono">
                 k-Toman
               </div>
             </div>
 
             {/* Amount Presets */}
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="text-[10px] text-slate-400">پیش‌فرض:</span>
+              <span className="text-[10px] text-slate-400">Presets:</span>
               {AMOUNT_PRESETS.map((p) => (
                 <button
                   key={p}
@@ -318,27 +318,27 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-semibold text-slate-300">
-                موعد بازپرداخت (سررسید)
+                Maturity / Due Date
               </label>
               <span className="text-[11px] text-cyan-400 font-medium">
                 {getJalaliDueDatePreview()}
               </span>
             </div>
             <div className="relative">
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-500">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                 <Calendar className="w-4 h-4" />
               </div>
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full pr-10 pl-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
               />
             </div>
 
             {/* Quick Due Date Presets */}
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="text-[10px] text-slate-400">سررسید سریع:</span>
+              <span className="text-[10px] text-slate-400">Quick due:</span>
               <button
                 type="button"
                 onClick={() => setQuickDueDate(null)}
@@ -348,28 +348,28 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
                     : "bg-dark-bg border-dark-border/80 text-slate-400 hover:text-white"
                 }`}
               >
-                بدون سررسید
+                No Due Date
               </button>
               <button
                 type="button"
                 onClick={() => setQuickDueDate(7)}
                 className="px-2 py-0.5 rounded-md bg-dark-bg hover:bg-dark-border border border-dark-border/80 text-[10px] text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
-                +۱ هفته
+                +1 Week
               </button>
               <button
                 type="button"
                 onClick={() => setQuickDueDate(30)}
                 className="px-2 py-0.5 rounded-md bg-dark-bg hover:bg-dark-border border border-dark-border/80 text-[10px] text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
-                +۱ ماه
+                +1 Month
               </button>
               <button
                 type="button"
                 onClick={() => setQuickDueDate(90)}
                 className="px-2 py-0.5 rounded-md bg-dark-bg hover:bg-dark-border border border-dark-border/80 text-[10px] text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
-                +۳ ماه
+                +3 Months
               </button>
             </div>
           </div>
@@ -379,18 +379,18 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
             {/* Contact Info */}
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                اطلاعات تماس (اختیاری)
+                Contact Info (Optional)
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Phone className="w-3.5 h-3.5" />
                 </div>
                 <input
                   type="text"
-                  placeholder="0912... یا آیدی"
+                  placeholder="Phone, email or handle"
                   value={contactInfo}
                   onChange={(e) => setContactInfo(e.target.value)}
-                  className="w-full pr-9 pl-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500"
                 />
               </div>
             </div>
@@ -398,18 +398,18 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
             {/* Account Selector */}
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                حساب مرتبط (اختیاری)
+                Linked Account (Optional)
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
                   <Wallet className="w-3.5 h-3.5" />
                 </div>
                 <select
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full pr-9 pl-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                 >
-                  <option value="">بدون انتساب به حساب</option>
+                  <option value="">No linked account</option>
                   {accounts?.map((acc) => (
                     <option key={acc.id} value={acc.id}>
                       {acc.name} ({formatKToman(acc.current_balance)} k-T)
@@ -423,18 +423,18 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
           {/* Description / Notes */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              توضیحات و بابت (اختیاری)
+              Notes & Description (Optional)
             </label>
             <div className="relative">
-              <div className="absolute top-2.5 right-3 pointer-events-none text-slate-500">
+              <div className="absolute top-2.5 left-3 pointer-events-none text-slate-500">
                 <FileText className="w-4 h-4" />
               </div>
               <textarea
                 rows={2}
-                placeholder="دلیل بدهی، شماره چک، توافق بازپرداخت یا هر نکته مهم..."
+                placeholder="Reason for debt, check number, agreement terms..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full pr-10 pl-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500 resize-none"
+                className="w-full pl-10 pr-3 py-2 rounded-xl bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-slate-500 resize-none"
               />
             </div>
           </div>
@@ -447,7 +447,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
               disabled={isPending}
               className="px-4 py-2.5 rounded-xl bg-dark-bg hover:bg-dark-hover border border-dark-border text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
             >
-              انصراف
+              Cancel
             </button>
             <button
               type="submit"
@@ -459,7 +459,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
               ) : (
                 <Check className="w-4 h-4" />
               )}
-              <span>{debtToEdit ? "ذخیره تغییرات" : "ثبت در سامانه"}</span>
+              <span>{debtToEdit ? "Save Changes" : "Save Record"}</span>
             </button>
           </div>
         </form>

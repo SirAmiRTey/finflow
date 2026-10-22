@@ -70,17 +70,17 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-white tracking-tight">
-                مطالبات و بدهی‌ها (Debts & Loans)
+                Debts & Loans
               </h3>
               {summary.overdue_count > 0 && (
                 <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-outflow/15 border border-outflow/30 text-outflow text-[10px] font-bold animate-pulse">
                   <AlertTriangle className="w-3 h-3" />
-                  <span>{summary.overdue_count} معوق</span>
+                  <span>{summary.overdue_count} Overdue</span>
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-400">
-              مدیریت هوشمند طلب‌ها، دیون و تراز خالص بازپرداخت‌ها
+              Smart tracking of receivables, payables, and net settlement position
             </p>
           </div>
         </div>
@@ -92,14 +92,14 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
             className="px-3 py-1.5 rounded-xl bg-brand/10 hover:bg-brand/20 border border-brand/30 text-brand text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>ثبت جدید</span>
+            <span>New Record</span>
           </button>
           <button
             type="button"
             onClick={onNavigateToDebts}
             className="px-3.5 py-1.5 rounded-xl bg-dark-hover hover:bg-dark-border text-slate-200 hover:text-white text-xs font-medium flex items-center gap-1 transition-all cursor-pointer group"
           >
-            <span>مدیریت کامل</span>
+            <span>Manage All</span>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
@@ -111,7 +111,7 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
         <div className="p-3.5 rounded-xl bg-dark-bg/60 border border-dark-border/80 relative group hover:border-inflow/40 transition-all">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-medium text-slate-300">
-              طلب‌های من (Receivable)
+              Receivables (Lent)
             </span>
             <div className="p-1 rounded-md bg-inflow/10 text-inflow">
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -122,8 +122,8 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
             <span className="text-[11px] font-sans font-normal text-slate-400">k-Toman</span>
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-dark-border/60">
-            <span>بدهکاران به من:</span>
-            <span className="font-mono text-slate-300 font-semibold">{summary.active_lent_count} نفر</span>
+            <span>Counterparties:</span>
+            <span className="font-mono text-slate-300 font-semibold">{summary.active_lent_count} people</span>
           </div>
         </div>
 
@@ -131,7 +131,7 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
         <div className="p-3.5 rounded-xl bg-dark-bg/60 border border-dark-border/80 relative group hover:border-outflow/40 transition-all">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-medium text-slate-300">
-              بدهی‌های من (Payable)
+              Payables (Borrowed)
             </span>
             <div className="p-1 rounded-md bg-outflow/10 text-outflow">
               <ArrowDownRight className="w-3.5 h-3.5" />
@@ -142,8 +142,8 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
             <span className="text-[11px] font-sans font-normal text-slate-400">k-Toman</span>
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-dark-border/60">
-            <span>بستانکاران از من:</span>
-            <span className="font-mono text-slate-300 font-semibold">{summary.active_borrowed_count} نفر</span>
+            <span>Creditors:</span>
+            <span className="font-mono text-slate-300 font-semibold">{summary.active_borrowed_count} people</span>
           </div>
         </div>
 
@@ -151,7 +151,7 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
         <div className="p-3.5 rounded-xl bg-dark-bg/60 border border-dark-border/80 relative group hover:border-brand/40 transition-all">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-medium text-slate-300">
-              تراز خالص مطالبات (Net Position)
+              Net Position
             </span>
             <div className="p-1 rounded-md bg-brand/10 text-brand">
               <Scale className="w-3.5 h-3.5" />
@@ -166,9 +166,9 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
             <span className="text-[11px] font-sans font-normal text-slate-400">k-Toman</span>
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-dark-border/60">
-            <span>وضعیت:</span>
+            <span>Status:</span>
             <span className={`font-semibold ${isNetPositive ? "text-inflow" : isNetZero ? "text-slate-300" : "text-outflow"}`}>
-              {isNetZero ? "تراز متعادل" : isNetPositive ? "مازاد طلبکاری" : "مازاد بدهکاری"}
+              {isNetZero ? "Balanced" : isNetPositive ? "Net Creditor" : "Net Debtor"}
             </span>
           </div>
         </div>
@@ -180,10 +180,10 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
           <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1.5 font-medium">
             <span className="flex items-center gap-1.5 text-inflow">
               <span className="w-2 h-2 rounded-full bg-inflow" />
-              <span>طلب‌ها ({Math.round(lentPct)}%)</span>
+              <span>Receivables ({Math.round(lentPct)}%)</span>
             </span>
             <span className="flex items-center gap-1.5 text-outflow">
-              <span>بدهی‌ها ({Math.round(borrowedPct)}%)</span>
+              <span>Payables ({Math.round(borrowedPct)}%)</span>
               <span className="w-2 h-2 rounded-full bg-outflow" />
             </span>
           </div>
@@ -208,10 +208,10 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
           <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2">
             <span className="font-semibold text-slate-300 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-brand" />
-              <span>موارد نیازمند پیگیری و سررسیدها</span>
+              <span>Action Needed & Approaching Due Dates</span>
             </span>
             <span className="text-[10px]">
-              {summary.settled_count > 0 && `(تاکنون ${summary.settled_count} مورد تسویه شده)`}
+              {summary.settled_count > 0 && `(${summary.settled_count} settled so far)`}
             </span>
           </div>
 
@@ -242,7 +242,7 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
                           {debt.person_name}
                         </span>
                         <span className="text-[10px] text-slate-400">
-                          {isLent ? "(طلبکاری)" : "(بدهکاری)"}
+                          {isLent ? "(Receivable)" : "(Payable)"}
                         </span>
                       </div>
                       {debt.description && (
@@ -265,7 +265,7 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
                       </div>
                       {parseFloat(debt.remaining_amount) < parseFloat(debt.amount) && (
                         <div className="text-[9px] text-slate-400">
-                          از {formatKToman(debt.amount)}
+                          of {formatKToman(debt.amount)}
                         </div>
                       )}
                     </div>
@@ -278,7 +278,7 @@ export const DebtSummaryCard: React.FC<DebtSummaryCardProps> = ({
       ) : (
         <div className="pt-2 text-center text-xs text-slate-400 flex items-center justify-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-inflow" />
-          <span>تمام مطالبات و بدهی‌ها در وضعیت متعادل و تسویه قرار دارند.</span>
+          <span>All debts and receivables are settled and up to date.</span>
         </div>
       )}
     </div>

@@ -123,3 +123,10 @@ def format_jalali_date_str(dt: Optional[datetime]) -> Optional[str]:
     j_year, j_month, j_day, _ = to_jalali_components(dt)
     return f"{j_year:04d}/{j_month:02d}/{j_day:02d}"
 
+
+def jalali_to_gregorian(year: int, month: int, day: int):
+    """
+    Converts a Jalali date (year, month, day) to a standard Python date object.
+    """
+    return jdatetime.date(year, month, day).togregorian()
+

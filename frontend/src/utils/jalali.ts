@@ -106,14 +106,14 @@ export function formatJalaliRelativeDue(daysUntilDue?: number | null, isSettled 
 } {
   if (isSettled) {
     return {
-      label: "تسویه شده (Settled)",
+      label: "Settled",
       badgeClass: "text-inflow bg-inflow/10 border-inflow/30",
       isOverdue: false,
     };
   }
   if (daysUntilDue === undefined || daysUntilDue === null) {
     return {
-      label: "بدون سررسید",
+      label: "No Due Date",
       badgeClass: "text-slate-400 bg-slate-800/40 border-slate-700/40",
       isOverdue: false,
     };
@@ -121,27 +121,27 @@ export function formatJalaliRelativeDue(daysUntilDue?: number | null, isSettled 
   if (daysUntilDue < 0) {
     const overdueDays = Math.abs(daysUntilDue);
     return {
-      label: `${overdueDays} روز معوق (Overdue)`,
+      label: `${overdueDays}d Overdue`,
       badgeClass: "text-outflow bg-outflow/10 border-outflow/30 font-semibold animate-pulse",
       isOverdue: true,
     };
   }
   if (daysUntilDue === 0) {
     return {
-      label: "سررسید امروز (Due Today)",
+      label: "Due Today",
       badgeClass: "text-amber-400 bg-amber-400/10 border-amber-400/30 font-semibold",
       isOverdue: false,
     };
   }
   if (daysUntilDue <= 3) {
     return {
-      label: `${daysUntilDue} روز مانده`,
+      label: `Due in ${daysUntilDue}d`,
       badgeClass: "text-amber-400 bg-amber-400/10 border-amber-400/30",
       isOverdue: false,
     };
   }
   return {
-    label: `${daysUntilDue} روز مانده`,
+    label: `Due in ${daysUntilDue}d`,
     badgeClass: "text-cyan-400 bg-cyan-400/10 border-cyan-400/20",
     isOverdue: false,
   };

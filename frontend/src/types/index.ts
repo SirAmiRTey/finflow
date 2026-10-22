@@ -139,6 +139,7 @@ export interface SankeyResponse {
 export interface HeatmapDayItem {
   day: number;
   date_label: string;
+  date_str?: string;
   amount: string;
   transaction_count: number;
 }
@@ -245,6 +246,7 @@ export interface HeatmapDayTransactionItem {
 export interface HeatmapDayResponse {
   day: number;
   date_label: string;
+  date_str?: string;
   total_income: string;
   total_expense: string;
   net_position: string;

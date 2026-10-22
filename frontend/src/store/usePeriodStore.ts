@@ -19,7 +19,7 @@ export const usePeriodStore = create<PeriodState>((set, get) => {
 
   return {
     selectedPeriod: initialPeriod,
-    selectedRange: null,
+    selectedRange: "30d",
     availablePeriods: [
       {
         period: initialPeriod,

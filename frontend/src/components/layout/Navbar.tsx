@@ -159,28 +159,28 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Center / Right controls */}
         {isAuthenticated ? (
-          <div className="flex items-center justify-between md:justify-end gap-2.5">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 w-full md:w-auto justify-between md:justify-end shrink-0">
             {/* Jalali Period Navigator Stepper */}
             <div
-              className={`flex items-center gap-0.5 bg-dark-surface/90 border rounded-xl p-0.5 shadow-inner transition-colors ${
-                selectedRange === null ? "border-brand/40 shadow-brand/10" : "border-dark-border"
+              className={`flex items-center gap-0.5 bg-dark-surface/90 border rounded-xl p-0.5 shadow-inner transition-colors shrink-0 ${
+                selectedRange === null ? "border-brand/40 shadow-brand/10 ring-1 ring-brand/20" : "border-dark-border"
               }`}
             >
               <button
                 type="button"
                 onClick={goToPreviousPeriod}
                 title="Previous Month"
-                className="p-2.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
+                className="p-1.5 sm:p-2 min-w-[28px] sm:min-w-[32px] min-h-[28px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
 
-              <div className="relative flex items-center px-1.5">
-                <Calendar className="w-3 h-3 text-brand mr-1" />
+              <div className="relative flex items-center px-1 sm:px-1.5 max-w-[130px] sm:max-w-none">
+                <Calendar className="w-3 h-3 text-brand mr-1 shrink-0" />
                 <select
                   value={selectedPeriod}
                   onChange={(e) => setSelectedPeriod(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer appearance-none pr-3"
+                  className="bg-transparent text-[11px] sm:text-xs font-semibold text-white focus:outline-none cursor-pointer appearance-none pr-3 truncate"
                 >
                   {availablePeriods.map((p) => (
                     <option key={p.period} value={p.period} className="bg-dark-surface text-white">
@@ -194,14 +194,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={goToNextPeriod}
                 title="Next Month"
-                className="p-2.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
+                className="p-1.5 sm:p-2 min-w-[28px] sm:min-w-[32px] min-h-[28px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {/* Dashboard Time Range Selector Pill-Tabs [ 7D | 30D | 1Y | ALL ] */}
-            <div className="flex items-center gap-1.5 bg-dark-surface/90 border border-dark-border rounded-xl p-0.5 shadow-inner">
+            <div className="flex items-center gap-1 sm:gap-1.5 bg-dark-surface/90 border border-dark-border rounded-xl p-0.5 shadow-inner shrink-0">
               {(["7d", "30d", "1y", "all"] as const).map((r) => {
                 const labelMap = { "7d": "7D", "30d": "30D", "1y": "1Y", all: "ALL" };
                 const isActive = selectedRange === r;
@@ -210,7 +210,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     key={r}
                     type="button"
                     onClick={() => setSelectedRange(r)}
-                    className={`px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold font-mono tracking-tight transition-all cursor-pointer ${
+                    className={`px-1.5 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-semibold font-mono tracking-tight transition-all cursor-pointer ${
                       isActive
                         ? "bg-brand text-white shadow-sm shadow-brand/40 font-bold"
                         : "text-slate-400 hover:text-white hover:bg-dark-hover"
