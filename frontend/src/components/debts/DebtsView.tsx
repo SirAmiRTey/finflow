@@ -426,16 +426,15 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                           </button>
                           <button
                             type="button"
-                            disabled={isSettled}
                             onClick={() => {
                               setPaymentModalMode("repayment");
                               setSelectedDebtForPayment(debt);
                               setOpenMenuDebtId(null);
                             }}
-                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-inflow hover:bg-inflow/10 flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40"
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-inflow hover:bg-inflow/10 flex items-center gap-2 transition-colors cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Record Repayment</span>
+                            <span>{isLent ? "Receive Payment" : "Make Payment"}</span>
                           </button>
                           <button
                             type="button"
@@ -531,15 +530,14 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                   {/* Record Payment Button */}
                   <button
                     type="button"
-                    disabled={isSettled}
                     onClick={() => {
                       setPaymentModalMode("repayment");
                       setSelectedDebtForPayment(debt);
                     }}
-                    className="flex-1 py-2 px-2.5 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow hover:text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+                    className="flex-1 py-2 px-2.5 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow hover:text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{isSettled ? "Settled" : "Repay"}</span>
+                    <span>{isSettled ? "Pay / Receive" : isLent ? "Receive" : "Repay"}</span>
                   </button>
 
                   {/* History Button */}

@@ -64,8 +64,9 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     if (debt) {
       const mode = defaultMode || "repayment";
       setActionType(mode);
+      const rem = parseFloat(debt.remaining_amount) || 0;
       if (mode === "repayment") {
-        setAmount(debt.remaining_amount);
+        setAmount(rem > 0 ? debt.remaining_amount : "");
       } else {
         setAmount("");
       }
@@ -111,8 +112,9 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
   if (!isOpen || !debt) return null;
 
-  const remaining = parseFloat(debt.remaining_amount);
+  const remaining = parseFloat(debt.remaining_amount) || 0;
   const isLent = debt.type === "lent";
+  const isSettled = debt.status === "settled" || remaining === 0;
 
   const handleFullSettlement = () => {
     setAmount(debt.remaining_amount);
@@ -138,13 +140,6 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       return;
     }
 
-    if (actionType === "repayment" && parsedAmount > remaining) {
-      setErrorMessage(
-        `Payment amount (${formatKToman(parsedAmount)} k-Toman) cannot exceed remaining balance (${formatKToman(remaining)} k-Toman).`
-      );
-      return;
-    }
-
     paymentMutation.mutate({
       amount: parsedAmount,
       type: actionType,
@@ -166,10 +161,17 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   };
 
   const numericAmount = parseFloat(amount) || 0;
-  const projectedBalance =
-    actionType === "loan_increase"
-      ? remaining + numericAmount
-      : Math.max(0, remaining - numericAmount);
+
+  // Calculate projected net position:
+  // positive = receivable (counterparty owes user), negative = payable (user owes counterparty)
+  const currentNet = isSettled ? 0 : isLent ? remaining : -remaining;
+  let projectedNet = currentNet;
+  if (actionType === "loan_increase") {
+    projectedNet = isLent ? currentNet + numericAmount : currentNet - numericAmount;
+  } else {
+    // Repayment
+    projectedNet = isLent ? currentNet - numericAmount : currentNet + numericAmount;
+  }
 
   return createPortal(
     <div
@@ -232,7 +234,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               type="button"
               onClick={() => {
                 setActionType("repayment");
-                setAmount(debt.remaining_amount);
+                setAmount(remaining > 0 ? debt.remaining_amount : "");
                 setErrorMessage(null);
               }}
               className={`py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -285,15 +287,24 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
               <div className="text-right">
                 <div className="text-[10px] text-slate-400">
-                  {actionType === "loan_increase" ? "Projected New Balance:" : "Remaining After Payment:"}
+                  {Math.abs(projectedNet) < 0.001
+                    ? "Settlement Status:"
+                    : projectedNet > 0
+                    ? "Projected (Receivable):"
+                    : "Projected (Payable):"}
                 </div>
                 <div
                   className={`font-mono text-base font-bold ${
-                    actionType === "loan_increase" ? "text-brand" : "text-inflow"
+                    Math.abs(projectedNet) < 0.001
+                      ? "text-inflow"
+                      : projectedNet > 0
+                      ? "text-inflow"
+                      : "text-amber-400"
                   }`}
                 >
-                  {formatKToman(projectedBalance)}{" "}
-                  <span className="text-xs font-sans text-slate-400">k-Toman</span>
+                  {Math.abs(projectedNet) < 0.001
+                    ? "Fully Settled (0)"
+                    : `${formatKToman(Math.abs(projectedNet))} k-Toman`}
                 </div>
               </div>
             </div>
@@ -301,15 +312,33 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1.5 border-t border-dark-border/50">
               <span>Original Principal: {formatKToman(debt.amount)} k-T</span>
               <span
-                className={`px-1.5 py-0.2 rounded border font-semibold ${
-                  isLent
+                className={`px-1.5 py-0.5 rounded border font-semibold ${
+                  isSettled
+                    ? "bg-slate-800 text-slate-300 border-slate-700"
+                    : isLent
                     ? "bg-inflow/10 text-inflow border-inflow/30"
                     : "bg-outflow/10 text-outflow border-outflow/30"
                 }`}
               >
-                {isLent ? "Receivable" : "Payable"}
+                {isSettled ? "Settled" : isLent ? "Receivable" : "Payable"}
               </span>
             </div>
+
+            {/* Overpayment position flip alert */}
+            {actionType === "repayment" && ((isLent && projectedNet < -0.001) || (!isLent && projectedNet > 0.001)) && (
+              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                <span>
+                  Overpayment: This transaction exceeds the balance and flips position to{" "}
+                  <strong>
+                    {formatKToman(Math.abs(projectedNet))} k-Toman (
+                    {projectedNet > 0 ? "Receivable - They will owe you" : "Payable - You will owe them"}
+                    )
+                  </strong>
+                  .
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Transaction Amount Input */}
@@ -352,23 +381,41 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
             {/* Quick Settle / Quick Add Chips */}
             {actionType === "repayment" ? (
-              <div className="flex items-center gap-2 mt-2">
-                <button
-                  type="button"
-                  onClick={handleFullSettlement}
-                  className="px-2.5 py-1 rounded-lg bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-[11px] font-bold text-inflow transition-colors cursor-pointer flex items-center gap-1"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  <span>Full Settlement 100% ({formatKToman(debt.remaining_amount)})</span>
-                </button>
-                {remaining > 1 && (
-                  <button
-                    type="button"
-                    onClick={handleHalfSettlement}
-                    className="px-2.5 py-1 rounded-lg bg-dark-bg hover:bg-dark-border border border-dark-border text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer"
-                  >
-                    50% Balance
-                  </button>
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                {remaining > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleFullSettlement}
+                      className="px-2.5 py-1 rounded-lg bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-[11px] font-bold text-inflow transition-colors cursor-pointer flex items-center gap-1"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      <span>Full Settlement ({formatKToman(debt.remaining_amount)})</span>
+                    </button>
+                    {remaining > 1 && (
+                      <button
+                        type="button"
+                        onClick={handleHalfSettlement}
+                        className="px-2.5 py-1 rounded-lg bg-dark-bg hover:bg-dark-border border border-dark-border text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer"
+                      >
+                        50% Balance
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[10px] text-slate-500">Quick amount:</span>
+                    {[500, 1000, 2000, 5000].map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setAmount(String(k))}
+                        className="px-2 py-0.5 rounded-lg bg-inflow/10 hover:bg-inflow/20 border border-inflow/30 text-[10px] font-mono font-bold text-inflow transition-colors cursor-pointer"
+                      >
+                        {formatKToman(k)} k-T
+                      </button>
+                    ))}
+                  </>
                 )}
               </div>
             ) : (

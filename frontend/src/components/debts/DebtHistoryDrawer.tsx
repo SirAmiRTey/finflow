@@ -206,15 +206,14 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
 
             <button
               type="button"
-              disabled={isSettled}
               onClick={() => {
                 onClose();
                 onOpenRecordPayment(debt, "repayment");
               }}
-              className="py-2.5 px-3 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+              className="py-2.5 px-3 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{isSettled ? "Settled" : "Record Repayment"}</span>
+              <span>{isSettled ? "Pay / Receive" : "Record Repayment"}</span>
             </button>
           </div>
 

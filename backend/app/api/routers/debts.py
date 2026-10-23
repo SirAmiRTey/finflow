@@ -676,18 +676,14 @@ async def record_payment(
 
     if action_type == "loan_increase":
         # Increasing loan / lending more
-        debt.amount += payload.amount
-        debt.remaining_amount += payload.amount
-
-        # Calculate total repaid so far across all payments
-        total_repaid = sum(
-            (p.amount for p in debt.payments if getattr(p, "type", "repayment") == "repayment"),
-            Decimal("0.00"),
-        )
-        if total_repaid > Decimal("0.00"):
-            debt.status = "partially_paid"
+        if debt.status == "settled":
+            debt.amount = payload.amount
+            debt.remaining_amount = payload.amount
         else:
-            debt.status = "pending"
+            debt.amount += payload.amount
+            debt.remaining_amount += payload.amount
+
+        debt.status = "pending"
 
         payment = DebtPayment(
             debt_id=debt.id,
@@ -701,18 +697,18 @@ async def record_payment(
         )
         db.add(payment)
     else:
-        # Repayment / settlement flow
-        if debt.status == "settled" or debt.remaining_amount <= Decimal("0.00"):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="This debt is already completely settled.",
-            )
+        # Repayment / settlement flow (supports exact settlement, partial payments, and overpayments)
+        current_net = debt.remaining_amount if debt.type == "lent" else -debt.remaining_amount
+        if debt.status == "settled":
+            current_net = Decimal("0.00")
 
-        if payload.amount > debt.remaining_amount:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Payment amount ({payload.amount} k-Toman) exceeds remaining debt balance ({debt.remaining_amount} k-Toman).",
-            )
+        # In a repayment:
+        # If lent: counterparty pays us -> net balance decreases
+        # If borrowed: we pay counterparty -> net balance increases towards 0
+        if debt.type == "lent":
+            new_net = current_net - payload.amount
+        else:
+            new_net = current_net + payload.amount
 
         payment = DebtPayment(
             debt_id=debt.id,
@@ -726,11 +722,35 @@ async def record_payment(
         )
         db.add(payment)
 
-        debt.remaining_amount -= payload.amount
-        if debt.remaining_amount == Decimal("0.00"):
-            debt.status = "settled"
+        if new_net > Decimal("0.00"):
+            if debt.type == "borrowed":
+                # Overpaid a borrowed debt -> position flipped, now they owe us!
+                debt.type = "lent"
+                debt.amount = new_net
+                debt.remaining_amount = new_net
+                debt.status = "pending"
+            else:
+                debt.type = "lent"
+                debt.remaining_amount = new_net
+                if new_net > debt.amount:
+                    debt.amount = new_net
+                debt.status = "partially_paid"
+        elif new_net < Decimal("0.00"):
+            if debt.type == "lent":
+                # Overpaid a lent debt (e.g. owed 3500, paid 4000) -> position flipped, now we owe them!
+                debt.type = "borrowed"
+                debt.amount = abs(new_net)
+                debt.remaining_amount = abs(new_net)
+                debt.status = "pending"
+            else:
+                # Partially paid a borrowed debt
+                debt.type = "borrowed"
+                debt.remaining_amount = abs(new_net)
+                debt.status = "partially_paid"
         else:
-            debt.status = "partially_paid"
+            # Completely even / settled
+            debt.remaining_amount = Decimal("0.00")
+            debt.status = "settled"
 
     await db.commit()
     saved = await fetch_debt_with_payments(db, debt.id, current_user.id)
