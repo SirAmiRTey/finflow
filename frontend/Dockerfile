@@ -15,6 +15,9 @@ COPY . .
 # Build production assets
 RUN npm run build
 
+# Generate build version metadata
+RUN echo "{\"commit\":\"3bf3220\",\"build_timestamp\":\"$(date -u +'%Y-%m-%dT%H:%M:%SZ')\"}" > /app/dist/version.json
+
 # Stage 2: Serve with lightweight Nginx
 FROM nginx:alpine
 
