@@ -48,6 +48,7 @@ services:
       - finflow_network
 
   frontend:
+    image: finflow-frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
