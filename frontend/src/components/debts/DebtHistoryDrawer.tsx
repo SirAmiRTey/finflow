@@ -55,12 +55,18 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
       const res = await apiClient.delete<Debt>(`/debts/${debtId}/payments/${paymentId}`);
       return res.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["debts"] });
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["analytics"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["debts"] }),
+        queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+        queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+        queryClient.invalidateQueries({ queryKey: ["analytics"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ["debts"] }),
+        queryClient.refetchQueries({ queryKey: ["accounts"] }),
+      ]);
     },
   });
 
@@ -195,7 +201,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
               className="py-2.5 px-3 rounded-xl bg-brand/15 hover:bg-brand/25 border border-brand/30 text-brand text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
             >
               <Plus className="w-4 h-4" />
-              <span>{isLent ? "Lend More (قرض مجدد)" : "Borrow More (قرض بیشتر)"}</span>
+              <span>{isLent ? "Lend More" : "Borrow More"}</span>
             </button>
 
             <button
@@ -260,9 +266,9 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
                             >
                               {isAddition
                                 ? isLent
-                                  ? "Lent More (قرض مجدد)"
-                                  : "Borrowed More (قرض بیشتر)"
-                                : "Repayment (بازپرداخت)"}
+                                  ? "Lent More"
+                                  : "Borrowed More"
+                                : "Repayment"}
                             </span>
 
                             <span className="text-[10px] text-slate-400 font-mono">

@@ -93,13 +93,19 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
     setErrorMessage(null);
   }, [debtToEdit, isOpen]);
 
-  // Invalidate all related financial queries
-  const invalidateAllFinance = () => {
-    queryClient.invalidateQueries({ queryKey: ["debts"] });
-    queryClient.invalidateQueries({ queryKey: ["accounts"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["analytics"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  // Invalidate all related financial queries and trigger immediate refetch
+  const invalidateAllFinance = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["debts"] }),
+      queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+      queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+      queryClient.invalidateQueries({ queryKey: ["analytics"] }),
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+    ]);
+    await Promise.all([
+      queryClient.refetchQueries({ queryKey: ["debts"] }),
+      queryClient.refetchQueries({ queryKey: ["accounts"] }),
+    ]);
   };
 
   // Mutations
@@ -108,14 +114,19 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       const res = await apiClient.post<Debt>("/debts", payload);
       return res.data;
     },
-    onSuccess: () => {
-      invalidateAllFinance();
+    onSuccess: async () => {
+      await invalidateAllFinance();
       onClose();
     },
     onError: (err: any) => {
-      setErrorMessage(
-        err.response?.data?.detail || "Failed to save debt record. Please verify inputs."
-      );
+      const detail = err.response?.data?.detail;
+      const msg =
+        typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+          ? detail.map((d: any) => d.msg || JSON.stringify(d)).join(", ")
+          : "Failed to save debt record. Please verify inputs.";
+      setErrorMessage(msg);
     },
   });
 
@@ -124,14 +135,19 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       const res = await apiClient.put<Debt>(`/debts/${id}`, payload);
       return res.data;
     },
-    onSuccess: () => {
-      invalidateAllFinance();
+    onSuccess: async () => {
+      await invalidateAllFinance();
       onClose();
     },
     onError: (err: any) => {
-      setErrorMessage(
-        err.response?.data?.detail || "Failed to update debt record. Please verify inputs."
-      );
+      const detail = err.response?.data?.detail;
+      const msg =
+        typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+          ? detail.map((d: any) => d.msg || JSON.stringify(d)).join(", ")
+          : "Failed to update debt record. Please verify inputs.";
+      setErrorMessage(msg);
     },
   });
 

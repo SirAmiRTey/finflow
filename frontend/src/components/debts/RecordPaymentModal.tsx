@@ -83,18 +83,29 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       const res = await apiClient.post<Debt>(`/debts/${debt.id}/payments`, payload);
       return res.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["debts"] });
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["analytics"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["debts"] }),
+        queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+        queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+        queryClient.invalidateQueries({ queryKey: ["analytics"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ["debts"] }),
+        queryClient.refetchQueries({ queryKey: ["accounts"] }),
+      ]);
       onClose();
     },
     onError: (err: any) => {
-      setErrorMessage(
-        err.response?.data?.detail || "Failed to record transaction. Please verify inputs."
-      );
+      const detail = err.response?.data?.detail;
+      const msg =
+        typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+          ? detail.map((d: any) => d.msg || JSON.stringify(d)).join(", ")
+          : "Failed to record transaction. Please verify inputs.";
+      setErrorMessage(msg);
     },
   });
 
@@ -231,7 +242,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{isLent ? "Repayment (وصول طلب)" : "Pay Back (پرداخت بدهی)"}</span>
+              <span>{isLent ? "Record Repayment" : "Pay Back"}</span>
             </button>
 
             <button
@@ -248,7 +259,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{isLent ? "Lend More (قرض مجدد)" : "Borrow More (قرض بیشتر)"}</span>
+              <span>{isLent ? "Lend More" : "Borrow More"}</span>
             </button>
           </div>
         </div>

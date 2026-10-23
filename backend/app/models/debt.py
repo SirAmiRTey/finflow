@@ -15,8 +15,8 @@ if TYPE_CHECKING:
 
 class Debt(Base, TimestampMixin):
     """
-    Debt/Credit entity tracking money lent to others ('lent' / They owe me / طلب)
-    or money borrowed from others ('borrowed' / I owe them / بدهی).
+    Debt/Credit entity tracking money lent to others ('lent' / They owe me / Receivable)
+    or money borrowed from others ('borrowed' / I owe them / Payable).
     Amounts are stored in k-Toman (NUMERIC(14, 2)).
     """
     __tablename__ = "debts"
@@ -52,7 +52,7 @@ class Debt(Base, TimestampMixin):
     type: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        index=True  # 'lent' (طلبکارم / They owe me) or 'borrowed' (بدهکارم / I owe them)
+        index=True  # 'lent' (Receivable - They owe me) or 'borrowed' (Payable - I owe them)
     )
     amount: Mapped[Decimal] = mapped_column(
         Numeric(precision=14, scale=2),

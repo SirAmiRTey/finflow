@@ -77,12 +77,18 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
     mutationFn: async (id: string) => {
       await apiClient.delete(`/debts/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["debts"] });
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["analytics"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["debts"] }),
+        queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+        queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+        queryClient.invalidateQueries({ queryKey: ["analytics"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ["debts"] }),
+        queryClient.refetchQueries({ queryKey: ["accounts"] }),
+      ]);
       setOpenMenuDebtId(null);
     },
   });
@@ -416,7 +422,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                             className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-brand hover:bg-brand/10 flex items-center gap-2 transition-colors cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5 text-brand" />
-                            <span>{isLent ? "Lend More (قرض مجدد)" : "Borrow More (قرض بیشتر)"}</span>
+                            <span>{isLent ? "Lend More" : "Borrow More"}</span>
                           </button>
                           <button
                             type="button"

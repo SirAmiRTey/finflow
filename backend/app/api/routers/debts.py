@@ -36,19 +36,20 @@ async def get_or_create_debt_category(
         or_(
             Category.name.ilike("%lending%"),
             Category.name.ilike("%debt%"),
-            Category.name.ilike("%قرض%"),
-            Category.name.ilike("%وام%"),
+            Category.name.ilike("%loan%"),
         ),
         or_(Category.is_system == True, Category.user_id == user_id),  # noqa: E712
     )
     res = await db.execute(stmt)
     cat = res.scalars().first()
     if not cat:
+        color = "#10B981" if cat_type == "income" else "#F43F5E"
         cat = Category(
             user_id=user_id,
             name=cat_name,
             type=cat_type,
             icon="hand-coins",
+            color_hex=color,
             is_system=False,
         )
         db.add(cat)
@@ -334,7 +335,7 @@ async def create_debt(
                     category_id=cat.id,
                     type="expense",
                     amount=payload.amount,
-                    description=f"قرض به {payload.person_name.strip()}",
+                    description=f"Loan to {payload.person_name.strip()}",
                     transaction_date=issue_dt,
                     **Transaction.populate_jalali_fields(issue_dt),
                 )
@@ -351,7 +352,7 @@ async def create_debt(
                     category_id=cat.id,
                     type="income",
                     amount=payload.amount,
-                    description=f"قرض از {payload.person_name.strip()}",
+                    description=f"Loan from {payload.person_name.strip()}",
                     transaction_date=issue_dt,
                     **Transaction.populate_jalali_fields(issue_dt),
                 )
@@ -610,7 +611,7 @@ async def record_payment(
                     category_id=cat.id,
                     type="expense",
                     amount=payload.amount,
-                    description=f"افزایش قرض به {debt.person_name}{note_str}",
+                    description=f"Additional loan to {debt.person_name}{note_str}",
                     transaction_date=payment_dt,
                     **Transaction.populate_jalali_fields(payment_dt),
                 )
@@ -628,7 +629,7 @@ async def record_payment(
                     category_id=cat.id,
                     type="income",
                     amount=payload.amount,
-                    description=f"دریافت بازپرداخت بدهی از {debt.person_name}{note_str}",
+                    description=f"Repayment from {debt.person_name}{note_str}",
                     transaction_date=payment_dt,
                     **Transaction.populate_jalali_fields(payment_dt),
                 )
@@ -647,7 +648,7 @@ async def record_payment(
                     category_id=cat.id,
                     type="income",
                     amount=payload.amount,
-                    description=f"دریافت مجدد قرض از {debt.person_name}{note_str}",
+                    description=f"Additional borrowing from {debt.person_name}{note_str}",
                     transaction_date=payment_dt,
                     **Transaction.populate_jalali_fields(payment_dt),
                 )
@@ -665,7 +666,7 @@ async def record_payment(
                     category_id=cat.id,
                     type="expense",
                     amount=payload.amount,
-                    description=f"بازپرداخت بدهی به {debt.person_name}{note_str}",
+                    description=f"Debt repayment to {debt.person_name}{note_str}",
                     transaction_date=payment_dt,
                     **Transaction.populate_jalali_fields(payment_dt),
                 )
