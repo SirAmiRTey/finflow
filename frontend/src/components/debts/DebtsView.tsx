@@ -79,12 +79,16 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["debts"] });
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setOpenMenuDebtId(null);
     },
   });
 
   const handleDeleteDebt = (id: string, name: string) => {
-    if (window.confirm(`Are you sure you want to delete the debt/loan record for "${name}"? All payment history will also be removed.`)) {
+    if (window.confirm(`Are you sure you want to delete the debt/loan record for "${name}"? All payment history and linked bank transactions will also be safely removed.`)) {
       deleteMutation.mutate(id);
     }
   };

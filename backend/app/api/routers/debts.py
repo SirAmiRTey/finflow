@@ -9,7 +9,9 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import CurrentUserDep, SessionDep
 from app.core.jalali import format_jalali_date_str, to_jalali_components
 from app.models.account import Account
+from app.models.category import Category
 from app.models.debt import Debt, DebtPayment
+from app.models.transaction import Transaction
 from app.schemas.debt import (
     DebtCreate,
     DebtOut,
@@ -20,6 +22,38 @@ from app.schemas.debt import (
 )
 
 router = APIRouter(prefix="/debts", tags=["Debts & Credits"])
+
+
+async def get_or_create_debt_category(
+    db: SessionDep,
+    user_id: uuid.UUID,
+    cat_type: str,
+) -> Category:
+    """Finds or creates a standard category for Debt/Lending transactions."""
+    cat_name = "Lending & Debt" if cat_type == "expense" else "Debt Repayment & Loan"
+    stmt = select(Category).where(
+        Category.type == cat_type,
+        or_(
+            Category.name.ilike("%lending%"),
+            Category.name.ilike("%debt%"),
+            Category.name.ilike("%قرض%"),
+            Category.name.ilike("%وام%"),
+        ),
+        or_(Category.is_system == True, Category.user_id == user_id),  # noqa: E712
+    )
+    res = await db.execute(stmt)
+    cat = res.scalars().first()
+    if not cat:
+        cat = Category(
+            user_id=user_id,
+            name=cat_name,
+            type=cat_type,
+            icon="hand-coins",
+            is_system=False,
+        )
+        db.add(cat)
+        await db.flush()
+    return cat
 
 
 def compute_debt_fields(debt: Debt, now_utc: datetime) -> DebtOut:
@@ -43,6 +77,7 @@ def compute_debt_fields(debt: Debt, now_utc: datetime) -> DebtOut:
             id=p.id,
             debt_id=p.debt_id,
             account_id=p.account_id,
+            transaction_id=getattr(p, "transaction_id", None),
             type=getattr(p, "type", "repayment") or "repayment",
             amount=p.amount,
             payment_date=p.payment_date,
@@ -57,6 +92,7 @@ def compute_debt_fields(debt: Debt, now_utc: datetime) -> DebtOut:
         id=debt.id,
         user_id=debt.user_id,
         account_id=debt.account_id,
+        transaction_id=getattr(debt, "transaction_id", None),
         person_name=debt.person_name,
         type=debt.type,  # type: ignore[arg-type]
         amount=debt.amount,
@@ -271,18 +307,57 @@ async def create_debt(
     now_utc = datetime.now(timezone.utc)
     issue_dt = payload.issue_date or now_utc
 
-    # Verify account ownership if account_id is supplied
+    tx_id = None
+    # Verify account ownership and reconcile balance if requested
     if payload.account_id:
-        acc_stmt = select(Account).where(
-            Account.id == payload.account_id,
-            Account.user_id == current_user.id,
+        acc_stmt = (
+            select(Account)
+            .where(Account.id == payload.account_id, Account.user_id == current_user.id)
+            .with_for_update()
         )
         acc_res = await db.execute(acc_stmt)
-        if not acc_res.scalar_one_or_none():
+        account = acc_res.scalar_one_or_none()
+        if not account:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Selected account not found or does not belong to you.",
             )
+
+        if payload.update_account_balance:
+            if payload.type == "lent":
+                # Money lent to person -> Expense (money leaves my account)
+                account.current_balance -= payload.amount
+                cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                tx = Transaction(
+                    user_id=current_user.id,
+                    account_id=account.id,
+                    category_id=cat.id,
+                    type="expense",
+                    amount=payload.amount,
+                    description=f"قرض به {payload.person_name.strip()}",
+                    transaction_date=issue_dt,
+                    **Transaction.populate_jalali_fields(issue_dt),
+                )
+                db.add(tx)
+                await db.flush()
+                tx_id = tx.id
+            elif payload.type == "borrowed":
+                # Money borrowed from person -> Income (money enters my account)
+                account.current_balance += payload.amount
+                cat = await get_or_create_debt_category(db, current_user.id, "income")
+                tx = Transaction(
+                    user_id=current_user.id,
+                    account_id=account.id,
+                    category_id=cat.id,
+                    type="income",
+                    amount=payload.amount,
+                    description=f"قرض از {payload.person_name.strip()}",
+                    transaction_date=issue_dt,
+                    **Transaction.populate_jalali_fields(issue_dt),
+                )
+                db.add(tx)
+                await db.flush()
+                tx_id = tx.id
 
     j_issue = format_jalali_date_str(issue_dt) or ""
     j_due = format_jalali_date_str(payload.due_date) if payload.due_date else None
@@ -290,6 +365,7 @@ async def create_debt(
     new_debt = Debt(
         user_id=current_user.id,
         account_id=payload.account_id,
+        transaction_id=tx_id,
         person_name=payload.person_name.strip(),
         type=payload.type,
         amount=payload.amount,
@@ -410,7 +486,11 @@ async def delete_debt(
     current_user: CurrentUserDep,
     db: SessionDep,
 ) -> None:
-    stmt = select(Debt).where(Debt.id == debt_id, Debt.user_id == current_user.id)
+    stmt = (
+        select(Debt)
+        .where(Debt.id == debt_id, Debt.user_id == current_user.id)
+        .options(selectinload(Debt.payments))
+    )
     result = await db.execute(stmt)
     debt = result.scalar_one_or_none()
     if not debt:
@@ -418,6 +498,52 @@ async def delete_debt(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Debt record not found.",
         )
+
+    # Revert linked transaction for initial debt creation if present
+    if debt.transaction_id:
+        tx_stmt = select(Transaction).where(
+            Transaction.id == debt.transaction_id, Transaction.user_id == current_user.id
+        )
+        tx_res = await db.execute(tx_stmt)
+        tx = tx_res.scalar_one_or_none()
+        if tx:
+            acc_stmt = (
+                select(Account)
+                .where(Account.id == tx.account_id, Account.user_id == current_user.id)
+                .with_for_update()
+            )
+            acc_res = await db.execute(acc_stmt)
+            acc = acc_res.scalar_one_or_none()
+            if acc:
+                if tx.type == "income":
+                    acc.current_balance -= tx.amount
+                elif tx.type == "expense":
+                    acc.current_balance += tx.amount
+            await db.delete(tx)
+
+    # Revert linked transactions for child payments if present
+    for payment in debt.payments:
+        if payment.transaction_id:
+            ptx_stmt = select(Transaction).where(
+                Transaction.id == payment.transaction_id, Transaction.user_id == current_user.id
+            )
+            ptx_res = await db.execute(ptx_stmt)
+            ptx = ptx_res.scalar_one_or_none()
+            if ptx:
+                acc_stmt = (
+                    select(Account)
+                    .where(Account.id == ptx.account_id, Account.user_id == current_user.id)
+                    .with_for_update()
+                )
+                acc_res = await db.execute(acc_stmt)
+                acc = acc_res.scalar_one_or_none()
+                if acc:
+                    if ptx.type == "income":
+                        acc.current_balance -= ptx.amount
+                    elif ptx.type == "expense":
+                        acc.current_balance += ptx.amount
+                await db.delete(ptx)
+
     await db.delete(debt)
     await db.commit()
 
@@ -454,6 +580,98 @@ async def record_payment(
 
     j_payment_date = format_jalali_date_str(payment_dt) or ""
     action_type = payload.type or "repayment"
+    eff_account_id = payload.account_id or debt.account_id
+
+    # Handle account balance impact and transaction creation
+    tx_id = None
+    if eff_account_id and payload.update_account_balance:
+        acc_stmt = (
+            select(Account)
+            .where(Account.id == eff_account_id, Account.user_id == current_user.id)
+            .with_for_update()
+        )
+        acc_res = await db.execute(acc_stmt)
+        account = acc_res.scalar_one_or_none()
+        if not account:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Selected account not found or does not belong to you.",
+            )
+
+        if debt.type == "lent":
+            if action_type == "loan_increase":
+                # We lent more money out of our bank account -> Expense
+                account.current_balance -= payload.amount
+                cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                note_str = f" ({payload.notes.strip()})" if payload.notes else ""
+                tx = Transaction(
+                    user_id=current_user.id,
+                    account_id=account.id,
+                    category_id=cat.id,
+                    type="expense",
+                    amount=payload.amount,
+                    description=f"افزایش قرض به {debt.person_name}{note_str}",
+                    transaction_date=payment_dt,
+                    **Transaction.populate_jalali_fields(payment_dt),
+                )
+                db.add(tx)
+                await db.flush()
+                tx_id = tx.id
+            else:
+                # Borrower returned money to our bank account -> Income
+                account.current_balance += payload.amount
+                cat = await get_or_create_debt_category(db, current_user.id, "income")
+                note_str = f" ({payload.notes.strip()})" if payload.notes else ""
+                tx = Transaction(
+                    user_id=current_user.id,
+                    account_id=account.id,
+                    category_id=cat.id,
+                    type="income",
+                    amount=payload.amount,
+                    description=f"دریافت بازپرداخت بدهی از {debt.person_name}{note_str}",
+                    transaction_date=payment_dt,
+                    **Transaction.populate_jalali_fields(payment_dt),
+                )
+                db.add(tx)
+                await db.flush()
+                tx_id = tx.id
+        elif debt.type == "borrowed":
+            if action_type == "loan_increase":
+                # We borrowed more money into our bank account -> Income
+                account.current_balance += payload.amount
+                cat = await get_or_create_debt_category(db, current_user.id, "income")
+                note_str = f" ({payload.notes.strip()})" if payload.notes else ""
+                tx = Transaction(
+                    user_id=current_user.id,
+                    account_id=account.id,
+                    category_id=cat.id,
+                    type="income",
+                    amount=payload.amount,
+                    description=f"دریافت مجدد قرض از {debt.person_name}{note_str}",
+                    transaction_date=payment_dt,
+                    **Transaction.populate_jalali_fields(payment_dt),
+                )
+                db.add(tx)
+                await db.flush()
+                tx_id = tx.id
+            else:
+                # We repaid part of what we owe from our bank account -> Expense
+                account.current_balance -= payload.amount
+                cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                note_str = f" ({payload.notes.strip()})" if payload.notes else ""
+                tx = Transaction(
+                    user_id=current_user.id,
+                    account_id=account.id,
+                    category_id=cat.id,
+                    type="expense",
+                    amount=payload.amount,
+                    description=f"بازپرداخت بدهی به {debt.person_name}{note_str}",
+                    transaction_date=payment_dt,
+                    **Transaction.populate_jalali_fields(payment_dt),
+                )
+                db.add(tx)
+                await db.flush()
+                tx_id = tx.id
 
     if action_type == "loan_increase":
         # Increasing loan / lending more
@@ -472,7 +690,8 @@ async def record_payment(
 
         payment = DebtPayment(
             debt_id=debt.id,
-            account_id=payload.account_id or debt.account_id,
+            account_id=eff_account_id,
+            transaction_id=tx_id,
             type="loan_increase",
             amount=payload.amount,
             payment_date=payment_dt,
@@ -496,7 +715,8 @@ async def record_payment(
 
         payment = DebtPayment(
             debt_id=debt.id,
-            account_id=payload.account_id or debt.account_id,
+            account_id=eff_account_id,
+            transaction_id=tx_id,
             type="repayment",
             amount=payload.amount,
             payment_date=payment_dt,
@@ -557,6 +777,28 @@ async def delete_payment(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Payment record not found.",
         )
+
+    # Revert linked transaction if present
+    if payment.transaction_id:
+        tx_stmt = select(Transaction).where(
+            Transaction.id == payment.transaction_id, Transaction.user_id == current_user.id
+        )
+        tx_res = await db.execute(tx_stmt)
+        tx = tx_res.scalar_one_or_none()
+        if tx:
+            acc_stmt = (
+                select(Account)
+                .where(Account.id == tx.account_id, Account.user_id == current_user.id)
+                .with_for_update()
+            )
+            acc_res = await db.execute(acc_stmt)
+            acc = acc_res.scalar_one_or_none()
+            if acc:
+                if tx.type == "income":
+                    acc.current_balance -= tx.amount
+                elif tx.type == "expense":
+                    acc.current_balance += tx.amount
+            await db.delete(tx)
 
     pay_type = getattr(payment, "type", "repayment")
     if pay_type == "loan_increase":

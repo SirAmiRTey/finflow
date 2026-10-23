@@ -8,6 +8,8 @@ import {
   Wallet,
   Sparkles,
   Plus,
+  ArrowUpRight,
+  ArrowDownRight,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
@@ -45,6 +47,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [paymentDate, setPaymentDate] = useState("");
   const [notes, setNotes] = useState("");
   const [accountId, setAccountId] = useState("");
+  const [updateAccountBalance, setUpdateAccountBalance] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Fetch accounts
@@ -69,6 +72,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       setPaymentDate(new Date().toISOString().split("T")[0]);
       setNotes("");
       setAccountId(debt.account_id || "");
+      setUpdateAccountBalance(true);
     }
     setErrorMessage(null);
   }, [debt, isOpen, defaultMode]);
@@ -81,6 +85,10 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["debts"] });
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
     },
     onError: (err: any) => {
@@ -132,6 +140,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       payment_date: paymentDate ? new Date(paymentDate).toISOString() : null,
       notes: notes.trim() || null,
       account_id: accountId || null,
+      update_account_balance: updateAccountBalance,
     });
   };
 
@@ -421,6 +430,53 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               </select>
             </div>
           </div>
+
+          {/* Account Balance Synchronization Toggle */}
+          {accountId && (
+            <div className="p-3.5 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    (actionType === "loan_increase" ? isLent : !isLent)
+                      ? "bg-outflow/15 text-outflow border border-outflow/20"
+                      : "bg-inflow/15 text-inflow border border-inflow/20"
+                  }`}
+                >
+                  {(actionType === "loan_increase" ? isLent : !isLent) ? (
+                    <ArrowDownRight className="w-4 h-4" />
+                  ) : (
+                    <ArrowUpRight className="w-4 h-4" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span>Sync with Account Balance</span>
+                    <span className="text-[10px] text-slate-400 font-normal">
+                      ({updateAccountBalance ? "Active" : "Disabled"})
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    {actionType === "loan_increase"
+                      ? isLent
+                        ? `Deducts from account & logs expense (you lent more to ${debt.person_name}).`
+                        : `Deposits to account & logs income (borrowed more from ${debt.person_name}).`
+                      : isLent
+                      ? `Deposits to account & logs income (${debt.person_name} paid you back).`
+                      : `Deducts from account & logs expense (you repaid ${debt.person_name}).`}
+                  </p>
+                </div>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={updateAccountBalance}
+                  onChange={(e) => setUpdateAccountBalance(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
+              </label>
+            </div>
+          )}
 
           {/* Notes */}
           <div>

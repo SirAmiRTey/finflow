@@ -18,12 +18,14 @@ class DebtPaymentCreate(BaseModel):
     payment_date: Optional[datetime] = Field(None, description="Payment timestamp (defaults to current time)")
     notes: Optional[str] = Field(None, max_length=500, description="Optional payment remarks")
     account_id: Optional[UUID] = Field(None, description="Account used for settlement")
+    update_account_balance: bool = Field(True, description="Whether to debit/credit the account and record a linked transaction")
 
 
 class DebtPaymentOut(BaseModel):
     id: UUID
     debt_id: UUID
     account_id: Optional[UUID] = None
+    transaction_id: Optional[UUID] = None
     type: str = "repayment"
     amount: Decimal
     payment_date: datetime
@@ -46,6 +48,7 @@ class DebtCreate(BaseModel):
     description: Optional[str] = Field(None, description="Reason or context for the debt")
     contact_info: Optional[str] = Field(None, max_length=120, description="Contact number, email, or telegram handle")
     account_id: Optional[UUID] = Field(None, description="Source or destination account")
+    update_account_balance: bool = Field(True, description="Whether to deduct/credit the account and create a transaction")
 
 
 class DebtUpdate(BaseModel):
@@ -62,6 +65,7 @@ class DebtOut(BaseModel):
     id: UUID
     user_id: UUID
     account_id: Optional[UUID] = None
+    transaction_id: Optional[UUID] = None
     person_name: str
     type: DebtType
     amount: Decimal

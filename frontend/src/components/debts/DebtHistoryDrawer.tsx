@@ -7,10 +7,11 @@ import {
   Plus,
   Clock,
   CheckCircle2,
+  Wallet,
 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
-import { Debt } from "@/types";
+import { Account, Debt } from "@/types";
 import { formatKToman, formatJalaliRelativeDue } from "@/utils/jalali";
 
 interface DebtHistoryDrawerProps {
@@ -39,6 +40,16 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Fetch accounts to resolve account names
+  const { data: accounts } = useQuery<Account[]>({
+    queryKey: ["accounts"],
+    queryFn: async () => {
+      const res = await apiClient.get<Account[]>("/accounts");
+      return res.data;
+    },
+    enabled: isOpen,
+  });
+
   const deletePaymentMutation = useMutation({
     mutationFn: async ({ debtId, paymentId }: { debtId: string; paymentId: string }) => {
       const res = await apiClient.delete<Debt>(`/debts/${debtId}/payments/${paymentId}`);
@@ -46,6 +57,10 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["debts"] });
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 
@@ -253,6 +268,15 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
                             <span className="text-[10px] text-slate-400 font-mono">
                               ({p.j_payment_date})
                             </span>
+
+                            {p.account_id && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-dark-surface border border-dark-border text-slate-300 flex items-center gap-1">
+                                <Wallet className="w-2.5 h-2.5 text-slate-400" />
+                                <span>
+                                  {accounts?.find((a) => a.id === p.account_id)?.name || "Bank Account"}
+                                </span>
+                              </span>
+                            )}
                           </div>
 
                           {p.notes && (
@@ -281,13 +305,21 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
                 <div className="absolute left-2 top-4 w-2.5 h-2.5 rounded-full bg-slate-500 ring-4 ring-dark-surface" />
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-xs font-semibold text-slate-300">
                         Initial Principal: {formatKToman(debt.amount)} k-Toman
                       </span>
                       <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">
                         Opening
                       </span>
+                      {debt.account_id && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-dark-surface border border-dark-border text-slate-300 flex items-center gap-1">
+                          <Wallet className="w-2.5 h-2.5 text-slate-400" />
+                          <span>
+                            {accounts?.find((a) => a.id === debt.account_id)?.name || "Bank Account"}
+                          </span>
+                        </span>
+                      )}
                     </div>
                     <span className="text-[10px] text-slate-500 font-mono">
                       Opened: {debt.j_issue_date}

@@ -262,6 +262,7 @@ export interface DebtPayment {
   id: string;
   debt_id: string;
   account_id?: string | null;
+  transaction_id?: string | null;
   type?: "repayment" | "loan_increase";
   amount: string;
   payment_date: string;
@@ -274,6 +275,7 @@ export interface Debt {
   id: string;
   user_id: string;
   account_id?: string | null;
+  transaction_id?: string | null;
   person_name: string;
   type: "lent" | "borrowed";
   amount: string;
@@ -319,6 +321,7 @@ export interface CreateDebtPayload {
   description?: string | null;
   contact_info?: string | null;
   account_id?: string | null;
+  update_account_balance?: boolean;
 }
 
 export interface UpdateDebtPayload {
@@ -337,5 +340,6 @@ export interface CreateDebtPaymentPayload {
   payment_date?: string | null;
   notes?: string | null;
   account_id?: string | null;
+  update_account_balance?: boolean;
 }
 

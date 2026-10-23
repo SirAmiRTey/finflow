@@ -38,6 +38,12 @@ class Debt(Base, TimestampMixin):
         nullable=True,
         index=True
     )
+    transaction_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transactions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True
+    )
     person_name: Mapped[str] = mapped_column(
         String(120),
         nullable=False,
@@ -134,6 +140,12 @@ class DebtPayment(Base):
         UUID(as_uuid=True),
         ForeignKey("accounts.id", ondelete="SET NULL"),
         nullable=True
+    )
+    transaction_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transactions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True
     )
     amount: Mapped[Decimal] = mapped_column(
         Numeric(precision=14, scale=2),

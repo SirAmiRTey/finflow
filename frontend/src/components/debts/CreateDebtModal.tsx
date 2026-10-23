@@ -39,6 +39,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
   const [description, setDescription] = useState("");
   const [contactInfo, setContactInfo] = useState("");
   const [accountId, setAccountId] = useState<string>("");
+  const [updateAccountBalance, setUpdateAccountBalance] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Close on Escape key
@@ -73,6 +74,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       setDescription(debtToEdit.description || "");
       setContactInfo(debtToEdit.contact_info || "");
       setAccountId(debtToEdit.account_id || "");
+      setUpdateAccountBalance(false);
       if (debtToEdit.due_date) {
         setDueDate(new Date(debtToEdit.due_date).toISOString().split("T")[0]);
       } else {
@@ -86,9 +88,19 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       setDescription("");
       setContactInfo("");
       setAccountId("");
+      setUpdateAccountBalance(true);
     }
     setErrorMessage(null);
   }, [debtToEdit, isOpen]);
+
+  // Invalidate all related financial queries
+  const invalidateAllFinance = () => {
+    queryClient.invalidateQueries({ queryKey: ["debts"] });
+    queryClient.invalidateQueries({ queryKey: ["accounts"] });
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  };
 
   // Mutations
   const createMutation = useMutation({
@@ -97,7 +109,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["debts"] });
+      invalidateAllFinance();
       onClose();
     },
     onError: (err: any) => {
@@ -113,7 +125,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["debts"] });
+      invalidateAllFinance();
       onClose();
     },
     onError: (err: any) => {
@@ -147,6 +159,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       description: description.trim() || null,
       contact_info: contactInfo.trim() || null,
       account_id: accountId || null,
+      update_account_balance: updateAccountBalance,
       due_date: dueDate ? new Date(dueDate).toISOString() : null,
     };
 
@@ -436,6 +449,49 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Account Balance Synchronization Toggle */}
+          {accountId && !debtToEdit && (
+            <div className="p-3.5 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    debtType === "lent"
+                      ? "bg-outflow/15 text-outflow border border-outflow/20"
+                      : "bg-inflow/15 text-inflow border border-inflow/20"
+                  }`}
+                >
+                  {debtType === "lent" ? (
+                    <ArrowDownRight className="w-4 h-4" />
+                  ) : (
+                    <ArrowUpRight className="w-4 h-4" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span>Sync with Account Balance</span>
+                    <span className="text-[10px] text-slate-400 font-normal">
+                      ({updateAccountBalance ? "Active" : "Disabled"})
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    {debtType === "lent"
+                      ? "Deducts from account & logs an expense transaction (you paid money out)."
+                      : "Deposits into account & logs an income transaction (you received money)."}
+                  </p>
+                </div>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={updateAccountBalance}
+                  onChange={(e) => setUpdateAccountBalance(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
+              </label>
+            </div>
+          )}
 
           {/* Description / Notes */}
           <div>
