@@ -139,6 +139,11 @@ class DebtPayment(Base):
         Numeric(precision=14, scale=2),
         nullable=False
     )
+    type: Mapped[str] = mapped_column(
+        String(20),
+        default="repayment",
+        nullable=False
+    )  # 'repayment' (decreases balance) or 'loan_increase' (increases principal & balance)
     payment_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

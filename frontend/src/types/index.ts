@@ -262,6 +262,7 @@ export interface DebtPayment {
   id: string;
   debt_id: string;
   account_id?: string | null;
+  type?: "repayment" | "loan_increase";
   amount: string;
   payment_date: string;
   j_payment_date: string;
@@ -332,6 +333,7 @@ export interface UpdateDebtPayload {
 
 export interface CreateDebtPaymentPayload {
   amount: number | string;
+  type?: "repayment" | "loan_increase";
   payment_date?: string | null;
   notes?: string | null;
   account_id?: string | null;

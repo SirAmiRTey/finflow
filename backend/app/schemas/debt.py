@@ -13,7 +13,8 @@ DebtStatus = Literal["pending", "partially_paid", "settled", "overdue"]
 # Debt Payment Schemas
 # ------------------------------------------------------------------------------
 class DebtPaymentCreate(BaseModel):
-    amount: Decimal = Field(..., gt=0, description="Settlement amount in k-Toman")
+    amount: Decimal = Field(..., gt=0, description="Amount in k-Toman")
+    type: Literal["repayment", "loan_increase"] = Field(default="repayment", description="'repayment' (decreases balance) or 'loan_increase' (increases principal & balance)")
     payment_date: Optional[datetime] = Field(None, description="Payment timestamp (defaults to current time)")
     notes: Optional[str] = Field(None, max_length=500, description="Optional payment remarks")
     account_id: Optional[UUID] = Field(None, description="Account used for settlement")
@@ -23,6 +24,7 @@ class DebtPaymentOut(BaseModel):
     id: UUID
     debt_id: UUID
     account_id: Optional[UUID] = None
+    type: str = "repayment"
     amount: Decimal
     payment_date: datetime
     j_payment_date: str

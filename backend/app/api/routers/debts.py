@@ -43,6 +43,7 @@ def compute_debt_fields(debt: Debt, now_utc: datetime) -> DebtOut:
             id=p.id,
             debt_id=p.debt_id,
             account_id=p.account_id,
+            type=getattr(p, "type", "repayment") or "repayment",
             amount=p.amount,
             payment_date=p.payment_date,
             j_payment_date=p.j_payment_date,
@@ -425,8 +426,8 @@ async def delete_debt(
     "/{debt_id}/payments",
     response_model=DebtOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Record settlement payment for debt",
-    description="Registers a partial or complete repayment. Decrements remaining_amount and automatically updates debt status.",
+    summary="Record settlement payment or loan increase for debt",
+    description="Registers a partial repayment (decreases remaining balance) or a loan addition (increases total principal and remaining balance).",
 )
 async def record_payment(
     debt_id: uuid.UUID,
@@ -451,41 +452,69 @@ async def record_payment(
             detail="Debt record not found.",
         )
 
-    if debt.status == "settled" or debt.remaining_amount <= Decimal("0.00"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This debt is already completely settled.",
-        )
-
-    if payload.amount > debt.remaining_amount:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Payment amount ({payload.amount} k-Toman) exceeds remaining debt balance ({debt.remaining_amount} k-Toman).",
-        )
-
     j_payment_date = format_jalali_date_str(payment_dt) or ""
+    action_type = payload.type or "repayment"
 
-    payment = DebtPayment(
-        debt_id=debt.id,
-        account_id=payload.account_id or debt.account_id,
-        amount=payload.amount,
-        payment_date=payment_dt,
-        j_payment_date=j_payment_date,
-        notes=payload.notes.strip() if payload.notes else None,
-    )
-    db.add(payment)
+    if action_type == "loan_increase":
+        # Increasing loan / lending more
+        debt.amount += payload.amount
+        debt.remaining_amount += payload.amount
 
-    # Decrement remaining balance
-    debt.remaining_amount -= payload.amount
-    if debt.remaining_amount == Decimal("0.00"):
-        debt.status = "settled"
+        # Calculate total repaid so far across all payments
+        total_repaid = sum(
+            (p.amount for p in debt.payments if getattr(p, "type", "repayment") == "repayment"),
+            Decimal("0.00"),
+        )
+        if total_repaid > Decimal("0.00"):
+            debt.status = "partially_paid"
+        else:
+            debt.status = "pending"
+
+        payment = DebtPayment(
+            debt_id=debt.id,
+            account_id=payload.account_id or debt.account_id,
+            type="loan_increase",
+            amount=payload.amount,
+            payment_date=payment_dt,
+            j_payment_date=j_payment_date,
+            notes=payload.notes.strip() if payload.notes else None,
+        )
+        db.add(payment)
     else:
-        debt.status = "partially_paid"
+        # Repayment / settlement flow
+        if debt.status == "settled" or debt.remaining_amount <= Decimal("0.00"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This debt is already completely settled.",
+            )
+
+        if payload.amount > debt.remaining_amount:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Payment amount ({payload.amount} k-Toman) exceeds remaining debt balance ({debt.remaining_amount} k-Toman).",
+            )
+
+        payment = DebtPayment(
+            debt_id=debt.id,
+            account_id=payload.account_id or debt.account_id,
+            type="repayment",
+            amount=payload.amount,
+            payment_date=payment_dt,
+            j_payment_date=j_payment_date,
+            notes=payload.notes.strip() if payload.notes else None,
+        )
+        db.add(payment)
+
+        debt.remaining_amount -= payload.amount
+        if debt.remaining_amount == Decimal("0.00"):
+            debt.status = "settled"
+        else:
+            debt.status = "partially_paid"
 
     await db.commit()
     saved = await fetch_debt_with_payments(db, debt.id, current_user.id)
     if not saved:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to reload debt after payment.")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to reload debt after transaction.")
     return compute_debt_fields(saved, now_utc)
 
 
@@ -493,7 +522,7 @@ async def record_payment(
     "/{debt_id}/payments/{payment_id}",
     response_model=DebtOut,
     summary="Revert/delete a payment record",
-    description="Deletes a settlement payment and restores the debt's remaining balance.",
+    description="Deletes a settlement payment or loan addition and recalculates the balance.",
 )
 async def delete_payment(
     debt_id: uuid.UUID,
@@ -529,16 +558,24 @@ async def delete_payment(
             detail="Payment record not found.",
         )
 
-    # Restore debt remaining amount
-    debt.remaining_amount += payment.amount
+    pay_type = getattr(payment, "type", "repayment")
+    if pay_type == "loan_increase":
+        debt.amount -= payment.amount
+        debt.remaining_amount -= payment.amount
+    else:
+        debt.remaining_amount += payment.amount
+
     await db.delete(payment)
 
     # Recalculate status
-    total_paid = sum((p.amount for p in debt.payments if p.id != payment_id), Decimal("0.00"))
-    if debt.remaining_amount >= debt.amount:
-        debt.remaining_amount = debt.amount
-        debt.status = "pending"
-    elif total_paid > Decimal("0.00"):
+    total_repaid = sum(
+        (p.amount for p in debt.payments if p.id != payment_id and getattr(p, "type", "repayment") == "repayment"),
+        Decimal("0.00"),
+    )
+    if debt.remaining_amount <= Decimal("0.00"):
+        debt.remaining_amount = Decimal("0.00")
+        debt.status = "settled"
+    elif total_repaid > Decimal("0.00"):
         debt.status = "partially_paid"
     else:
         debt.status = "pending"

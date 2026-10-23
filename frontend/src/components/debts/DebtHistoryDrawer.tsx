@@ -6,6 +6,7 @@ import {
   Trash2,
   Plus,
   Clock,
+  CheckCircle2,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
@@ -16,7 +17,7 @@ interface DebtHistoryDrawerProps {
   isOpen: boolean;
   debt: Debt | null;
   onClose: () => void;
-  onOpenRecordPayment: (debt: Debt) => void;
+  onOpenRecordPayment: (debt: Debt, defaultMode?: "repayment" | "loan_increase") => void;
 }
 
 export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
@@ -58,12 +59,13 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
   const isSettled = debt.status === "settled" || remaining <= 0;
   const dueInfo = formatJalaliRelativeDue(debt.days_until_due, isSettled);
 
-  const handleDeletePayment = (paymentId: string, amount: string) => {
-    if (
-      window.confirm(
-        `Are you sure you want to delete and void this payment record (${formatKToman(amount)} k-Toman)? The amount will be added back to remaining balance.`
-      )
-    ) {
+  const handleDeletePayment = (paymentId: string, amount: string, pType?: string) => {
+    const isAddition = pType === "loan_increase";
+    const msg = isAddition
+      ? `Are you sure you want to void this loan addition (+${formatKToman(amount)} k-Toman)? The total debt and remaining balance will decrease accordingly.`
+      : `Are you sure you want to void this payment record (-${formatKToman(amount)} k-Toman)? The amount will be added back to remaining balance.`;
+
+    if (window.confirm(msg)) {
       deletePaymentMutation.mutate({ debtId: debt.id, paymentId });
     }
   };
@@ -73,7 +75,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
       className="fixed inset-0 z-[100] flex items-center justify-end bg-black/80 backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
-      aria-label="Settlement and payment history"
+      aria-label="Settlement and transaction statement"
       onClick={onClose}
     >
       <div
@@ -82,6 +84,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
       >
         {/* Mobile Drag Indicator */}
         <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 sm:hidden" />
+
         {/* Drawer Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-dark-border/80 bg-dark-bg/60">
           <div className="flex items-center gap-2.5">
@@ -96,7 +99,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-white tracking-tight">
-                Settlement & Payment History
+                Account Statement & History
               </h3>
               <p className="text-[11px] text-slate-400">
                 {debt.person_name} • {isLent ? "Receivable (They owe you)" : "Payable (You owe them)"}
@@ -126,17 +129,17 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
               </span>
             </div>
 
-            {/* Financial Stats */}
+            {/* Financial Figures */}
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dark-border/60">
               <div>
-                <div className="text-[10px] text-slate-400">Original Principal:</div>
+                <div className="text-[10px] text-slate-400">Total Borrowed/Principal:</div>
                 <div className="font-mono text-sm font-bold text-slate-200">
                   {formatKToman(debt.amount)} <span className="text-[10px] font-sans text-slate-400">k-T</span>
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[10px] text-slate-400">Remaining Balance:</div>
-                <div className="font-mono text-base font-bold text-white">
+                <div className="text-[10px] text-slate-400">Current Net Balance:</div>
+                <div className={`font-mono text-base font-bold ${isSettled ? "text-inflow" : "text-white"}`}>
                   {formatKToman(debt.remaining_amount)} <span className="text-[10px] font-sans text-slate-400">k-T</span>
                 </div>
               </div>
@@ -160,92 +163,139 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
 
             {debt.description && (
               <div className="p-2.5 rounded-xl bg-dark-surface/60 border border-dark-border/60 text-xs text-slate-300">
-                <span className="text-[10px] text-slate-500 block mb-0.5">Recorded Notes:</span>
+                <span className="text-[10px] text-slate-500 block mb-0.5">Note on Record:</span>
                 {debt.description}
               </div>
             )}
           </div>
 
-          {/* Payments Timeline */}
+          {/* Quick Action Buttons for both Repayment & Lending More */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenRecordPayment(debt, "loan_increase");
+              }}
+              className="py-2.5 px-3 rounded-xl bg-brand/15 hover:bg-brand/25 border border-brand/30 text-brand text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isLent ? "Lend More (قرض مجدد)" : "Borrow More (قرض بیشتر)"}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSettled}
+              onClick={() => {
+                onClose();
+                onOpenRecordPayment(debt, "repayment");
+              }}
+              className="py-2.5 px-3 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{isSettled ? "Settled" : "Record Repayment"}</span>
+            </button>
+          </div>
+
+          {/* Transactions Statement & Timeline */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-brand" />
-                <span>Payment Breakdown ({debt.payments?.length || 0})</span>
+                <span>Ledger Activity & History</span>
               </h4>
-              {!isSettled && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenRecordPayment(debt);
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>Record Payment</span>
-                </button>
-              )}
             </div>
 
-            {debt.payments && debt.payments.length > 0 ? (
-              <div className="space-y-2 relative before:absolute before:inset-0 before:left-3 before:w-0.5 before:bg-dark-border">
-                {debt.payments.map((p) => (
-                  <div
-                    key={p.id}
-                    className="relative pl-7 p-3 rounded-xl bg-dark-bg/60 border border-dark-border/80 hover:border-slate-700 transition-all group"
-                  >
-                    {/* Timeline bullet */}
-                    <div className="absolute left-2 top-4 w-2.5 h-2.5 rounded-full bg-inflow ring-4 ring-dark-surface" />
+            <div className="space-y-2 relative before:absolute before:inset-0 before:left-3 before:w-0.5 before:bg-dark-border">
+              {/* Timeline Items */}
+              {debt.payments && debt.payments.length > 0 ? (
+                debt.payments.map((p) => {
+                  const isAddition = p.type === "loan_increase";
 
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm font-bold text-inflow tabular-nums">
-                            +{formatKToman(p.amount)} k-Toman
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            ({p.j_payment_date})
-                          </span>
+                  return (
+                    <div
+                      key={p.id}
+                      className="relative pl-7 p-3 rounded-xl bg-dark-bg/60 border border-dark-border/80 hover:border-slate-700 transition-all group"
+                    >
+                      {/* Timeline bullet */}
+                      <div
+                        className={`absolute left-2 top-4 w-2.5 h-2.5 rounded-full ring-4 ring-dark-surface ${
+                          isAddition ? "bg-brand" : "bg-inflow"
+                        }`}
+                      />
+
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={`font-mono text-sm font-bold tabular-nums ${
+                                isAddition ? "text-brand" : "text-inflow"
+                              }`}
+                            >
+                              {isAddition ? "+" : "-"}
+                              {formatKToman(p.amount)} k-Toman
+                            </span>
+
+                            <span
+                              className={`text-[9px] px-1.5 py-0.2 rounded border font-semibold ${
+                                isAddition
+                                  ? "bg-brand/10 text-brand border-brand/30"
+                                  : "bg-inflow/10 text-inflow border-inflow/30"
+                              }`}
+                            >
+                              {isAddition
+                                ? isLent
+                                  ? "Lent More (قرض مجدد)"
+                                  : "Borrowed More (قرض بیشتر)"
+                                : "Repayment (بازپرداخت)"}
+                            </span>
+
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              ({p.j_payment_date})
+                            </span>
+                          </div>
+
+                          {p.notes && (
+                            <p className="text-xs text-slate-300 mt-1">
+                              {p.notes}
+                            </p>
+                          )}
                         </div>
-                        {p.notes && (
-                          <p className="text-xs text-slate-300 mt-1">
-                            {p.notes}
-                          </p>
-                        )}
-                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePayment(p.id, p.amount)}
-                        title="Delete and void this payment"
-                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-500 hover:text-outflow hover:bg-outflow/10 transition-all cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePayment(p.id, p.amount, p.type)}
+                          title="Delete and void this transaction"
+                          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-500 hover:text-outflow hover:bg-outflow/10 transition-all cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
+                  );
+                })
+              ) : null}
+
+              {/* Initial Debt Creation at Origin */}
+              <div className="relative pl-7 p-3 rounded-xl bg-dark-bg/40 border border-dark-border/60">
+                <div className="absolute left-2 top-4 w-2.5 h-2.5 rounded-full bg-slate-500 ring-4 ring-dark-surface" />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-slate-300">
+                        Initial Principal: {formatKToman(debt.amount)} k-Toman
+                      </span>
+                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                        Opening
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      Opened: {debt.j_issue_date}
+                    </span>
                   </div>
-                ))}
+                </div>
               </div>
-            ) : (
-              <div className="p-8 text-center rounded-2xl bg-dark-bg/40 border border-dark-border/60 text-slate-400 space-y-2">
-                <History className="w-8 h-8 text-slate-600 mx-auto" />
-                <p className="text-xs">No payments recorded for this debt yet.</p>
-                {!isSettled && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenRecordPayment(debt);
-                    }}
-                    className="mt-2 px-3 py-1.5 rounded-xl bg-inflow text-dark-bg text-xs font-bold shadow-md shadow-inflow/20 cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Record First Payment</span>
-                  </button>
-                )}
-              </div>
-            )}
+            </div>
           </div>
         </div>
 
@@ -256,7 +306,7 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
             onClick={onClose}
             className="w-full py-3 rounded-xl bg-dark-surface hover:bg-dark-hover border border-dark-border text-slate-200 hover:text-white text-xs font-bold transition-all shadow-md cursor-pointer active:scale-[0.98]"
           >
-            Close
+            Close Statement
           </button>
         </div>
       </div>

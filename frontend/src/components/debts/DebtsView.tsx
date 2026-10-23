@@ -40,6 +40,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [debtToEdit, setDebtToEdit] = useState<Debt | null>(null);
   const [selectedDebtForPayment, setSelectedDebtForPayment] = useState<Debt | null>(null);
+  const [paymentModalMode, setPaymentModalMode] = useState<"repayment" | "loan_increase">("repayment");
   const [selectedDebtForHistory, setSelectedDebtForHistory] = useState<Debt | null>(null);
   const [openMenuDebtId, setOpenMenuDebtId] = useState<string | null>(null);
 
@@ -398,15 +399,40 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
 
                       {openMenuDebtId === debt.id && (
                         <div
-                          className="absolute left-0 mt-1 w-36 bg-dark-bg border border-dark-border rounded-xl shadow-2xl p-1 z-20 space-y-0.5 animate-fade-in"
+                          className="absolute left-0 mt-1 w-44 bg-dark-bg border border-dark-border rounded-xl shadow-2xl p-1 z-20 space-y-0.5 animate-fade-in"
                           onClick={(e) => e.stopPropagation()}
                         >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPaymentModalMode("loan_increase");
+                              setSelectedDebtForPayment(debt);
+                              setOpenMenuDebtId(null);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-brand hover:bg-brand/10 flex items-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5 text-brand" />
+                            <span>{isLent ? "Lend More (قرض مجدد)" : "Borrow More (قرض بیشتر)"}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSettled}
+                            onClick={() => {
+                              setPaymentModalMode("repayment");
+                              setSelectedDebtForPayment(debt);
+                              setOpenMenuDebtId(null);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-inflow hover:bg-inflow/10 flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Record Repayment</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(debt)}
                             className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-dark-hover hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-brand" />
+                            <Edit3 className="w-3.5 h-3.5 text-slate-400" />
                             <span>Edit Terms</span>
                           </button>
                           <button
@@ -477,22 +503,41 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                 </div>
 
                 {/* Card Actions Footer */}
-                <div className="flex items-center gap-2 pt-3 border-t border-dark-border/60">
+                <div className="flex items-center gap-1.5 pt-3 border-t border-dark-border/60">
+                  {/* Lend / Borrow More Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentModalMode("loan_increase");
+                      setSelectedDebtForPayment(debt);
+                    }}
+                    className="py-2 px-2.5 rounded-xl bg-brand/15 hover:bg-brand/25 border border-brand/30 text-brand text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+                    title={isLent ? "Lend additional funds to this person" : "Borrow additional funds from this person"}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isLent ? "Lend More" : "Borrow More"}</span>
+                  </button>
+
+                  {/* Record Payment Button */}
                   <button
                     type="button"
                     disabled={isSettled}
-                    onClick={() => setSelectedDebtForPayment(debt)}
-                    className="flex-1 py-2 px-3 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow hover:text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+                    onClick={() => {
+                      setPaymentModalMode("repayment");
+                      setSelectedDebtForPayment(debt);
+                    }}
+                    className="flex-1 py-2 px-2.5 rounded-xl bg-inflow/15 hover:bg-inflow/25 border border-inflow/30 text-inflow hover:text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{isSettled ? "Settled" : "Record Payment"}</span>
+                    <span>{isSettled ? "Settled" : "Repay"}</span>
                   </button>
 
+                  {/* History Button */}
                   <button
                     type="button"
                     onClick={() => setSelectedDebtForHistory(debt)}
-                    className="py-2 px-3 rounded-xl bg-dark-hover hover:bg-dark-border text-slate-300 hover:text-white text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5"
-                    title="View payment history"
+                    className="py-2 px-2.5 rounded-xl bg-dark-hover hover:bg-dark-border text-slate-300 hover:text-white text-xs font-medium transition-all cursor-pointer flex items-center gap-1"
+                    title="View account statement & ledger"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>({debt.payments_count || 0})</span>
@@ -537,6 +582,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
       <RecordPaymentModal
         isOpen={Boolean(selectedDebtForPayment)}
         debt={selectedDebtForPayment}
+        defaultMode={paymentModalMode}
         onClose={() => setSelectedDebtForPayment(null)}
       />
 
@@ -544,7 +590,10 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
         isOpen={Boolean(selectedDebtForHistory)}
         debt={selectedDebtForHistory}
         onClose={() => setSelectedDebtForHistory(null)}
-        onOpenRecordPayment={(d) => setSelectedDebtForPayment(d)}
+        onOpenRecordPayment={(d, mode) => {
+          setPaymentModalMode(mode || "repayment");
+          setSelectedDebtForPayment(d);
+        }}
       />
     </div>
   );
