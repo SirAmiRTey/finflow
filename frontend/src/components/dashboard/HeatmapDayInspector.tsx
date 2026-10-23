@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Calendar, ArrowUpRight, ArrowDownRight, Clock, Scale } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
@@ -15,13 +16,11 @@ export const HeatmapDayInspector: React.FC = () => {
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && isOpen) {
         closeInspect();
       }
     };
-    if (isOpen) {
-      window.addEventListener("keydown", handleKeyDown);
-    }
+    window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, closeInspect]);
 
@@ -47,11 +46,11 @@ export const HeatmapDayInspector: React.FC = () => {
   const netNum = parseFloat(data?.net_position || "0");
   const isNetPositive = netNum >= 0;
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm transition-opacity animate-fade-in"
+        className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm transition-opacity animate-fade-in"
         onClick={closeInspect}
         aria-hidden="true"
       />
@@ -61,7 +60,7 @@ export const HeatmapDayInspector: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="heatmap-day-title"
-        className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:inset-x-auto z-[70] w-full sm:w-[480px] max-h-[88vh] rounded-t-3xl sm:rounded-2xl bg-[#131B2E]/95 backdrop-blur-md border sm:border border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+        className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:inset-x-auto z-[100] w-full sm:w-[480px] max-h-[85dvh] rounded-t-3xl sm:rounded-2xl bg-[#131B2E]/95 backdrop-blur-md border sm:border border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
       >
         {/* Mobile drag handle */}
         <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 sm:hidden" />
@@ -261,41 +260,53 @@ export const HeatmapDayInspector: React.FC = () => {
 
         {/* Daily Summary Footer */}
         {data && (
-          <div className="p-4 sm:p-5 bg-dark-surface border-t border-dark-border/80 grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 rounded-xl bg-dark-bg/60 border border-dark-border/60">
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-medium">
-                Total Inflow
-              </span>
-              <span className="text-xs sm:text-sm font-bold font-mono text-emerald-400 tabular-nums">
-                {formatKToman(data.total_income)}
-              </span>
+          <div className="p-4 sm:p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-dark-surface border-t border-dark-border/80 space-y-3">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-2 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-medium">
+                  Total Inflow
+                </span>
+                <span className="text-xs sm:text-sm font-bold font-mono text-emerald-400 tabular-nums">
+                  {formatKToman(data.total_income)}
+                </span>
+              </div>
+
+              <div className="p-2 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-medium">
+                  Total Outflow
+                </span>
+                <span className="text-xs sm:text-sm font-bold font-mono text-outflow tabular-nums">
+                  {formatKToman(data.total_expense)}
+                </span>
+              </div>
+
+              <div className="p-2 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-medium flex items-center justify-center gap-1">
+                  <Scale className="w-3 h-3 text-slate-500" />
+                  Net Position
+                </span>
+                <span
+                  className={`text-xs sm:text-sm font-bold font-mono tabular-nums ${
+                    isNetPositive ? "text-emerald-400" : "text-rose-400"
+                  }`}
+                >
+                  {isNetPositive ? `+${formatKToman(netNum)}` : formatKToman(netNum)}
+                </span>
+              </div>
             </div>
 
-            <div className="p-2 rounded-xl bg-dark-bg/60 border border-dark-border/60">
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-medium">
-                Total Outflow
-              </span>
-              <span className="text-xs sm:text-sm font-bold font-mono text-outflow tabular-nums">
-                {formatKToman(data.total_expense)}
-              </span>
-            </div>
-
-            <div className="p-2 rounded-xl bg-dark-bg/60 border border-dark-border/60">
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-medium flex items-center justify-center gap-1">
-                <Scale className="w-3 h-3 text-slate-500" />
-                Net Position
-              </span>
-              <span
-                className={`text-xs sm:text-sm font-bold font-mono tabular-nums ${
-                  isNetPositive ? "text-emerald-400" : "text-rose-400"
-                }`}
-              >
-                {isNetPositive ? `+${formatKToman(netNum)}` : formatKToman(netNum)}
-              </span>
-            </div>
+            {/* Mobile Explicit Close Button */}
+            <button
+              type="button"
+              onClick={closeInspect}
+              className="w-full sm:hidden py-2.5 rounded-xl bg-dark-bg hover:bg-dark-hover border border-dark-border text-slate-200 text-xs font-semibold transition-colors active:scale-[0.98] cursor-pointer"
+            >
+              Done / Close Inspector
+            </button>
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Flame, Receipt, Wallet, Layers, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
@@ -47,11 +48,11 @@ export const CategoryDrillDrawer: React.FC = () => {
       : `Last ${selectedRange.toUpperCase()}`
     : getJalaliPeriodLabel(selectedPeriod);
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm transition-opacity animate-fade-in"
+        className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm transition-opacity animate-fade-in"
         onClick={close}
         aria-hidden="true"
       />
@@ -61,10 +62,13 @@ export const CategoryDrillDrawer: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="drill-drawer-title"
-        className="fixed inset-y-0 right-0 h-full z-[70] w-full sm:w-[440px] bg-[#131B2E]/95 backdrop-blur-md border-l border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+        className="fixed inset-y-0 right-0 h-full max-sm:h-[100dvh] z-[100] w-full sm:w-[440px] bg-[#131B2E]/98 backdrop-blur-md border-l border-dark-border shadow-2xl flex flex-col overflow-hidden animate-slide-up"
       >
+        {/* Mobile Pull Handle Indicator */}
+        <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 sm:hidden shrink-0" />
+
         {/* Drawer Header with generous top padding */}
-        <div className="p-5 pt-6 sm:p-6 sm:pt-8 border-b border-dark-border/60 flex items-center justify-between gap-3">
+        <div className="p-5 pt-4 sm:p-6 sm:pt-8 border-b border-dark-border/60 flex items-center justify-between gap-3 shrink-0">
           {isLoading || !data ? (
             <div className="flex items-center gap-3 animate-pulse">
               <div className="w-10 h-10 rounded-xl bg-slate-800" />
@@ -121,7 +125,7 @@ export const CategoryDrillDrawer: React.FC = () => {
         </div>
 
         {/* Drawer Content */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 pb-[max(2rem,env(safe-area-inset-bottom))]">
           {isLoading || !data ? (
             /* Loading Skeletons */
             <div className="space-y-6 animate-pulse">
@@ -257,11 +261,23 @@ export const CategoryDrillDrawer: React.FC = () => {
                     ))}
                   </div>
                 )}
+                {/* Mobile Bottom Dismiss Button */}
+                <div className="sm:hidden pt-4 pb-2">
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="w-full py-3 px-4 rounded-xl bg-dark-surface hover:bg-dark-hover border border-dark-border text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+                  >
+                    <X className="w-4 h-4 text-slate-400" />
+                    <span>Done / Close Drawer</span>
+                  </button>
+                </div>
               </div>
             </>
           )}
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 };

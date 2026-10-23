@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Plus, Calendar, ArrowDownRight, ArrowUpRight, Wallet } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
@@ -126,9 +127,20 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-lg bg-dark-surface border border-dark-border rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-lg bg-dark-surface border border-dark-border rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl max-h-[92dvh] overflow-y-auto animate-slide-up"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Mobile Pull Handle Indicator */}
+        <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto -mt-2 mb-3 sm:hidden shrink-0" />
+
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-dark-border/60">
           <div className="flex items-center gap-2">
@@ -310,30 +322,33 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
             </div>
           </div>
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={createTxMutation.isPending}
-            className={`w-full py-3 px-4 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-              type === "expense"
-                ? "bg-outflow hover:bg-red-600 shadow-lg shadow-outflow/30"
-                : "bg-inflow hover:bg-emerald-600 shadow-lg shadow-inflow/30"
-            }`}
-          >
-            {createTxMutation.isPending ? (
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <>
-                <Plus className="w-4 h-4" />
-                <span>
-                  Save {type === "expense" ? "Expense" : "Income"}{" "}
-                  {amount ? `(${formatKToman(amount)} k-Toman)` : ""}
-                </span>
-              </>
-            )}
-          </button>
+          {/* Submit Button & Safe Area */}
+          <div className="pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <button
+              type="submit"
+              disabled={createTxMutation.isPending}
+              className={`w-full py-3.5 px-4 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed ${
+                type === "expense"
+                  ? "bg-outflow hover:bg-red-600 shadow-lg shadow-outflow/30"
+                  : "bg-inflow hover:bg-emerald-600 shadow-lg shadow-inflow/30"
+              }`}
+            >
+              {createTxMutation.isPending ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    Save {type === "expense" ? "Expense" : "Income"}{" "}
+                    {amount ? `(${formatKToman(amount)} k-Toman)` : ""}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

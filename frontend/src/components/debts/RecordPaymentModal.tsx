@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   CheckCircle2,
@@ -24,6 +25,17 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   onClose,
 }) => {
   const queryClient = useQueryClient();
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   const [amount, setAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState("");
@@ -117,17 +129,19 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-dark-surface border border-dark-border rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-slide-up"
+        className="w-full max-w-md bg-dark-surface border border-dark-border rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile drag handle */}
+        <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 sm:hidden" />
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-dark-border/80 bg-dark-bg/40">
           <div className="flex items-center gap-2.5">
@@ -303,19 +317,19 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="pt-2 flex items-center justify-end gap-2.5">
+          <div className="pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={paymentMutation.isPending}
-              className="px-4 py-2 rounded-xl bg-dark-bg hover:bg-dark-hover border border-dark-border text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-dark-bg hover:bg-dark-hover border border-dark-border text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={paymentMutation.isPending}
-              className="px-5 py-2 rounded-xl bg-inflow hover:bg-emerald-500 text-dark-bg text-xs font-bold shadow-lg shadow-inflow/20 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl bg-inflow hover:bg-emerald-500 text-dark-bg text-xs font-bold shadow-lg shadow-inflow/20 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
             >
               {paymentMutation.isPending ? (
                 <div className="w-4 h-4 border-2 border-dark-bg/30 border-t-dark-bg rounded-full animate-spin" />
@@ -327,6 +341,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

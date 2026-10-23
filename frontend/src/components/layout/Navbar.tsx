@@ -33,7 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onViewChange,
   onOpenFastEntry,
   onOpenAuth,
-  isProfileOpen,
+  isProfileOpen: _isProfileOpen,
   onToggleProfile,
 }) => {
   const { user, totalLiquidity, isAuthenticated, logout } = useAuthStore();
@@ -48,9 +48,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     goToNextPeriod,
   } = usePeriodStore();
 
-  const [localShowProfile, setLocalShowProfile] = useState(false);
-  const showProfileMenu = isProfileOpen !== undefined ? isProfileOpen : localShowProfile;
-  const toggleProfile = onToggleProfile || (() => setLocalShowProfile((prev) => !prev));
+  const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
+  const toggleMobileProfile = onToggleProfile || (() => {});
 
   // Sync available Jalali periods from backend
   const { data: periodsData } = useQuery<PeriodsResponse>({
@@ -148,8 +147,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="md:hidden">
               <button
                 type="button"
-                onClick={toggleProfile}
-                className="w-8 h-8 rounded-xl bg-dark-surface border border-dark-border flex items-center justify-center text-slate-300"
+                onClick={toggleMobileProfile}
+                aria-label="Open profile"
+                className="w-8 h-8 rounded-xl bg-dark-surface border border-dark-border flex items-center justify-center text-slate-300 active:scale-95 transition-transform"
               >
                 <User className="w-4 h-4" />
               </button>
@@ -250,13 +250,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative hidden md:block">
               <button
                 type="button"
-                onClick={toggleProfile}
+                onClick={() => setDesktopMenuOpen((prev) => !prev)}
                 className="w-8 h-8 rounded-xl bg-dark-surface border border-dark-border hover:border-slate-600 flex items-center justify-center text-slate-300 hover:text-white transition-all cursor-pointer"
               >
                 <User className="w-4 h-4" />
               </button>
 
-              {showProfileMenu && (
+              {desktopMenuOpen && (
                 <div className="absolute right-0 mt-2 w-56 bg-dark-surface border border-dark-border rounded-2xl p-2 shadow-2xl z-50 animate-fade-in">
                   <div className="px-3 py-2 border-b border-dark-border/60">
                     <p className="text-xs font-semibold text-white truncate">{user?.full_name}</p>
@@ -270,8 +270,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      if (onToggleProfile) onToggleProfile();
-                      else setLocalShowProfile(false);
+                      setDesktopMenuOpen(false);
                       logout();
                     }}
                     className="w-full mt-1 px-3 py-2 rounded-xl text-xs font-medium text-outflow hover:bg-outflow-dim flex items-center gap-2 transition-colors cursor-pointer"
@@ -293,36 +292,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         )}
       </div>
-
-      {/* Mobile Profile Dropdown */}
-      {showProfileMenu && (
-        <div className="md:hidden mt-2 p-3 bg-dark-surface border border-dark-border rounded-xl">
-          <div className="flex items-center justify-between pb-2 border-b border-dark-border/60">
-            <div>
-              <p className="text-xs font-semibold text-white">{user?.full_name}</p>
-              <p className="text-[11px] text-slate-400">{user?.email}</p>
-            </div>
-            <div className="text-right">
-              <span className="text-[10px] text-slate-400 block">Total Liquidity</span>
-              <span className="text-xs font-mono font-bold text-inflow tabular-nums">
-                {formatKToman(totalLiquidity)} <span className="text-[10px] text-slate-400 font-sans font-normal">k-Toman</span>
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (onToggleProfile) onToggleProfile();
-              else setLocalShowProfile(false);
-              logout();
-            }}
-            className="w-full mt-2 py-1.5 rounded-lg text-xs font-medium text-outflow hover:bg-outflow-dim flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      )}
     </header>
   );
 };

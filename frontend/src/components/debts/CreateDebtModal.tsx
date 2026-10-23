@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Scale,
@@ -39,6 +40,19 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
   const [contactInfo, setContactInfo] = useState("");
   const [accountId, setAccountId] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   // Fetch accounts for optional linkage
   const { data: accounts } = useQuery<Account[]>({
@@ -166,17 +180,20 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-dark-surface border border-dark-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-slide-up"
+        className="w-full max-w-lg bg-dark-surface border border-dark-border rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Pull Handle Indicator */}
+        <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 mb-1 sm:hidden shrink-0" />
+
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-dark-border/80 bg-dark-bg/40">
           <div className="flex items-center gap-2.5">
@@ -439,8 +456,8 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="pt-2 flex items-center justify-end gap-2.5">
+          {/* Actions Footer */}
+          <div className="pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-end gap-2.5 shrink-0 border-t border-dark-border/40 mt-4">
             <button
               type="button"
               onClick={onClose}
@@ -464,6 +481,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

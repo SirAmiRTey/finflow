@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { MobileProfileModal } from "@/components/layout/MobileProfileModal";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { FastEntryModal } from "@/components/transactions/FastEntryModal";
 import { TransactionListView } from "@/components/transactions/TransactionListView";
@@ -168,7 +169,15 @@ export const App: React.FC = () => {
           currentView={currentView}
           onViewChange={setCurrentView}
           onOpenFastEntry={() => setIsFastEntryOpen(true)}
-          onOpenProfile={() => setIsProfileOpen((prev) => !prev)}
+          onOpenProfile={() => setIsProfileOpen(true)}
+        />
+      )}
+
+      {/* Mobile Profile Bottom Sheet */}
+      {isAuthenticated && (
+        <MobileProfileModal
+          isOpen={isProfileOpen}
+          onClose={() => setIsProfileOpen(false)}
         />
       )}
 

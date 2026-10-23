@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   History,
@@ -25,6 +26,17 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
   onOpenRecordPayment,
 }) => {
   const queryClient = useQueryClient();
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   const deletePaymentMutation = useMutation({
     mutationFn: async ({ debtId, paymentId }: { debtId: string; paymentId: string }) => {
@@ -56,17 +68,20 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-end bg-black/75 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-end bg-black/80 backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
+      aria-label="Settlement and payment history"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md h-full bg-dark-surface border-l border-dark-border shadow-2xl flex flex-col animate-slide-up"
+        className="w-full sm:max-w-md h-[100dvh] bg-dark-surface border-l border-dark-border shadow-2xl flex flex-col animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Drag Indicator */}
+        <div className="w-12 h-1.5 bg-slate-700/60 rounded-full mx-auto mt-2.5 sm:hidden" />
         {/* Drawer Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-dark-border/80 bg-dark-bg/60">
           <div className="flex items-center gap-2.5">
@@ -235,16 +250,17 @@ export const DebtHistoryDrawer: React.FC<DebtHistoryDrawerProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-dark-border bg-dark-bg/60 flex items-center justify-between">
+        <div className="p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-dark-border bg-dark-bg/90 backdrop-blur-md flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 rounded-xl bg-dark-surface hover:bg-dark-hover border border-dark-border text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+            className="w-full py-3 rounded-xl bg-dark-surface hover:bg-dark-hover border border-dark-border text-slate-200 hover:text-white text-xs font-bold transition-all shadow-md cursor-pointer active:scale-[0.98]"
           >
             Close
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
