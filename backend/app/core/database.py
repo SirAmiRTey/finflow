@@ -68,35 +68,29 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def seed_system_categories(session: AsyncSession) -> None:
     """
-    Seeds default system categories into the database if they do not exist.
+    Seeds default system categories into the database only if no categories exist (fresh install).
     """
     try:
-        # Check all existing categories across system and user custom records
-        stmt = select(Category.name, Category.type)
-        result = await session.execute(stmt)
-        existing_keys = {(row[0].strip().lower(), row[1]) for row in result.all()}
+        stmt = select(func.count(Category.id))
+        count = await session.scalar(stmt)
+        if count and count > 0:
+            logger.info("Database already contains %d categories. Skipping system category seed.", count)
+            return
 
-        to_add = []
-        for cat_data in SYSTEM_DEFAULT_CATEGORIES:
-            key = (cat_data["name"].strip().lower(), cat_data["type"])
-            if key not in existing_keys:
-                to_add.append(
-                    Category(
-                        user_id=None,
-                        name=cat_data["name"],
-                        type=cat_data["type"],
-                        icon=cat_data["icon"],
-                        color_hex=cat_data["color_hex"],
-                        is_system=True,
-                    )
-                )
-
-        if to_add:
-            session.add_all(to_add)
-            await session.commit()
-            logger.info("Seeded %d system categories.", len(to_add))
-        else:
-            logger.info("System categories already seeded.")
+        to_add = [
+            Category(
+                user_id=None,
+                name=cat_data["name"],
+                type=cat_data["type"],
+                icon=cat_data["icon"],
+                color_hex=cat_data["color_hex"],
+                is_system=True,
+            )
+            for cat_data in SYSTEM_DEFAULT_CATEGORIES
+        ]
+        session.add_all(to_add)
+        await session.commit()
+        logger.info("Seeded %d system categories for initial setup.", len(to_add))
     except Exception as e:
         await session.rollback()
         logger.error("Error seeding system categories: %s", e)
