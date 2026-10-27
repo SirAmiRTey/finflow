@@ -328,11 +328,15 @@ async def create_debt(
             if payload.type == "lent":
                 # Money lent to person -> Expense (money leaves my account)
                 account.current_balance -= payload.amount
-                cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                if payload.category_id:
+                    cat_id = payload.category_id
+                else:
+                    cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                    cat_id = cat.id
                 tx = Transaction(
                     user_id=current_user.id,
                     account_id=account.id,
-                    category_id=cat.id,
+                    category_id=cat_id,
                     type="expense",
                     amount=payload.amount,
                     description=f"Loan to {payload.person_name.strip()}",
@@ -345,11 +349,15 @@ async def create_debt(
             elif payload.type == "borrowed":
                 # Money borrowed from person -> Income (money enters my account)
                 account.current_balance += payload.amount
-                cat = await get_or_create_debt_category(db, current_user.id, "income")
+                if payload.category_id:
+                    cat_id = payload.category_id
+                else:
+                    cat = await get_or_create_debt_category(db, current_user.id, "income")
+                    cat_id = cat.id
                 tx = Transaction(
                     user_id=current_user.id,
                     account_id=account.id,
-                    category_id=cat.id,
+                    category_id=cat_id,
                     type="income",
                     amount=payload.amount,
                     description=f"Loan from {payload.person_name.strip()}",
@@ -603,12 +611,16 @@ async def record_payment(
             if action_type == "loan_increase":
                 # We lent more money out of our bank account -> Expense
                 account.current_balance -= payload.amount
-                cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                if payload.category_id:
+                    cat_id = payload.category_id
+                else:
+                    cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                    cat_id = cat.id
                 note_str = f" ({payload.notes.strip()})" if payload.notes else ""
                 tx = Transaction(
                     user_id=current_user.id,
                     account_id=account.id,
-                    category_id=cat.id,
+                    category_id=cat_id,
                     type="expense",
                     amount=payload.amount,
                     description=f"Additional loan to {debt.person_name}{note_str}",
@@ -619,33 +631,48 @@ async def record_payment(
                 await db.flush()
                 tx_id = tx.id
             else:
-                # Borrower returned money to our bank account -> Income
+                # Borrower returned money to our bank account
                 account.current_balance += payload.amount
-                cat = await get_or_create_debt_category(db, current_user.id, "income")
-                note_str = f" ({payload.notes.strip()})" if payload.notes else ""
-                tx = Transaction(
-                    user_id=current_user.id,
-                    account_id=account.id,
-                    category_id=cat.id,
-                    type="income",
-                    amount=payload.amount,
-                    description=f"Repayment from {debt.person_name}{note_str}",
-                    transaction_date=payment_dt,
-                    **Transaction.populate_jalali_fields(payment_dt),
-                )
-                db.add(tx)
-                await db.flush()
-                tx_id = tx.id
+                settlement_mode = getattr(payload, "settlement_mode", "reimbursement")
+                if settlement_mode != "balance_only":
+                    note_str = f" ({payload.notes.strip()})" if payload.notes else ""
+                    if payload.category_id:
+                        cat_id = payload.category_id
+                    else:
+                        cat = await get_or_create_debt_category(db, current_user.id, "income")
+                        cat_id = cat.id
+                    tx_desc = (
+                        f"Payment for service from {debt.person_name}{note_str}"
+                        if settlement_mode == "income"
+                        else f"Repayment from {debt.person_name}{note_str}"
+                    )
+                    tx = Transaction(
+                        user_id=current_user.id,
+                        account_id=account.id,
+                        category_id=cat_id,
+                        type="income",
+                        amount=payload.amount,
+                        description=tx_desc,
+                        transaction_date=payment_dt,
+                        **Transaction.populate_jalali_fields(payment_dt),
+                    )
+                    db.add(tx)
+                    await db.flush()
+                    tx_id = tx.id
         elif debt.type == "borrowed":
             if action_type == "loan_increase":
                 # We borrowed more money into our bank account -> Income
                 account.current_balance += payload.amount
-                cat = await get_or_create_debt_category(db, current_user.id, "income")
+                if payload.category_id:
+                    cat_id = payload.category_id
+                else:
+                    cat = await get_or_create_debt_category(db, current_user.id, "income")
+                    cat_id = cat.id
                 note_str = f" ({payload.notes.strip()})" if payload.notes else ""
                 tx = Transaction(
                     user_id=current_user.id,
                     account_id=account.id,
-                    category_id=cat.id,
+                    category_id=cat_id,
                     type="income",
                     amount=payload.amount,
                     description=f"Additional borrowing from {debt.person_name}{note_str}",
@@ -658,21 +685,27 @@ async def record_payment(
             else:
                 # We repaid part of what we owe from our bank account -> Expense
                 account.current_balance -= payload.amount
-                cat = await get_or_create_debt_category(db, current_user.id, "expense")
-                note_str = f" ({payload.notes.strip()})" if payload.notes else ""
-                tx = Transaction(
-                    user_id=current_user.id,
-                    account_id=account.id,
-                    category_id=cat.id,
-                    type="expense",
-                    amount=payload.amount,
-                    description=f"Debt repayment to {debt.person_name}{note_str}",
-                    transaction_date=payment_dt,
-                    **Transaction.populate_jalali_fields(payment_dt),
-                )
-                db.add(tx)
-                await db.flush()
-                tx_id = tx.id
+                settlement_mode = getattr(payload, "settlement_mode", "reimbursement")
+                if settlement_mode != "balance_only":
+                    note_str = f" ({payload.notes.strip()})" if payload.notes else ""
+                    if payload.category_id:
+                        cat_id = payload.category_id
+                    else:
+                        cat = await get_or_create_debt_category(db, current_user.id, "expense")
+                        cat_id = cat.id
+                    tx = Transaction(
+                        user_id=current_user.id,
+                        account_id=account.id,
+                        category_id=cat_id,
+                        type="expense",
+                        amount=payload.amount,
+                        description=f"Debt repayment to {debt.person_name}{note_str}",
+                        transaction_date=payment_dt,
+                        **Transaction.populate_jalali_fields(payment_dt),
+                    )
+                    db.add(tx)
+                    await db.flush()
+                    tx_id = tx.id
 
     if action_type == "loan_increase":
         # Increasing loan / lending more

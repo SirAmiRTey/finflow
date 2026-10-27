@@ -94,22 +94,20 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
           <button
             type="button"
             onClick={() => setTypeFilter("all")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-              typeFilter === "all"
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${typeFilter === "all"
                 ? "bg-slate-700 text-white"
                 : "text-slate-400 hover:text-white"
-            }`}
+              }`}
           >
             All
           </button>
           <button
             type="button"
             onClick={() => setTypeFilter("expense")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-              typeFilter === "expense"
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${typeFilter === "expense"
                 ? "bg-outflow text-white shadow-sm shadow-outflow/20"
                 : "text-slate-400 hover:text-white"
-            }`}
+              }`}
           >
             <ArrowDownRight className="w-3.5 h-3.5" />
             <span>Expenses</span>
@@ -117,11 +115,10 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
           <button
             type="button"
             onClick={() => setTypeFilter("income")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-              typeFilter === "income"
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer ${typeFilter === "income"
                 ? "bg-inflow text-white shadow-sm shadow-inflow/20"
                 : "text-slate-400 hover:text-white"
-            }`}
+              }`}
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
             <span>Incomes</span>
@@ -152,9 +149,8 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
               const netVal = parseFloat(data.total_income) - parseFloat(data.total_expense);
               return (
                 <div
-                  className={`text-base sm:text-lg font-mono tabular-nums font-bold mt-0.5 flex items-baseline gap-1 ${
-                    netVal >= 0 ? "text-inflow" : "text-outflow"
-                  }`}
+                  className={`text-base sm:text-lg font-mono tabular-nums font-bold mt-0.5 flex items-baseline gap-1 ${netVal >= 0 ? "text-inflow" : "text-outflow"
+                    }`}
                 >
                   <span>{netVal >= 0 ? "+" : ""}{formatKToman(netVal)}</span>
                   <span className="text-xs font-sans font-normal text-slate-400">k-Toman</span>
@@ -261,9 +257,8 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
                       <div className="flex items-center gap-3 flex-shrink-0">
                         <div className="text-right">
                           <span
-                            className={`text-sm sm:text-base font-mono tabular-nums font-bold block ${
-                              isExpense ? "text-outflow" : "text-inflow"
-                            }`}
+                            className={`text-sm sm:text-base font-mono tabular-nums font-bold block ${isExpense ? "text-outflow" : "text-inflow"
+                              }`}
                           >
                             {isExpense ? "-" : "+"}
                             {formatKToman(tx.amount)} <span className="text-[10px] text-slate-400 font-sans font-normal">k-T</span>

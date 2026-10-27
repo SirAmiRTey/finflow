@@ -41,13 +41,25 @@ async def list_categories(
     if type is not None:
         query = query.where(Category.type == type)
 
+    # Order by user-specific categories first (so if there's any collision, user takes priority)
     query = query.group_by(Category.id).order_by(
+        Category.is_system.asc(),
         func.count(Transaction.id).desc(),
         Category.name.asc(),
     )
     result = await db.execute(query)
     categories = result.scalars().all()
-    return [CategoryResponse.model_validate(c) for c in categories]
+
+    # Deduplicate by normalized (name, type) so user never sees duplicate categories
+    seen_keys = set()
+    deduped = []
+    for c in categories:
+        norm_key = (c.name.strip().lower(), c.type)
+        if norm_key not in seen_keys:
+            seen_keys.add(norm_key)
+            deduped.append(c)
+
+    return [CategoryResponse.model_validate(c) for c in deduped]
 
 
 @router.post(
@@ -62,6 +74,23 @@ async def create_category(
     current_user: CurrentUserDep,
     db: SessionDep,
 ) -> CategoryResponse:
+    norm_name = payload.name.strip().lower()
+    existing_stmt = select(Category).where(
+        func.lower(Category.name) == norm_name,
+        Category.type == payload.type,
+        or_(
+            Category.is_system == True,  # noqa: E712
+            Category.user_id == current_user.id,
+        ),
+    )
+    existing_res = await db.execute(existing_stmt)
+    existing_cat = existing_res.scalar_one_or_none()
+    if existing_cat:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Category '{payload.name.strip()}' ({payload.type}) already exists.",
+        )
+
     new_category = Category(
         user_id=current_user.id,
         name=payload.name.strip(),

@@ -322,6 +322,7 @@ export interface CreateDebtPayload {
   contact_info?: string | null;
   account_id?: string | null;
   update_account_balance?: boolean;
+  category_id?: string | null;
 }
 
 export interface UpdateDebtPayload {
@@ -341,5 +342,7 @@ export interface CreateDebtPaymentPayload {
   notes?: string | null;
   account_id?: string | null;
   update_account_balance?: boolean;
+  settlement_mode?: "reimbursement" | "income" | "balance_only";
+  category_id?: string | null;
 }
 

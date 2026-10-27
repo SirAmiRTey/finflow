@@ -836,9 +836,11 @@ async def get_category_breakdown(
     db: SessionDep,
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
     time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
+    type: Optional[str] = Query("expense", description="Filter by 'expense' or 'income'"),
 ) -> CategoryBreakdownResponse:
     period_key, _, start_dt, end_dt = resolve_time_scope(period, time_range)
     tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
+    target_type = "income" if type == "income" else "expense"
 
     stmt = (
         select(
@@ -852,7 +854,7 @@ async def get_category_breakdown(
         .join(Category, Transaction.category_id == Category.id)
         .where(
             *tx_filters,
-            Transaction.type == "expense",
+            Transaction.type == target_type,
         )
         .group_by(Category.id, Category.name, Category.icon, Category.color_hex)
         .order_by(func.sum(Transaction.amount).desc())
@@ -892,8 +894,8 @@ async def get_category_breakdown(
 @router.get(
     "/top-expenses",
     response_model=TopExpensesResponse,
-    summary="Outlier detection: Top single expenditures",
-    description="Identifies the largest individual expense entries in the period for rapid anomaly detection.",
+    summary="Outlier detection: Top single transactions",
+    description="Identifies the largest individual transactions in the period for rapid anomaly detection.",
 )
 async def get_top_expenses(
     current_user: CurrentUserDep,
@@ -901,9 +903,11 @@ async def get_top_expenses(
     period: Optional[str] = Query(None, description="Jalali period (e.g. '1405-07')"),
     time_range: Optional[str] = Query(None, alias="range", description="Time range: '7d', '30d', '1y', 'all'"),
     limit: int = Query(5, ge=1, le=50, description="Number of entries to return"),
+    type: Optional[str] = Query("expense", description="Filter by 'expense' or 'income'"),
 ) -> TopExpensesResponse:
     period_key, _, start_dt, end_dt = resolve_time_scope(period, time_range)
     tx_filters = build_transaction_filters(current_user.id, period_key, start_dt, end_dt)
+    target_type = "income" if type == "income" else "expense"
 
     stmt = (
         select(Transaction)
@@ -913,7 +917,7 @@ async def get_top_expenses(
         )
         .where(
             *tx_filters,
-            Transaction.type == "expense",
+            Transaction.type == target_type,
         )
         .order_by(Transaction.amount.desc(), Transaction.transaction_date.desc())
         .limit(limit)

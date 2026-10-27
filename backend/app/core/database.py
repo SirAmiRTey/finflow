@@ -71,15 +71,14 @@ async def seed_system_categories(session: AsyncSession) -> None:
     Seeds default system categories into the database if they do not exist.
     """
     try:
-        # Check existing system categories
-        stmt = select(Category).where(Category.is_system == True)  # noqa: E712
+        # Check all existing categories across system and user custom records
+        stmt = select(Category.name, Category.type)
         result = await session.execute(stmt)
-        existing_categories = result.scalars().all()
-        existing_keys = {(c.name, c.type) for c in existing_categories}
+        existing_keys = {(row[0].strip().lower(), row[1]) for row in result.all()}
 
         to_add = []
         for cat_data in SYSTEM_DEFAULT_CATEGORIES:
-            key = (cat_data["name"], cat_data["type"])
+            key = (cat_data["name"].strip().lower(), cat_data["type"])
             if key not in existing_keys:
                 to_add.append(
                     Category(

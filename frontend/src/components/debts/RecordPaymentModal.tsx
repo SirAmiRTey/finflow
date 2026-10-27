@@ -48,6 +48,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [notes, setNotes] = useState("");
   const [accountId, setAccountId] = useState("");
   const [updateAccountBalance, setUpdateAccountBalance] = useState<boolean>(true);
+  const [settlementMode, setSettlementMode] = useState<"reimbursement" | "income" | "balance_only">("reimbursement");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Fetch accounts
@@ -74,6 +75,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       setNotes("");
       setAccountId(debt.account_id || "");
       setUpdateAccountBalance(true);
+      setSettlementMode("reimbursement");
     }
     setErrorMessage(null);
   }, [debt, isOpen, defaultMode]);
@@ -147,6 +149,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       notes: notes.trim() || null,
       account_id: accountId || null,
       update_account_balance: updateAccountBalance,
+      settlement_mode: settlementMode,
     });
   };
 
@@ -491,48 +494,105 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
           {/* Account Balance Synchronization Toggle */}
           {accountId && (
-            <div className="p-3.5 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex items-center justify-between gap-3 animate-fade-in">
-              <div className="flex items-center gap-2.5">
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    (actionType === "loan_increase" ? isLent : !isLent)
-                      ? "bg-outflow/15 text-outflow border border-outflow/20"
-                      : "bg-inflow/15 text-inflow border border-inflow/20"
-                  }`}
-                >
-                  {(actionType === "loan_increase" ? isLent : !isLent) ? (
-                    <ArrowDownRight className="w-4 h-4" />
-                  ) : (
-                    <ArrowUpRight className="w-4 h-4" />
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <span>Sync with Account Balance</span>
-                    <span className="text-[10px] text-slate-400 font-normal">
-                      ({updateAccountBalance ? "Active" : "Disabled"})
-                    </span>
+            <div className="space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex items-center justify-between gap-3 animate-fade-in">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      (actionType === "loan_increase" ? isLent : !isLent)
+                        ? "bg-outflow/15 text-outflow border border-outflow/20"
+                        : "bg-inflow/15 text-inflow border border-inflow/20"
+                    }`}
+                  >
+                    {(actionType === "loan_increase" ? isLent : !isLent) ? (
+                      <ArrowDownRight className="w-4 h-4" />
+                    ) : (
+                      <ArrowUpRight className="w-4 h-4" />
+                    )}
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    {actionType === "loan_increase"
-                      ? isLent
-                        ? `Deducts from account & logs expense (you lent more to ${debt.person_name}).`
-                        : `Deposits to account & logs income (borrowed more from ${debt.person_name}).`
-                      : isLent
-                      ? `Deposits to account & logs income (${debt.person_name} paid you back).`
-                      : `Deducts from account & logs expense (you repaid ${debt.person_name}).`}
-                  </p>
+                  <div>
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <span>Sync with Account Balance</span>
+                      <span className="text-[10px] text-slate-400 font-normal">
+                        ({updateAccountBalance ? "Active" : "Disabled"})
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      {actionType === "loan_increase"
+                        ? isLent
+                          ? `Deducts from account (you lent more to ${debt.person_name}).`
+                          : `Deposits to account (borrowed more from ${debt.person_name}).`
+                        : isLent
+                        ? `Deposits funds to account (${debt.person_name} paid you).`
+                        : `Deducts from account (you repaid ${debt.person_name}).`}
+                    </p>
+                  </div>
                 </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={updateAccountBalance}
+                    onChange={(e) => setUpdateAccountBalance(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
+                </label>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                <input
-                  type="checkbox"
-                  checked={updateAccountBalance}
-                  onChange={(e) => setUpdateAccountBalance(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
-              </label>
+
+              {/* Settlement Accounting Classification (when counterparty repays us) */}
+              {actionType === "repayment" && isLent && updateAccountBalance && (
+                <div className="p-3 rounded-xl bg-dark-bg/60 border border-dark-border/60 space-y-2 animate-fade-in">
+                  <label className="block text-[11px] font-bold text-slate-300">
+                    Payment Classification & Nature:
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSettlementMode("reimbursement")}
+                      className={`p-2 rounded-lg text-left text-[10px] font-bold transition-all border cursor-pointer ${
+                        settlementMode === "reimbursement"
+                          ? "bg-inflow/15 text-inflow border-inflow/40 shadow-sm"
+                          : "bg-dark-surface/60 text-slate-400 border-dark-border hover:text-white"
+                      }`}
+                    >
+                      <div className="font-semibold text-white">Reimbursement</div>
+                      <div className="text-[9px] text-slate-400 font-normal mt-0.5 leading-tight">
+                        Shared expense / loan return
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSettlementMode("income")}
+                      className={`p-2 rounded-lg text-left text-[10px] font-bold transition-all border cursor-pointer ${
+                        settlementMode === "income"
+                          ? "bg-brand/15 text-brand border-brand/40 shadow-sm"
+                          : "bg-dark-surface/60 text-slate-400 border-dark-border hover:text-white"
+                      }`}
+                    >
+                      <div className="font-semibold text-white">Service Revenue</div>
+                      <div className="text-[9px] text-slate-400 font-normal mt-0.5 leading-tight">
+                        Earned operating income
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSettlementMode("balance_only")}
+                      className={`p-2 rounded-lg text-left text-[10px] font-bold transition-all border cursor-pointer ${
+                        settlementMode === "balance_only"
+                          ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/40 shadow-sm"
+                          : "bg-dark-surface/60 text-slate-400 border-dark-border hover:text-white"
+                      }`}
+                    >
+                      <div className="font-semibold text-white">Balance Only</div>
+                      <div className="text-[9px] text-slate-400 font-normal mt-0.5 leading-tight">
+                        No revenue record logged
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

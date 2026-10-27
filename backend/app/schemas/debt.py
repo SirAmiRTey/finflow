@@ -19,6 +19,11 @@ class DebtPaymentCreate(BaseModel):
     notes: Optional[str] = Field(None, max_length=500, description="Optional payment remarks")
     account_id: Optional[UUID] = Field(None, description="Account used for settlement")
     update_account_balance: bool = Field(True, description="Whether to debit/credit the account and record a linked transaction")
+    settlement_mode: Literal["reimbursement", "income", "balance_only"] = Field(
+        default="reimbursement",
+        description="'reimbursement' (debt settlement), 'income' (service revenue), or 'balance_only' (account balance without income transaction)",
+    )
+    category_id: Optional[UUID] = Field(None, description="Optional category to associate with the transaction")
 
 
 class DebtPaymentOut(BaseModel):
@@ -49,6 +54,7 @@ class DebtCreate(BaseModel):
     contact_info: Optional[str] = Field(None, max_length=120, description="Contact number, email, or telegram handle")
     account_id: Optional[UUID] = Field(None, description="Source or destination account")
     update_account_balance: bool = Field(True, description="Whether to deduct/credit the account and create a transaction")
+    category_id: Optional[UUID] = Field(None, description="Optional category when recording initial loan/debt transaction")
 
 
 class DebtUpdate(BaseModel):

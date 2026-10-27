@@ -89,9 +89,12 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
       setContactInfo("");
       setAccountId("");
       setUpdateAccountBalance(true);
+      setNaturePreset("loan");
     }
     setErrorMessage(null);
   }, [debtToEdit, isOpen]);
+
+  const [naturePreset, setNaturePreset] = useState<"loan" | "shared_expense" | "service">("loan");
 
   // Invalidate all related financial queries and trigger immediate refetch
   const invalidateAllFinance = async () => {
@@ -294,6 +297,72 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
                 <span>Borrowed (I Owe Them)</span>
               </button>
             </div>
+
+            {/* Nature / Reason Presets (for lent debts) */}
+            {debtType === "lent" && !debtToEdit && (
+              <div className="mt-2.5 p-2 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+                <span className="text-[10px] text-slate-400 font-semibold block mb-1.5">
+                  Origin & Accounting Nature:
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNaturePreset("loan");
+                      setUpdateAccountBalance(true);
+                    }}
+                    className={`px-2 py-1.5 rounded-lg text-left text-[10px] font-bold transition-all border cursor-pointer ${
+                      naturePreset === "loan"
+                        ? "bg-brand/15 text-brand border-brand/40 shadow-sm"
+                        : "bg-dark-surface/60 text-slate-400 border-dark-border hover:text-white"
+                    }`}
+                  >
+                    <div>💵 Cash Loan</div>
+                    <div className="text-[9px] text-slate-400 font-normal leading-tight mt-0.5">
+                      Transfers money out now
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNaturePreset("shared_expense");
+                      setUpdateAccountBalance(false);
+                      if (!description) setDescription("Shared purchase / paid on behalf");
+                    }}
+                    className={`px-2 py-1.5 rounded-lg text-left text-[10px] font-bold transition-all border cursor-pointer ${
+                      naturePreset === "shared_expense"
+                        ? "bg-inflow/15 text-inflow border-inflow/40 shadow-sm"
+                        : "bg-dark-surface/60 text-slate-400 border-dark-border hover:text-white"
+                    }`}
+                  >
+                    <div>🛒 Shared Expense</div>
+                    <div className="text-[9px] text-slate-400 font-normal leading-tight mt-0.5">
+                      Already paid on card
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNaturePreset("service");
+                      setUpdateAccountBalance(false);
+                      if (!description) setDescription("Service rendered / invoice");
+                    }}
+                    className={`px-2 py-1.5 rounded-lg text-left text-[10px] font-bold transition-all border cursor-pointer ${
+                      naturePreset === "service"
+                        ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/40 shadow-sm"
+                        : "bg-dark-surface/60 text-slate-400 border-dark-border hover:text-white"
+                    }`}
+                  >
+                    <div>💼 Work / Service</div>
+                    <div className="text-[9px] text-slate-400 font-normal leading-tight mt-0.5">
+                      Invoice / receivables
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Person Name */}
