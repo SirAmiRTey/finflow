@@ -276,14 +276,14 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
                                 type="button"
                                 onClick={() => deleteMutation.mutate(tx.id)}
                                 disabled={deleteMutation.isPending}
-                                className="px-2 py-1 bg-outflow hover:bg-red-600 text-white text-[10px] font-bold rounded-lg cursor-pointer"
+                                className="px-2.5 py-1.5 bg-outflow hover:bg-red-600 text-white text-[10px] font-bold rounded-lg cursor-pointer"
                               >
                                 {deleteMutation.isPending ? "..." : "Confirm"}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDeleteConfirmId(null)}
-                                className="px-2 py-1 bg-dark-hover text-slate-400 hover:text-white text-[10px] rounded-lg cursor-pointer"
+                                className="px-2 py-1.5 bg-dark-hover text-slate-400 hover:text-white text-[10px] rounded-lg cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -293,7 +293,8 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
                               type="button"
                               onClick={() => setDeleteConfirmId(tx.id)}
                               title="Delete transaction"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-outflow hover:bg-dark-hover opacity-70 group-hover:opacity-100 transition-all cursor-pointer"
+                              aria-label="Delete transaction"
+                              className="p-2 sm:p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-outflow hover:bg-dark-hover opacity-80 sm:opacity-70 group-hover:opacity-100 transition-all cursor-pointer active:scale-95"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>

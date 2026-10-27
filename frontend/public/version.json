@@ -1,11 +1,12 @@
 {
-  "version": "2.4.0",
-  "buildTime": "2026-10-28T01:57:00Z",
+  "version": "2.5.0",
+  "buildTime": "2026-10-28T02:20:00Z",
   "features": [
     "advanced-intelligence-panel",
     "income-streams-analysis",
     "modern-glass-dock-nav",
-    "debt-origin-and-settlement-modes",
+    "responsive-ergonomics-and-keypad-mode",
+    "safe-area-clearance",
     "deduplicated-clean-categories"
   ]
 }

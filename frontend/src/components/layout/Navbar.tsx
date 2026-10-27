@@ -241,7 +241,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New</span>
-              <kbd className="ml-1 px-1.5 py-0.2 text-[9px] font-mono bg-white/20 rounded">
+              <kbd className="ml-1 px-1.5 py-0.5 text-[9px] font-mono bg-white/20 rounded">
                 N
               </kbd>
             </button>

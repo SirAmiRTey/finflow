@@ -100,7 +100,7 @@ export const CumulativeBurnChart: React.FC = () => {
       left: "2%",
       right: "3%",
       bottom: "3%",
-      top: "14%",
+      top: typeof window !== "undefined" && window.innerWidth < 640 ? "18%" : "14%",
       containLabel: true,
     },
     xAxis: {

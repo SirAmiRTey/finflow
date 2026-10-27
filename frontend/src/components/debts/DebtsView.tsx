@@ -232,11 +232,11 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
       <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Segmented Filter Pills (Horizontal swipeable on mobile) */}
-          <div className="flex items-center gap-1.5 p-1 bg-dark-bg/80 rounded-xl border border-dark-border/80 overflow-x-auto no-scrollbar scroll-smooth w-full md:w-auto">
+          <div className="flex items-center gap-1.5 p-1 bg-dark-bg/80 rounded-xl border border-dark-border/80 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x w-full md:w-auto">
             <button
               type="button"
               onClick={() => setActiveFilter("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+              className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                 activeFilter === "all"
                   ? "bg-brand text-white shadow-sm"
                   : "text-slate-400 hover:text-white"

@@ -212,6 +212,7 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
             <div className="relative">
               <input
                 type="number"
+                inputMode="decimal"
                 step="any"
                 min="0.01"
                 autoFocus
@@ -231,14 +232,14 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
             </div>
 
             {/* Quick-Add Chips */}
-            <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-1">
+            <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-1 no-scrollbar">
               <span className="text-[10px] uppercase font-semibold text-slate-500 tracking-wider">Quick:</span>
               {QUICK_AMOUNTS.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => handleQuickAdd(q)}
-                  className="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-dark-hover border border-dark-border text-slate-300 hover:text-white hover:border-slate-500 active:scale-95 transition-all cursor-pointer"
+                  className="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-dark-hover border border-dark-border text-slate-300 hover:text-white hover:border-slate-500 active:scale-95 transition-all cursor-pointer shrink-0"
                 >
                   +{q}
                 </button>
@@ -247,7 +248,7 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
                 <button
                   type="button"
                   onClick={() => setAmount("")}
-                  className="px-2 py-1 text-[11px] font-medium rounded-lg text-slate-400 hover:text-outflow transition-colors ml-auto cursor-pointer"
+                  className="px-2 py-1 text-[11px] font-medium rounded-lg text-slate-400 hover:text-outflow transition-colors ml-auto cursor-pointer shrink-0"
                 >
                   Clear
                 </button>
@@ -258,7 +259,7 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
           {/* Category Selector Grid */}
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-2">Category</label>
-            <div className="grid grid-cols-4 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
               {filteredCategories.map((cat) => {
                 const isSelected = selectedCategoryId === cat.id;
                 return (

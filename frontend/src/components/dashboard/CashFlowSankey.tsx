@@ -77,10 +77,10 @@ export const CashFlowSankey: React.FC = () => {
             layout: "none",
             top: 20,
             bottom: 20,
-            left: "5%",
-            right: "20%",
-            nodeWidth: 18,
-            nodeGap: 16,
+            left: typeof window !== "undefined" && window.innerWidth < 640 ? "4%" : "5%",
+            right: typeof window !== "undefined" && window.innerWidth < 640 ? "32%" : "20%",
+            nodeWidth: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : 18,
+            nodeGap: typeof window !== "undefined" && window.innerWidth < 640 ? 10 : 16,
             nodeAlign: "justify",
             draggable: false,
             emphasis: {
@@ -101,9 +101,9 @@ export const CashFlowSankey: React.FC = () => {
             },
             label: {
               position: "right",
-              distance: 10,
+              distance: typeof window !== "undefined" && window.innerWidth < 640 ? 6 : 10,
               color: "#F8FAFC",
-              fontSize: 12,
+              fontSize: typeof window !== "undefined" && window.innerWidth < 640 ? 10 : 12,
               fontFamily: "Inter, sans-serif",
               fontWeight: 500,
               formatter: (params: any) => {

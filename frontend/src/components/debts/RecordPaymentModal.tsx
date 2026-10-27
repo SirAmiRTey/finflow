@@ -365,6 +365,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             <div className="relative">
               <input
                 type="number"
+                inputMode="decimal"
                 step="any"
                 required
                 autoFocus

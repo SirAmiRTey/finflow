@@ -43,12 +43,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Segmented Perspective Switcher */}
-      <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 no-scrollbar">
-        <div className="inline-flex p-1 bg-dark-surface/90 border border-dark-border/80 rounded-2xl shadow-lg backdrop-blur-md">
+      <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 no-scrollbar scroll-smooth touch-pan-x">
+        <div className="inline-flex p-1 bg-dark-surface/90 border border-dark-border/80 rounded-2xl shadow-lg backdrop-blur-md shrink-0">
           <button
             type="button"
             onClick={() => setActiveSubView("overview")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
               activeSubView === "overview"
                 ? "bg-brand text-white shadow-md shadow-brand/30"
                 : "text-slate-400 hover:text-white"
@@ -61,7 +61,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubView("income")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
               activeSubView === "income"
                 ? "bg-inflow text-dark-bg font-extrabold shadow-md shadow-inflow/30"
                 : "text-slate-400 hover:text-white"
@@ -74,7 +74,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubView("advanced")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
               activeSubView === "advanced"
                 ? "bg-gradient-to-r from-brand to-cyan-500 text-white shadow-md shadow-cyan-500/30"
                 : "text-slate-400 hover:text-white"
@@ -87,7 +87,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubView("all")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
               activeSubView === "all"
                 ? "bg-white/10 text-white border border-white/20"
                 : "text-slate-400 hover:text-white"

@@ -401,6 +401,7 @@ export const CreateDebtModal: React.FC<CreateDebtModalProps> = ({
             <div className="relative">
               <input
                 type="number"
+                inputMode="decimal"
                 step="any"
                 required
                 placeholder="e.g. 5000 (for 5M Toman)"

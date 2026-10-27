@@ -65,7 +65,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 pb-28 sm:pb-12">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pb-12">
         {isLoading ? (
           <div className="py-24 flex flex-col items-center justify-center gap-3">
             <div className="w-10 h-10 border-2 border-brand/30 border-t-brand rounded-full animate-spin" />

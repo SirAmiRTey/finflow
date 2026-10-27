@@ -35,7 +35,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       className="sm:hidden fixed bottom-0 inset-x-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
     >
       {/* Floating Glassmorphic Dock Container */}
-      <div className="pointer-events-auto max-w-md mx-auto bg-dark-surface/90 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.65)] px-2 py-1.5 relative overflow-hidden">
+      <div className="pointer-events-auto max-w-md mx-auto bg-slate-900/90 backdrop-blur-2xl backdrop-saturate-150 border border-white/10 rounded-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.65)] px-2 py-1.5 relative overflow-hidden">
         {/* Subtle Ambient Top Rim Glow */}
         <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent" />
 
@@ -44,7 +44,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={() => onViewChange("dashboard")}
-            className={`group flex flex-col items-center justify-center w-full py-1.5 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer ${
+            className={`group flex flex-col items-center justify-center w-full min-h-[46px] py-1.5 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer ${
               currentView === "dashboard"
                 ? "bg-brand/15 text-brand border border-brand/30 shadow-[0_0_14px_rgba(31,95,255,0.25)]"
                 : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
@@ -73,7 +73,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={() => onViewChange("transactions")}
-            className={`group flex flex-col items-center justify-center w-full py-1.5 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer ${
+            className={`group flex flex-col items-center justify-center w-full min-h-[46px] py-1.5 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer ${
               currentView === "transactions"
                 ? "bg-brand/15 text-brand border border-brand/30 shadow-[0_0_14px_rgba(31,95,255,0.25)]"
                 : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
@@ -104,7 +104,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               type="button"
               onClick={onOpenFastEntry}
               aria-label="Quick Fast Entry"
-              className="relative group w-13 h-13 rounded-2xl bg-gradient-to-tr from-brand via-blue-600 to-cyan-400 text-white flex items-center justify-center shadow-[0_0_24px_rgba(31,95,255,0.5)] border-2 border-dark-bg active:scale-90 transition-all duration-200 cursor-pointer hover:shadow-[0_0_30px_rgba(6,182,212,0.6)]"
+              className="relative group w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand via-blue-600 to-cyan-400 text-white flex items-center justify-center shadow-[0_0_24px_rgba(31,95,255,0.5)] border-2 border-dark-bg active:scale-90 transition-all duration-200 cursor-pointer hover:shadow-[0_0_30px_rgba(6,182,212,0.6)]"
             >
               {/* Pulsing ring animation */}
               <span className="absolute inset-0 rounded-2xl bg-brand/30 animate-ping opacity-25" />
@@ -120,7 +120,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={() => onViewChange("debts")}
-            className={`group flex flex-col items-center justify-center w-full py-1.5 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer relative ${
+            className={`group flex flex-col items-center justify-center w-full min-h-[46px] py-1.5 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer relative ${
               currentView === "debts"
                 ? "bg-brand/15 text-brand border border-brand/30 shadow-[0_0_14px_rgba(31,95,255,0.25)]"
                 : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
@@ -133,7 +133,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 }`}
               />
               {hasOverdue && (
-                <span className="absolute -top-1.5 -right-2 px-1.5 py-0.2 rounded-full bg-outflow text-[9px] font-bold text-white border border-dark-bg animate-pulse shadow-[0_0_8px_#f43f5e]">
+                <span className="absolute -top-1.5 -right-2 px-1.5 py-0.5 rounded-full bg-outflow text-[9px] font-bold text-white border border-dark-bg animate-pulse shadow-[0_0_8px_#f43f5e]">
                   {overdueCount}
                 </span>
               )}
@@ -154,7 +154,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={onOpenProfile}
-            className="group flex flex-col items-center justify-center w-full py-1.5 px-1 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 border border-transparent transition-all duration-200 active:scale-95 cursor-pointer"
+            className="group flex flex-col items-center justify-center w-full min-h-[46px] py-1.5 px-1 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 border border-transparent transition-all duration-200 active:scale-95 cursor-pointer"
           >
             <div className="relative">
               <User className="w-5 h-5 transition-transform duration-200 group-hover:scale-110 stroke-[1.8]" />
