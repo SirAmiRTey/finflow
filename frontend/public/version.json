@@ -1,12 +1,15 @@
 {
-  "version": "2.5.0",
-  "buildTime": "2026-10-28T02:20:00Z",
+  "version": "2.6.0",
+  "buildTime": "2026-10-28T02:35:00Z",
   "features": [
+    "in-place-ledger-transaction-editing",
+    "quick-entry-date-mode-picker",
+    "live-ktoman-conversion-and-safety-notes",
+    "humanized-financial-kpi-subtitles",
+    "clear-directional-receivable-payable-indicators",
+    "glassmorphic-debt-deletion-modal",
     "advanced-intelligence-panel",
-    "income-streams-analysis",
     "modern-glass-dock-nav",
-    "responsive-ergonomics-and-keypad-mode",
-    "safe-area-clearance",
     "deduplicated-clean-categories"
   ]
 }

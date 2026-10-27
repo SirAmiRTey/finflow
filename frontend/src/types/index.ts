@@ -346,3 +346,11 @@ export interface CreateDebtPaymentPayload {
   category_id?: string | null;
 }
 
+export interface UpdateTransactionPayload {
+  account_id?: string;
+  category_id?: string;
+  type?: "income" | "expense";
+  amount?: number;
+  description?: string;
+  transaction_date?: string;
+}

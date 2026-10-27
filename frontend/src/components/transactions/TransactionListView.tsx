@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   Search,
   Trash2,
+  Edit3,
   Calendar,
   Wallet,
   ArrowUpRight,
@@ -17,6 +18,7 @@ import { usePeriodStore } from "@/store/usePeriodStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { formatJalaliDate, formatKToman, getJalaliPeriodLabel } from "@/utils/jalali";
 import { Transaction, TransactionListResponse } from "@/types";
+import { EditTransactionModal } from "@/components/transactions/EditTransactionModal";
 
 interface TransactionListViewProps {
   onOpenFastEntry: () => void;
@@ -30,6 +32,7 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "expense" | "income">("all");
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
   // Fetch transactions for selected Jalali period
   const { data, isLoading, isError } = useQuery<TransactionListResponse>({
@@ -268,37 +271,50 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
                           </span>
                         </div>
 
-                        {/* Delete action with safety confirmation */}
-                        <div className="relative">
-                          {isDeleting ? (
-                            <div className="flex items-center gap-1.5 animate-fade-in">
+                        {/* Actions: Edit and Delete */}
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setEditingTx(tx)}
+                            title="Edit transaction"
+                            aria-label="Edit transaction"
+                            className="p-2 sm:p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-brand hover:bg-dark-hover opacity-80 sm:opacity-70 group-hover:opacity-100 transition-all cursor-pointer active:scale-95"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+
+                          {/* Delete action with safety confirmation */}
+                          <div className="relative">
+                            {isDeleting ? (
+                              <div className="flex items-center gap-1.5 animate-fade-in">
+                                <button
+                                  type="button"
+                                  onClick={() => deleteMutation.mutate(tx.id)}
+                                  disabled={deleteMutation.isPending}
+                                  className="px-2.5 py-1.5 bg-outflow hover:bg-red-600 text-white text-[10px] font-bold rounded-lg cursor-pointer"
+                                >
+                                  {deleteMutation.isPending ? "..." : "Confirm"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteConfirmId(null)}
+                                  className="px-2 py-1.5 bg-dark-hover text-slate-400 hover:text-white text-[10px] rounded-lg cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
                               <button
                                 type="button"
-                                onClick={() => deleteMutation.mutate(tx.id)}
-                                disabled={deleteMutation.isPending}
-                                className="px-2.5 py-1.5 bg-outflow hover:bg-red-600 text-white text-[10px] font-bold rounded-lg cursor-pointer"
+                                onClick={() => setDeleteConfirmId(tx.id)}
+                                title="Delete transaction"
+                                aria-label="Delete transaction"
+                                className="p-2 sm:p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-outflow hover:bg-dark-hover opacity-80 sm:opacity-70 group-hover:opacity-100 transition-all cursor-pointer active:scale-95"
                               >
-                                {deleteMutation.isPending ? "..." : "Confirm"}
+                                <Trash2 className="w-4 h-4" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeleteConfirmId(null)}
-                                className="px-2 py-1.5 bg-dark-hover text-slate-400 hover:text-white text-[10px] rounded-lg cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteConfirmId(tx.id)}
-                              title="Delete transaction"
-                              aria-label="Delete transaction"
-                              className="p-2 sm:p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-outflow hover:bg-dark-hover opacity-80 sm:opacity-70 group-hover:opacity-100 transition-all cursor-pointer active:scale-95"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -309,6 +325,13 @@ export const TransactionListView: React.FC<TransactionListViewProps> = ({ onOpen
           ))}
         </div>
       )}
+
+      {/* Edit Transaction Modal */}
+      <EditTransactionModal
+        isOpen={!!editingTx}
+        onClose={() => setEditingTx(null)}
+        transaction={editingTx}
+      />
     </div>
   );
 };

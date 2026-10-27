@@ -42,9 +42,12 @@ export const OverviewKPIs: React.FC = () => {
         {/* Income Card */}
         <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-inflow/40 transition-all">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">
-              {selectedRange ? "Total Inflow" : "Monthly Inflow"}
-            </span>
+            <div>
+              <span className="text-xs font-medium text-slate-300">
+                {selectedRange ? "Total Inflow" : "Monthly Inflow"}
+              </span>
+              <span className="block text-[10px] text-slate-500 font-normal">Income & revenues</span>
+            </div>
             <div className="p-1.5 rounded-lg bg-inflow/10 text-inflow">
               <ArrowUpRight className="w-4 h-4" />
             </div>
@@ -61,9 +64,12 @@ export const OverviewKPIs: React.FC = () => {
         {/* Expense Card */}
         <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-outflow/40 transition-all">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">
-              {selectedRange ? "Total Outflow" : "Monthly Outflow"}
-            </span>
+            <div>
+              <span className="text-xs font-medium text-slate-300">
+                {selectedRange ? "Total Outflow" : "Monthly Outflow"}
+              </span>
+              <span className="block text-[10px] text-slate-500 font-normal">All living expenses</span>
+            </div>
             <div className="p-1.5 rounded-lg bg-outflow/10 text-outflow">
               <ArrowDownRight className="w-4 h-4" />
             </div>
@@ -73,7 +79,7 @@ export const OverviewKPIs: React.FC = () => {
             <span className="text-xs font-sans font-normal text-slate-400">k-Toman</span>
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-            <span>Burn rate:</span>
+            <span title="Average daily outflow">Daily burn:</span>
             <span className="font-mono tabular-nums text-slate-300 font-medium">
               {formatKToman(overview.daily_burn_rate)} k-T/day
             </span>
@@ -83,7 +89,10 @@ export const OverviewKPIs: React.FC = () => {
         {/* Net Savings Card */}
         <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-brand/40 transition-all">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Net Savings</span>
+            <div>
+              <span className="text-xs font-medium text-slate-300">Net Savings</span>
+              <span className="block text-[10px] text-slate-500 font-normal">Retained this period</span>
+            </div>
             <div className={`p-1.5 rounded-lg ${isNetPositive ? "bg-inflow/10 text-inflow" : "bg-outflow/10 text-outflow"}`}>
               <PiggyBank className="w-4 h-4" />
             </div>
@@ -107,7 +116,10 @@ export const OverviewKPIs: React.FC = () => {
         {/* Runway Card */}
         <div className="p-4 rounded-2xl bg-dark-surface border border-dark-border relative overflow-hidden group hover:border-cyan-500/40 transition-all">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Liquidity Runway</span>
+            <div>
+              <span className="text-xs font-medium text-slate-300">Liquidity Runway</span>
+              <span className="block text-[10px] text-slate-500 font-normal">Days cash will last</span>
+            </div>
             <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400">
               <Hourglass className="w-4 h-4" />
             </div>

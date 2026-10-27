@@ -39,6 +39,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
   // Modal & Drawer states
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [debtToEdit, setDebtToEdit] = useState<Debt | null>(null);
+  const [debtToDelete, setDebtToDelete] = useState<Debt | null>(null);
   const [selectedDebtForPayment, setSelectedDebtForPayment] = useState<Debt | null>(null);
   const [paymentModalMode, setPaymentModalMode] = useState<"repayment" | "loan_increase">("repayment");
   const [selectedDebtForHistory, setSelectedDebtForHistory] = useState<Debt | null>(null);
@@ -93,10 +94,9 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
     },
   });
 
-  const handleDeleteDebt = (id: string, name: string) => {
-    if (window.confirm(`Are you sure you want to delete the debt/loan record for "${name}"? All payment history and linked bank transactions will also be safely removed.`)) {
-      deleteMutation.mutate(id);
-    }
+  const handleDeleteDebt = (debt: Debt) => {
+    setDebtToDelete(debt);
+    setOpenMenuDebtId(null);
   };
 
   const handleOpenEdit = (debt: Debt) => {
@@ -375,13 +375,23 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                             {debt.person_name}
                           </h4>
                           <span
-                            className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 ${
                               isLent
                                 ? "bg-inflow/10 text-inflow border-inflow/30"
                                 : "bg-outflow/10 text-outflow border-outflow/30"
                             }`}
                           >
-                            {isLent ? "Receivable" : "Payable"}
+                            {isLent ? (
+                              <>
+                                <ArrowUpRight className="w-3 h-3" />
+                                <span>They owe you (Receivable)</span>
+                              </>
+                            ) : (
+                              <>
+                                <ArrowDownRight className="w-3 h-3" />
+                                <span>You owe them (Payable)</span>
+                              </>
+                            )}
                           </span>
                         </div>
 
@@ -446,7 +456,7 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteDebt(debt.id, debt.person_name)}
+                            onClick={() => handleDeleteDebt(debt)}
                             className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-outflow hover:bg-outflow/10 flex items-center gap-2 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -603,6 +613,56 @@ export const DebtsView: React.FC<DebtsViewProps> = () => {
           setSelectedDebtForPayment(d);
         }}
       />
+
+      {/* Custom Glassmorphic Confirmation Modal */}
+      {debtToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
+          onClick={() => setDebtToDelete(null)}
+        >
+          <div
+            className="w-full max-w-md bg-dark-surface border border-dark-border rounded-2xl p-6 shadow-2xl space-y-4 animate-scale-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-outflow/15 text-outflow border border-outflow/30 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-base font-bold text-white">Delete Counterparty Record</h4>
+                <p className="text-xs text-slate-400">This action cannot be undone</p>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-300 bg-dark-bg p-3.5 rounded-xl border border-dark-border leading-relaxed">
+              Are you sure you want to delete the debt/loan record for{" "}
+              <strong className="text-white">"{debtToDelete.person_name}"</strong>? All payment history
+              and linked transactions will also be safely removed.
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDebtToDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-dark-hover transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  deleteMutation.mutate(debtToDelete.id);
+                  setDebtToDelete(null);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-outflow hover:bg-red-600 transition-colors shadow-lg shadow-outflow/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {deleteMutation.isPending ? "Deleting..." : "Delete Permanently"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

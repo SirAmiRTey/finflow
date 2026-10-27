@@ -129,10 +129,13 @@ export const AdvancedIntelligencePanel: React.FC = () => {
         {/* Card 1: Financial Health Score Gauge */}
         <div className="p-4 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex flex-col justify-between relative overflow-hidden group hover:border-brand/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Gauge className="w-4 h-4 text-cyan-400" />
-              <span>Resilience Index</span>
-            </span>
+            <div>
+              <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <Gauge className="w-4 h-4 text-cyan-400" />
+                <span>Resilience Index</span>
+              </span>
+              <span className="block text-[10px] text-slate-500 font-normal ml-5">Overall financial health</span>
+            </div>
             <Award className="w-4 h-4 text-slate-500 group-hover:text-amber-400 transition-colors" />
           </div>
 
@@ -162,10 +165,13 @@ export const AdvancedIntelligencePanel: React.FC = () => {
         {/* Card 2: Cash Runway & Burn Rate Forecast */}
         <div className="p-4 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex flex-col justify-between hover:border-inflow/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Hourglass className="w-4 h-4 text-inflow" />
-              <span>Runway & Burn Forecast</span>
-            </span>
+            <div>
+              <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <Hourglass className="w-4 h-4 text-inflow" />
+                <span>Runway & Burn Forecast</span>
+              </span>
+              <span className="block text-[10px] text-slate-500 font-normal ml-5">Projected cash survival</span>
+            </div>
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-inflow/10 text-inflow border border-inflow/20">
               {runwayMonths} Months
             </span>
@@ -193,10 +199,13 @@ export const AdvancedIntelligencePanel: React.FC = () => {
         {/* Card 3: Cash Flow Momentum & Multiplier */}
         <div className="p-4 rounded-xl bg-dark-bg/80 border border-dark-border/80 flex flex-col justify-between hover:border-cyan-500/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Scale className="w-4 h-4 text-brand" />
-              <span>Cash Flow Multiplier</span>
-            </span>
+            <div>
+              <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <Scale className="w-4 h-4 text-brand" />
+                <span>Cash Flow Multiplier</span>
+              </span>
+              <span className="block text-[10px] text-slate-500 font-normal ml-5">Inflow vs Outflow ratio</span>
+            </div>
             <span
               className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
                 parseFloat(cashflowRatio) >= 1.0

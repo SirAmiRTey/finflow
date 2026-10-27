@@ -24,6 +24,8 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   const [description, setDescription] = useState<string>("");
+  const [dateMode, setDateMode] = useState<"today" | "yesterday" | "custom">("today");
+  const [customDate, setCustomDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Fetch categories
@@ -93,13 +95,20 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
         throw new Error("Please select an account.");
       }
 
+      let txDateObj = new Date();
+      if (dateMode === "yesterday") {
+        txDateObj.setDate(txDateObj.getDate() - 1);
+      } else if (dateMode === "custom" && customDate) {
+        txDateObj = new Date(customDate);
+      }
+
       const payload = {
         account_id: selectedAccountId,
         category_id: selectedCategoryId,
         type,
         amount: parsedAmount,
         description: description.trim() || undefined,
-        transaction_date: new Date().toISOString(),
+        transaction_date: txDateObj.toISOString(),
       };
 
       const res = await apiClient.post("/transactions", payload);
@@ -151,7 +160,13 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
               <h3 className="text-lg font-bold text-white tracking-tight">Record Transaction</h3>
               <p className="text-xs text-slate-400 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>{formatJalaliDate(new Date())}</span>
+                <span>
+                  {dateMode === "today"
+                    ? formatJalaliDate(new Date())
+                    : dateMode === "yesterday"
+                    ? formatJalaliDate(new Date(Date.now() - 86400000))
+                    : formatJalaliDate(new Date(customDate))}
+                </span>
               </p>
             </div>
           </div>
@@ -199,13 +214,75 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
             </button>
           </div>
 
+          {/* Date Selector */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                <span>Date</span>
+              </label>
+              <span className="text-[10px] text-slate-400 font-mono">
+                {dateMode === "today"
+                  ? "Today"
+                  : dateMode === "yesterday"
+                  ? "Yesterday"
+                  : customDate}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 p-1 bg-dark-bg rounded-xl border border-dark-border">
+              <button
+                type="button"
+                onClick={() => setDateMode("today")}
+                className={`py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  dateMode === "today"
+                    ? "bg-dark-surface text-white border border-slate-600 shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateMode("yesterday")}
+                className={`py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  dateMode === "yesterday"
+                    ? "bg-dark-surface text-white border border-slate-600 shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Yesterday
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateMode("custom")}
+                className={`py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  dateMode === "custom"
+                    ? "bg-dark-surface text-white border border-slate-600 shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Custom
+              </button>
+            </div>
+            {dateMode === "custom" && (
+              <div className="mt-2">
+                <input
+                  type="date"
+                  value={customDate}
+                  onChange={(e) => setCustomDate(e.target.value)}
+                  className="w-full bg-dark-bg border border-dark-border rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-brand transition-all"
+                />
+              </div>
+            )}
+          </div>
+
           {/* Amount Input with Auto Focus & Quick Chips */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-medium text-slate-300">Amount (in k-Toman)</label>
               {amount && !isNaN(parseFloat(amount)) && (
-                <span className="text-[11px] font-mono text-slate-400">
-                  ≈ {(parseFloat(amount) * 1000).toLocaleString()} Tomans
+                <span className="text-[11px] font-mono font-bold text-brand bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-md">
+                  = {(parseFloat(amount) * 1000).toLocaleString()} Tomans
                 </span>
               )}
             </div>
@@ -230,6 +307,16 @@ export const FastEntryModal: React.FC<FastEntryModalProps> = ({ isOpen, onClose 
                 k-Toman
               </span>
             </div>
+
+            {parseFloat(amount) >= 10000 && (
+              <div className="mt-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
+                <span>💡</span>
+                <span>
+                  Reminder: <strong>{amount} k-Toman</strong> ={" "}
+                  <strong>{(parseFloat(amount) / 1000).toFixed(1)} Million Tomans</strong>. (e.g., 50 k-T = 50,000 Tomans).
+                </span>
+              </div>
+            )}
 
             {/* Quick-Add Chips */}
             <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-1 no-scrollbar">
