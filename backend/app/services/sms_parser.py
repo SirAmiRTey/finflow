@@ -212,6 +212,8 @@ def parse_bank_sms(raw_text: str) -> Optional[ParsedSMSResult]:
         clean_for_amt = clean_for_amt.replace(balance_match.group(0), " ")
     if acc_match:
         clean_for_amt = clean_for_amt.replace(acc_match.group(0), " ")
+    if account_number:
+        clean_for_amt = clean_for_amt.replace(account_number, " ")
     if m_card:
         clean_for_amt = clean_for_amt.replace(m_card.group(0), " ")
     elif c_kw:

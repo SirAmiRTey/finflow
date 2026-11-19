@@ -243,19 +243,23 @@ def render_report_table(plugin: FinFlowMetricsPlugin, target_tier: str = "all") 
     print()
 
     # Financial Invariant Health Card
-    print(f"{Color.BOLD}Financial Core Invariants Verified:{Color.RESET}")
-    print(f"  • {Color.GREEN}✓{Color.RESET} Double-Entry Balancing: Assets = Liabilities + Equity (Atomic Rial BIGINT)")
-    print(f"  • {Color.GREEN}✓{Color.RESET} Atomic Currency Precision: 1 k-Toman = 10,000 IRR Bidirectional Lossless")
-    print(f"  • {Color.GREEN}✓{Color.RESET} Iranian Bank SMS Parsing: Mellat, Melli, Pasargad, Tejarat, Saman, Resalat")
-    print(f"  • {Color.GREEN}✓{Color.RESET} Astronomical Jalali Calendar: 31/30/29/30 Day Month Curves & 1403 Leap Year")
-    print()
-
     if is_success:
+        tier_label = f" ({target_tier.upper()})" if target_tier != "all" else ""
+        print(f"{Color.BOLD}Financial Core Invariants Verified{tier_label}:{Color.RESET}")
+        print(f"  • {Color.GREEN}✓{Color.RESET} Double-Entry Balancing: Assets = Liabilities + Equity (Atomic Rial BIGINT)")
+        print(f"  • {Color.GREEN}✓{Color.RESET} Atomic Currency Precision: 1 k-Toman = 10,000 IRR Bidirectional Lossless")
+        print(f"  • {Color.GREEN}✓{Color.RESET} Iranian Bank SMS Parsing: Mellat, Melli, Pasargad, Tejarat, Saman, Resalat")
+        print(f"  • {Color.GREEN}✓{Color.RESET} Astronomical Jalali Calendar: 31/30/29/30 Day Month Curves & 1403 Leap Year")
+        print()
         if target_tier == "all":
             print(f"{Color.GREEN}{Color.BOLD}[SUCCESS] 100% E2E Pass Rate Achieved. All Quality Gate Thresholds Satisfied.{Color.RESET}\n")
         else:
             print(f"{Color.GREEN}{Color.BOLD}[SUCCESS] 100% {target_tier.upper()} Pass Rate Achieved. Quality Gate Threshold Satisfied.{Color.RESET}\n")
     else:
+        print(f"{Color.RED}{Color.BOLD}Financial Core Invariants NOT Verified:{Color.RESET}")
+        print(f"  • {Color.RED}✗{Color.RESET} Invariant verification suspended: suite encountered failures or unmet thresholds.")
+        print(f"  • {Color.YELLOW}⚠ Resolve failing test cases or missing coverage before certifying financial core invariants.{Color.RESET}")
+        print()
         print(f"{Color.RED}{Color.BOLD}[FAILURE] E2E Verification Failed. Review test logs or unmet thresholds.{Color.RESET}\n")
 
     return is_success
@@ -270,17 +274,24 @@ def normalize_tier(tier_str: str) -> str:
     s = str(tier_str).lower().strip()
     if s.startswith("tier"):
         s = s.replace("tier", "")
-    if s in ("1", "2", "3", "4"):
-        return f"tier{s}"
+    tier_key = f"tier{s}"
+    if tier_key in THRESHOLDS and THRESHOLDS[tier_key]["target"] > 0:
+        return tier_key
     return "all"
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="FinFlow Automated E2E Test Suite Runner")
+    active_tiers = [k for k in THRESHOLDS if THRESHOLDS[k]["target"] > 0]
+    tier_choices = sorted(list(set(
+        ["all"]
+        + active_tiers
+        + [k.replace("tier", "") for k in active_tiers]
+    )))
     parser.add_argument(
         "--tier",
         type=str.lower,
-        choices=['1', '2', '3', '4', 'all', 'tier1', 'tier2', 'tier3', 'tier4'],
+        choices=tier_choices,
         default="all",
         help="Specify which test tier to execute (default: all)"
     )
