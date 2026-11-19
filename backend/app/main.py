@@ -58,7 +58,7 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["system"])
 async def health_check():
-    return {"status": "ok", "app": settings.PROJECT_NAME, "version": "1.0.0"}
+    return {"status": "healthy"}
 
 
 @app.get("/", tags=["system"])

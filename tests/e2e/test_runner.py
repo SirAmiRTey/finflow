@@ -92,15 +92,15 @@ class FinFlowMetricsPlugin:
 
     def _classify_tier(self, nodeid: str) -> str:
         lower = nodeid.lower()
-        if "tier1" in lower or "test_tier1" in lower:
+        if "test_tier1" in lower:
             return "tier1"
-        elif "tier2" in lower or "test_tier2" in lower:
+        elif "test_tier2" in lower:
             return "tier2"
-        elif "tier3" in lower or "test_tier3" in lower:
+        elif "test_tier3" in lower:
             return "tier3"
-        elif "tier4" in lower or "test_tier4" in lower:
+        elif "test_tier4" in lower:
             return "tier4"
-        elif "tier5" in lower or "test_tier5" in lower:
+        elif "test_tier5" in lower:
             return "tier5"
         return "other"
 
@@ -264,7 +264,7 @@ def main() -> int:
     pytest_args = [
         str(test_dir),
         "-o", "asyncio_mode=auto",
-        "-o", "asyncio_default_fixture_loop_scope=function",
+        "-o", "asyncio_default_fixture_loop_scope=fixture-scope",
     ]
 
     if args.verbose:

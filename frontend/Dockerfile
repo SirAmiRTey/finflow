@@ -3,14 +3,14 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-# Enable corepack and prepare pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Enable corepack and prepare pinned pnpm
+RUN corepack enable && corepack prepare pnpm@10.5.2 --activate
 
-# Copy package specifications
-COPY package.json ./
+# Copy package specifications and lockfile
+COPY package.json pnpm-lock.yaml ./
 
-# Install dependencies cleanly
-RUN pnpm install
+# Configure pnpm to allow esbuild build scripts and install dependencies cleanly
+RUN pnpm config set only-built-dependencies esbuild && pnpm install --frozen-lockfile
 
 # Copy source code and configuration files
 COPY . .

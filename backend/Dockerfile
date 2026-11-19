@@ -16,7 +16,8 @@ COPY requirements.txt pyproject.toml ./
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-COPY app/ ./app/
+COPY . /app/backend/
+RUN ln -s /app/backend/app /app/app
 
 EXPOSE 8000
 
