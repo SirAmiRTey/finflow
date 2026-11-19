@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: finflow_db
+    container_name: finflow_postgres
     restart: unless-stopped
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
@@ -16,6 +16,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      finflow_network:
+        aliases:
+          - db
+          - finflow_postgres
 
   backend:
     build:
@@ -26,13 +31,15 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-finflow}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-finflow_db}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-finflow}:${POSTGRES_PASSWORD:-secret}@finflow_postgres:5432/${POSTGRES_DB:-finflow_db}
       - SECRET_KEY=${SECRET_KEY:-finflow-super-secret-key-change-in-production-min32chars}
       - API_V1_STR=${API_V1_STR:-/api/v1}
       - PROJECT_NAME=${PROJECT_NAME:-FinFlow}
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - finflow_network
 
   frontend:
     build:
@@ -44,6 +51,12 @@ services:
       - "3001:80"
     depends_on:
       - backend
+    networks:
+      - finflow_network
+
+networks:
+  finflow_network:
+    name: finflow_finflow_network
 
 volumes:
   postgres_data:
