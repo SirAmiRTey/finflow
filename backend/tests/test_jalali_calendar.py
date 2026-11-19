@@ -57,6 +57,13 @@ def test_parse_jalali_date_formats():
     y3, m3, d3, _ = parse_jalali_date("03/08/25")
     assert (y3, m3, d3) == (1403, 8, 25)
 
+    # Date with trailing time and hyphen time
+    y4, m4, d4, _ = parse_jalali_date("1403/08/25 14:32")
+    assert (y4, m4, d4) == (1403, 8, 25)
+
+    y5, m5, d5, _ = parse_jalali_date("1403/08/25-14:32")
+    assert (y5, m5, d5) == (1403, 8, 25)
+
 
 def test_jalali_month_range_boundaries():
     start, end = get_jalali_month_range(1403, 1)

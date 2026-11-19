@@ -177,7 +177,8 @@ class LedgerEngine:
         tx_date: Optional[date] = None,
         tx_time: Optional[time] = None,
         source: str = "QUICK_ENTRY",
-        raw_sms: Optional[str] = None
+        raw_sms: Optional[str] = None,
+        reference_number: Optional[str] = None
     ) -> Transaction:
         """
         Creates a quick expense transaction:
@@ -203,7 +204,8 @@ class LedgerEngine:
             entries_data=entries,
             category_id=category.id,
             source=source,
-            raw_sms=raw_sms
+            raw_sms=raw_sms,
+            reference_number=reference_number
         )
 
     @classmethod
@@ -218,7 +220,8 @@ class LedgerEngine:
         tx_date: Optional[date] = None,
         tx_time: Optional[time] = None,
         source: str = "QUICK_ENTRY",
-        raw_sms: Optional[str] = None
+        raw_sms: Optional[str] = None,
+        reference_number: Optional[str] = None
     ) -> Transaction:
         """
         Creates a quick income transaction:
@@ -244,7 +247,8 @@ class LedgerEngine:
             entries_data=entries,
             category_id=category.id,
             source=source,
-            raw_sms=raw_sms
+            raw_sms=raw_sms,
+            reference_number=reference_number
         )
 
     @classmethod
@@ -290,8 +294,7 @@ class LedgerEngine:
         Liquid Net Worth = Assets - Liabilities
         """
         query = select(Account.account_type, func.sum(Account.balance_cached)).where(
-            Account.user_id == user_id,
-            Account.is_active == True
+            Account.user_id == user_id
         ).group_by(Account.account_type)
 
         result = await session.execute(query)

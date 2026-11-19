@@ -7,6 +7,8 @@ from backend.app.core.config import settings
 connect_args = {}
 if "sqlite" in settings.DATABASE_URL:
     connect_args = {"check_same_thread": False}
+elif "postgresql" in settings.DATABASE_URL:
+    connect_args = {"server_settings": {"search_path": "finflow,public"}}
 
 engine = create_async_engine(
     settings.DATABASE_URL,

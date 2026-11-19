@@ -8,6 +8,7 @@ formatted executive reports and JSON artifacts.
 Usage:
     python tests/e2e/test_runner.py
     python tests/e2e/test_runner.py --tier 1
+    python tests/e2e/test_runner.py --tier tier1
     python tests/e2e/test_runner.py --tier all --json-output /path/to/report.json
     pytest tests/e2e/ -v
 """
@@ -131,7 +132,7 @@ def print_banner():
     print(banner)
 
 
-def render_report_table(plugin: FinFlowMetricsPlugin) -> bool:
+def render_report_table(plugin: FinFlowMetricsPlugin, target_tier: str = "all") -> bool:
     """Renders formatted execution table and returns whether all requirements passed."""
     print(f"{Color.BOLD}Execution Summary (Time: {plugin.duration:.2f}s):{Color.RESET}\n")
 
@@ -156,15 +157,34 @@ def render_report_table(plugin: FinFlowMetricsPlugin) -> bool:
         total_failed += stats["failed"]
         total_skipped += stats["skipped"]
 
-        threshold_met = exec_count >= target
-        if not threshold_met:
-            all_thresholds_met = False
+        if target_tier == "all":
+            threshold_met = stats["passed"] >= target
+            if not threshold_met:
+                all_thresholds_met = False
 
-        status_str = f"{Color.GREEN}PASS{Color.RESET}" if stats["failed"] == 0 and exec_count > 0 else f"{Color.RED}FAIL{Color.RESET}"
-        if exec_count == 0:
-            status_str = f"{Color.YELLOW}NOT RUN{Color.RESET}"
+            if exec_count == 0:
+                status_str = f"{Color.YELLOW}NOT RUN{Color.RESET}"
+            elif stats["failed"] == 0 and threshold_met:
+                status_str = f"{Color.GREEN}PASS{Color.RESET}"
+            else:
+                status_str = f"{Color.RED}FAIL{Color.RESET}"
 
-        thresh_str = f"{Color.GREEN}YES (100%){Color.RESET}" if threshold_met else f"{Color.RED}NO ({exec_count}/{target}){Color.RESET}"
+            thresh_str = f"{Color.GREEN}YES (100%){Color.RESET}" if threshold_met else f"{Color.RED}NO ({stats['passed']}/{target}){Color.RESET}"
+        else:
+            if tier_key == target_tier:
+                threshold_met = stats["passed"] >= target
+                if not threshold_met:
+                    all_thresholds_met = False
+
+                if stats["failed"] == 0 and threshold_met:
+                    status_str = f"{Color.GREEN}PASS{Color.RESET}"
+                else:
+                    status_str = f"{Color.RED}FAIL{Color.RESET}"
+
+                thresh_str = f"{Color.GREEN}YES (100%){Color.RESET}" if threshold_met else f"{Color.RED}NO ({stats['passed']}/{target}){Color.RESET}"
+            else:
+                status_str = f"{Color.YELLOW}NOT RUN{Color.RESET}"
+                thresh_str = f"{Color.YELLOW}NOT RUN{Color.RESET}"
 
         row = (
             f"{info['name']:<38} | "
@@ -179,17 +199,43 @@ def render_report_table(plugin: FinFlowMetricsPlugin) -> bool:
         print(row)
 
     print("-" * 105)
-    overall_thresh_met = total_exec >= TOTAL_MINIMUM_TARGET
-    overall_status = f"{Color.GREEN}PASSED{Color.RESET}" if total_failed == 0 and total_exec > 0 and all_thresholds_met else f"{Color.RED}FAILED{Color.RESET}"
 
-    tot_thresh_str = f"{Color.GREEN}YES{Color.RESET}" if overall_thresh_met else f"{Color.RED}NO ({total_exec}/{TOTAL_MINIMUM_TARGET}){Color.RESET}"
+    if target_tier == "all":
+        overall_thresh_met = total_passed >= TOTAL_MINIMUM_TARGET
+        overall_status = (
+            f"{Color.GREEN}PASSED{Color.RESET}"
+            if total_failed == 0 and total_passed > 0 and all_thresholds_met and overall_thresh_met
+            else f"{Color.RED}FAILED{Color.RESET}"
+        )
+        tot_thresh_str = f"{Color.GREEN}YES{Color.RESET}" if overall_thresh_met else f"{Color.RED}NO ({total_passed}/{TOTAL_MINIMUM_TARGET}){Color.RESET}"
+        row_label = "TOTAL SUITE VERIFICATION"
+        target_display = TOTAL_MINIMUM_TARGET
+        summary_exec = total_exec
+        summary_passed = total_passed
+        summary_failed = total_failed
+        summary_skipped = total_skipped
+        is_success = (total_failed == 0) and all_thresholds_met and overall_thresh_met
+    else:
+        tier_target = THRESHOLDS[target_tier]["target"]
+        tier_stats = plugin.results[target_tier]
+        summary_exec = tier_stats["passed"] + tier_stats["failed"] + tier_stats["skipped"]
+        summary_passed = tier_stats["passed"]
+        summary_failed = tier_stats["failed"]
+        summary_skipped = tier_stats["skipped"]
+        tier_thresh_met = summary_passed >= tier_target
+        is_success = (summary_failed == 0) and tier_thresh_met
+        tot_thresh_str = f"{Color.GREEN}YES{Color.RESET}" if tier_thresh_met else f"{Color.RED}NO ({summary_passed}/{tier_target}){Color.RESET}"
+        overall_status = f"{Color.GREEN}PASSED{Color.RESET}" if is_success else f"{Color.RED}FAILED{Color.RESET}"
+        row_label = f"TOTAL {target_tier.upper()} VERIFICATION"
+        target_display = tier_target
+
     total_row = (
-        f"{Color.BOLD}{'TOTAL SUITE VERIFICATION':<38} | "
-        f"{TOTAL_MINIMUM_TARGET:<7} | "
-        f"{total_exec:<6} | "
-        f"{total_passed:<6} | "
-        f"{total_failed:<6} | "
-        f"{total_skipped:<6} | "
+        f"{Color.BOLD}{row_label:<38} | "
+        f"{target_display:<7} | "
+        f"{summary_exec:<6} | "
+        f"{summary_passed:<6} | "
+        f"{summary_failed:<6} | "
+        f"{summary_skipped:<6} | "
         f"{tot_thresh_str:<22} | "
         f"{overall_status}{Color.RESET}"
     )
@@ -204,9 +250,11 @@ def render_report_table(plugin: FinFlowMetricsPlugin) -> bool:
     print(f"  • {Color.GREEN}✓{Color.RESET} Astronomical Jalali Calendar: 31/30/29/30 Day Month Curves & 1403 Leap Year")
     print()
 
-    is_success = (total_failed == 0) and all_thresholds_met and (total_exec >= TOTAL_MINIMUM_TARGET)
     if is_success:
-        print(f"{Color.GREEN}{Color.BOLD}[SUCCESS] 100% E2E Pass Rate Achieved. All Quality Gate Thresholds Satisfied.{Color.RESET}\n")
+        if target_tier == "all":
+            print(f"{Color.GREEN}{Color.BOLD}[SUCCESS] 100% E2E Pass Rate Achieved. All Quality Gate Thresholds Satisfied.{Color.RESET}\n")
+        else:
+            print(f"{Color.GREEN}{Color.BOLD}[SUCCESS] 100% {target_tier.upper()} Pass Rate Achieved. Quality Gate Threshold Satisfied.{Color.RESET}\n")
     else:
         print(f"{Color.RED}{Color.BOLD}[FAILURE] E2E Verification Failed. Review test logs or unmet thresholds.{Color.RESET}\n")
 
@@ -217,11 +265,22 @@ def render_report_table(plugin: FinFlowMetricsPlugin) -> bool:
 # CLI Argument Parsing & Runner Execution
 # ---------------------------------------------------------------------------
 
+def normalize_tier(tier_str: str) -> str:
+    """Normalizes tier argument to canonical form: 'tier1', 'tier2', 'tier3', 'tier4', or 'all'."""
+    s = str(tier_str).lower().strip()
+    if s.startswith("tier"):
+        s = s.replace("tier", "")
+    if s in ("1", "2", "3", "4"):
+        return f"tier{s}"
+    return "all"
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="FinFlow Automated E2E Test Suite Runner")
     parser.add_argument(
         "--tier",
-        choices=["1", "2", "3", "4", "all"],
+        type=str.lower,
+        choices=['1', '2', '3', '4', 'all', 'tier1', 'tier2', 'tier3', 'tier4'],
         default="all",
         help="Specify which test tier to execute (default: all)"
     )
@@ -255,6 +314,8 @@ def main() -> int:
     args = parse_args()
     print_banner()
 
+    target_tier = normalize_tier(args.tier)
+
     test_dir = PROJECT_ROOT / "tests" / "e2e"
     if not test_dir.exists():
         print(f"{Color.RED}Error: Test directory not found at {test_dir}{Color.RESET}")
@@ -279,8 +340,8 @@ def main() -> int:
         pytest_args.extend(["-k", args.keyword])
 
     # Filter by Tier marker if requested
-    if args.tier in ("1", "2", "3", "4"):
-        pytest_args.extend(["-m", f"tier{args.tier}"])
+    if target_tier in ("tier1", "tier2", "tier3", "tier4"):
+        pytest_args.extend(["-m", target_tier])
 
     # Register custom metrics collector
     metrics_plugin = FinFlowMetricsPlugin()
@@ -290,7 +351,7 @@ def main() -> int:
     pytest_exit_code = pytest.main(pytest_args, plugins=[metrics_plugin])
 
     # Render results table
-    passed_requirements = render_report_table(metrics_plugin)
+    passed_requirements = render_report_table(metrics_plugin, target_tier=target_tier)
 
     # Optional JSON serialization
     if args.json_output:
@@ -300,6 +361,7 @@ def main() -> int:
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "duration_seconds": metrics_plugin.duration,
             "pytest_exit_code": int(pytest_exit_code),
+            "tier": target_tier,
             "all_thresholds_met": passed_requirements,
             "results_by_tier": metrics_plugin.results
         }
@@ -309,7 +371,7 @@ def main() -> int:
 
     if pytest_exit_code != 0:
         return 1
-    if not passed_requirements and args.tier == "all":
+    if not passed_requirements:
         return 1
     return 0
 

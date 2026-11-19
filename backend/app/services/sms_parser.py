@@ -50,6 +50,8 @@ class ParsedSMSResult(BaseModel):
     transaction_type: str  # DEBIT or CREDIT
     amount_irr: int
     amount_ktoman: float
+    fee_irr: Optional[int] = None
+    fee_ktoman: Optional[float] = None
     balance_irr: Optional[int] = None
     balance_ktoman: Optional[float] = None
     jalali_date: str
@@ -61,6 +63,7 @@ class ParsedSMSResult(BaseModel):
     card_number: Optional[str] = None
     card_last_4: Optional[str] = None
     account_number: Optional[str] = None
+    reference_number: Optional[str] = None
     detected_category_slug: str = "other"
     description: Optional[str] = None
     confidence: float = 0.9
@@ -96,10 +99,16 @@ def detect_bank(text: str) -> str:
 
 
 def detect_category(text: str) -> str:
-    for cat, keywords in CATEGORY_KEYWORDS.items():
-        for kw in keywords:
+    # Check specific merchant / transaction categories first
+    specific_cats = ["groceries", "dining", "transport", "bills", "health", "shopping", "salary"]
+    for cat in specific_cats:
+        for kw in CATEGORY_KEYWORDS.get(cat, []):
             if kw in text:
                 return cat
+    # Check bank fee fallback
+    for kw in CATEGORY_KEYWORDS.get("bank_fee", []):
+        if kw in text:
+            return "bank_fee"
     return "other"
 
 
@@ -110,30 +119,44 @@ def parse_bank_sms(raw_text: str) -> Optional[ParsedSMSResult]:
     normalized = normalize_sms_text(raw_text)
 
     # 0. Check for non-transactional / OTP / Verification SMS
-    otp_keywords = ["کد ورود", "رمز پویا", "رمز یکبار مصرف", "کد تایید", "کد فعالسازی", "کد اعتبار سنجی"]
+    otp_keywords = [
+        "کد ورود", "رمز پویا", "رمز یکبار مصرف", "کد تایید", "کد فعالسازی",
+        "کد اعتبار سنجی", "کد اعتبارسنجی", "کد ثبت نام", "کد انتقال"
+    ]
     if any(otp_kw in normalized for otp_kw in otp_keywords):
         return None
 
     # 1. Detect Bank
     bank = detect_bank(normalized)
 
-    # 2. Detect Transaction Type
-    tx_type = "DEBIT"
-    credit_matches = re.findall(r"(?:واریز|انتقال\s*به|افزایش|سود\s*سپرده|دریافت)", normalized)
-    debit_matches = re.findall(r"(?:برداشت|خرید|کسر|انتقال\s*از|پرداخت\s*قبض|کارمزد)", normalized)
+    # 2. Extract Reference / Tracking Number
+    ref_match = re.search(
+        r"(?:پیگیری|کد\s*پیگیری|شماره\s*پیگیری|کد\s*رهگیری|شماره\s*ارجاع|مرجع|رهگیری)[\s:]*([0-9]{4,20})",
+        normalized
+    )
+    ref_code = ref_match.group(1).strip() if ref_match else None
 
-    if credit_matches and not debit_matches:
-        tx_type = "CREDIT"
-    elif credit_matches and debit_matches:
-        # Check which keyword appears first or is near the amount
-        pos_credit = normalized.find(credit_matches[0])
-        pos_debit = normalized.find(debit_matches[0])
-        tx_type = "CREDIT" if pos_credit < pos_debit else "DEBIT"
+    # 3. Extract Fee first (to isolate it from transaction amount and category)
+    fee_irr: Optional[int] = None
+    fee_match = re.search(
+        r"(?:کارمزد|هزینه\s*کارمزد|کارمزد\s*انتقال|هزینه\s*پیامک)[\s:]*([0-9,]+)\s*(ریال|تومان)?",
+        normalized
+    )
+    if fee_match:
+        f_str = fee_match.group(1).replace(",", "")
+        f_unit = fee_match.group(2)
+        try:
+            f_val = int(f_str)
+            if f_unit == "تومان":
+                f_val *= 10
+            fee_irr = f_val
+        except ValueError:
+            pass
 
-    # 3. Extract Balance first (to isolate it from transaction amount)
+    # 4. Extract Balance (to isolate it from transaction amount)
     balance_irr: Optional[int] = None
     balance_match = re.search(
-        r"(?:مانده|موجودی|مانده\s*حساب|مانده\s*قابل\s*برداشت)[\s:]*([0-9,]+)\s*(ریال|تومان)?",
+        r"(?:مانده|موجودی|مانده\s*حساب|مانده\s*قابل\s*برداشت|مانده\s*کل|موجودی\s*حساب)[\s:]*([0-9,]+)\s*(ریال|تومان)?",
         normalized
     )
     if balance_match:
@@ -147,67 +170,151 @@ def parse_bank_sms(raw_text: str) -> Optional[ParsedSMSResult]:
         except ValueError:
             pass
 
-    # 4. Extract Transaction Amount
-    amount_irr: Optional[int] = None
+    # 5. Extract Card Number & Card Last 4
+    card_number: Optional[str] = None
+    card_last_4: Optional[str] = None
 
-    # Targeted regex for amount
-    amt_match = re.search(
-        r"(?:مبلغ|برداشت|واریز|خرید|کسر|انتقال)[\s:]*([0-9,]+)\s*(ریال|تومان)?",
+    # Check for masked card (contains asterisks or separators)
+    m_card = re.search(
+        r"([0-9]{4,6}[-* ]*\*{2,8}[-* ]*[0-9]{4}|\*{4,8}[0-9]{4}|[0-9]{4}[- ][0-9]{4}[- ][0-9]{4}[- ][0-9]{4})",
         normalized
     )
+    if m_card:
+        raw_card = m_card.group(1).replace("-", "").replace(" ", "")
+        digits = re.sub(r"\D", "", raw_card)
+        if len(digits) >= 4:
+            card_last_4 = digits[-4:]
+            card_number = raw_card
+    else:
+        # Check explicit card keyword (e.g. کارت: 1234, از کارت 1234)
+        c_kw = re.search(r"(?:کارت|از\s*کارت|به\s*کارت)[\s:]*([0-9*]{4,19})", normalized)
+        if c_kw:
+            raw_c = c_kw.group(1).strip()
+            digits = re.sub(r"\D", "", raw_c)
+            if len(digits) >= 4:
+                card_last_4 = digits[-4:]
+                if len(digits) == 16 or "*" in raw_c:
+                    card_number = raw_c
 
+    # 6. Extract Account Number
+    acc_match = re.search(
+        r"(?:حساب|سپرده|شماره\s*حساب|از\s*حساب|به\s*حساب|از\s*سپرده|به\s*سپرده)[\s:]*([0-9.-]{6,26})",
+        normalized
+    )
+    account_number = acc_match.group(1).strip() if acc_match else None
+
+    # Clean/sanitize candidate text for amount extraction:
+    # Exclude fee, balance, account number, card number, and phone numbers to avoid pattern collision
+    clean_for_amt = normalized
+    if fee_match:
+        clean_for_amt = clean_for_amt.replace(fee_match.group(0), " ")
+    if balance_match:
+        clean_for_amt = clean_for_amt.replace(balance_match.group(0), " ")
+    if acc_match:
+        clean_for_amt = clean_for_amt.replace(acc_match.group(0), " ")
+    if m_card:
+        clean_for_amt = clean_for_amt.replace(m_card.group(0), " ")
+    elif c_kw:
+        clean_for_amt = clean_for_amt.replace(c_kw.group(0), " ")
+    # Clean phone numbers (e.g. +98912..., 0912..., +9821..., 021...)
+    clean_for_amt = re.sub(r"(?:\+98|0)9\d{9}\b", " ", clean_for_amt)
+    clean_for_amt = re.sub(r"(?:\+98|0)\d{9,10}\b", " ", clean_for_amt)
+
+    # 7. Extract Transaction Amount & Type
+    amount_irr: Optional[int] = None
+    tx_type: Optional[str] = None
+
+    # 7a. Priority 1: Keyword-based amount extraction
+    amt_match = re.search(
+        r"(?:مبلغ|برداشت|واریز|خرید|کسر|انتقال)(?:\s*(?:مبلغ|وجه))?[\s:]*([+-]?)[ \t]*([0-9,]+)[ \t]*([+-]?)\s*(ریال|تومان)?",
+        clean_for_amt
+    )
     if amt_match:
-        amt_str = amt_match.group(1).replace(",", "")
-        unit = amt_match.group(2)
+        leading_sign = amt_match.group(1)
+        amt_str = amt_match.group(2).replace(",", "")
+        trailing_sign = amt_match.group(3)
+        unit = amt_match.group(4)
+        sign = leading_sign or trailing_sign
         try:
             val = int(amt_str)
-            if unit == "تومان":
+            if unit == "تومان" or (not unit and bank == "SAMAN" and "بلو" in normalized):
                 val *= 10
-            # If the extracted amount equals the balance, ensure we didn't pick up the balance
-            if balance_irr and val == balance_irr and balance_match:
-                # Look for other numbers
-                all_numbers = re.findall(r"([0-9,]{4,})", normalized)
-                for num_str in all_numbers:
-                    cleaned_num = int(num_str.replace(",", ""))
-                    if cleaned_num != balance_irr:
-                        val = cleaned_num
-                        break
-            amount_irr = val
+            if val > 0 and val != balance_irr and val != fee_irr:
+                amount_irr = val
+                if sign == "+":
+                    tx_type = "CREDIT"
+                elif sign == "-":
+                    tx_type = "DEBIT"
         except ValueError:
             pass
 
-    # Fallback for amount if targeted regex failed
+    # 7b. Priority 2: Signed amount notation with boundary constraints on sanitized candidate text
     if not amount_irr:
-        candidates = re.findall(r"([0-9,]{4,})", normalized)
+        signed_m = re.search(
+            r"(?<![\w.-])([+-])[ \t]*([0-9,]{3,})[ \t]*(ریال|تومان)?(?![.-]\d)|(?<![\w.-])([0-9,]{3,})[ \t]*([+-])[ \t]*(ریال|تومان)?(?![.-]\d)",
+            clean_for_amt
+        )
+        if signed_m:
+            if signed_m.group(1):
+                sign = signed_m.group(1)
+                num_str = signed_m.group(2)
+                unit = signed_m.group(3)
+            else:
+                num_str = signed_m.group(4)
+                sign = signed_m.group(5)
+                unit = signed_m.group(6)
+            try:
+                s_val = int(num_str.replace(",", ""))
+                if (
+                    s_val > 0
+                    and s_val != balance_irr
+                    and s_val != fee_irr
+                    and str(s_val) != ref_code
+                    and str(s_val) != account_number
+                ):
+                    if unit == "تومان" or (not unit and bank == "SAMAN" and "بلو" in normalized):
+                        s_val *= 10
+                    amount_irr = s_val
+                    tx_type = "CREDIT" if sign == "+" else "DEBIT"
+            except ValueError:
+                pass
+
+    # 7c. Priority 3: Fallback for amount if targeted regex failed
+    if not amount_irr:
+        candidates = re.findall(r"(?<![\w.-])([0-9,]{4,})(?![.-]\d)", clean_for_amt)
         for cand in candidates:
             c_val = int(cand.replace(",", ""))
-            if c_val != balance_irr:
+            # Exclude balance, fee, reference code, account number, Jalali years (1400-1415)
+            if (
+                c_val > 0
+                and c_val != balance_irr
+                and c_val != fee_irr
+                and str(c_val) != ref_code
+                and str(c_val) not in (account_number or "")
+                and not (1400 <= c_val <= 1415)
+            ):
                 amount_irr = c_val
                 break
 
     if not amount_irr or amount_irr <= 0:
         return None
 
-    # 5. Extract Card or Account Number
-    card_number = None
-    card_last_4 = None
-    account_number = None
+    # 7d. Resolve Transaction Type if not determined by signed notation
+    if not tx_type:
+        credit_matches = re.findall(r"(?:واریز|انتقال\s*به|افزایش|سود\s*سپرده|دریافت)", normalized)
+        debit_matches = re.findall(r"(?:برداشت|خرید|کسر|انتقال\s*از|پرداخت\s*قبض|کارمزد)", normalized)
 
-    card_match = re.search(r"(?:کارت|از\s*کارت|به\s*کارت|از|به)?[\s:]*([0-9*]{4,6}[-*]*[0-9*]{4,6})", normalized)
-    if card_match:
-        raw_card = card_match.group(1).replace("-", "").replace(" ", "")
-        if len(raw_card) >= 4 and ("*" in raw_card or len(raw_card) == 16):
-            card_number = raw_card
-            digits_only = re.sub(r"\D", "", raw_card)
-            if len(digits_only) >= 4:
-                card_last_4 = digits_only[-4:]
+        if credit_matches and not debit_matches:
+            tx_type = "CREDIT"
+        elif credit_matches and debit_matches:
+            pos_credit = normalized.find(credit_matches[0])
+            pos_debit = normalized.find(debit_matches[0])
+            tx_type = "CREDIT" if pos_credit < pos_debit else "DEBIT"
+        else:
+            tx_type = "DEBIT"
 
-    acc_match = re.search(r"(?:حساب|سپرده|از\s*حساب|به\s*سپرده)[\s:]*([0-9.-]{6,26})", normalized)
-    if acc_match:
-        account_number = acc_match.group(1).strip()
-
-    # 6. Extract Jalali Date & Time
-    date_match = re.search(r"(\d{2,4})[/\-](\d{1,2})[/\-](\d{1,2})", normalized)
+    # 8. Extract Jalali Date & Time
+    date_match = re.search(r"(\d{2,4})[/\-.](\d{1,2})[/\-.](\d{1,2})", normalized)
     if date_match:
         try:
             y, m, d, g_date = parse_jalali_date(date_match.group(0))
@@ -227,10 +334,10 @@ def parse_bank_sms(raw_text: str) -> Optional[ParsedSMSResult]:
         ss = int(time_match.group(3)) if time_match.group(3) else 0
         tx_time_str = f"{hh:02d}:{mm:02d}:{ss:02d}"
 
-    # 7. Category Detection
+    # 9. Category Detection
     category_slug = detect_category(normalized)
 
-    # 8. Description summary
+    # 10. Description summary
     desc_label = "برداشت" if tx_type == "DEBIT" else "واریز"
     bank_label = bank if bank != "UNKNOWN" else "بانک"
     description = f"{desc_label} {bank_label}"
@@ -240,6 +347,8 @@ def parse_bank_sms(raw_text: str) -> Optional[ParsedSMSResult]:
         transaction_type=tx_type,
         amount_irr=amount_irr,
         amount_ktoman=rials_to_ktoman(amount_irr),
+        fee_irr=fee_irr,
+        fee_ktoman=rials_to_ktoman(fee_irr) if fee_irr else None,
         balance_irr=balance_irr,
         balance_ktoman=rials_to_ktoman(balance_irr) if balance_irr else None,
         jalali_date=j_date_str,
@@ -251,6 +360,7 @@ def parse_bank_sms(raw_text: str) -> Optional[ParsedSMSResult]:
         card_number=card_number,
         card_last_4=card_last_4,
         account_number=account_number,
+        reference_number=ref_code,
         detected_category_slug=category_slug,
         description=description,
         confidence=0.95 if bank != "UNKNOWN" and amount_irr else 0.75,

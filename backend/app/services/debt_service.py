@@ -126,8 +126,8 @@ class DebtService:
           DEBIT: Loan Payable Account (-Liability)
           CREDIT: Bank Account (-Asset)
         """
-        # Fetch debt
-        q = select(DebtLoan).where(DebtLoan.id == debt_id, DebtLoan.user_id == user_id)
+        # Fetch debt with row-level lock to prevent concurrent over-settlement
+        q = select(DebtLoan).where(DebtLoan.id == debt_id, DebtLoan.user_id == user_id).with_for_update()
         res = await session.execute(q)
         debt = res.scalar_one_or_none()
         if not debt:

@@ -58,29 +58,26 @@ def jalali_to_gregorian(year: int, month: int, day: int) -> date:
     return j_date.togregorian()
 
 
+import re
+
+
 def parse_jalali_date(jalali_str: str) -> Tuple[int, int, int, date]:
     """
-    Parses a Jalali date string e.g. '1403/08/25', '1403-08-25', '03/08/25'
+    Parses a Jalali date string e.g. '1403/08/25', '1403-08-25', '1403/08/25 14:32', '03/08/25'
     Returns (year, month, day, gregorian_date).
     """
     clean_str = to_ascii_digits(jalali_str).strip()
-    delimiters = ["/", "-", "."]
-    parts = None
-    for d in delimiters:
-        if d in clean_str:
-            parts = clean_str.split(d)
-            break
-
-    if not parts or len(parts) != 3:
+    m = re.search(r"(\d{2,4})[/\-.](\d{1,2})[/\-.](\d{1,2})", clean_str)
+    if not m:
         raise ValueError(f"Invalid Jalali date format: {jalali_str}")
 
-    year = int(parts[0])
+    year = int(m.group(1))
     # Handle two-digit year (e.g. 03 -> 1403)
     if year < 100:
         year += 1400
 
-    month = int(parts[1])
-    day = int(parts[2])
+    month = int(m.group(2))
+    day = int(m.group(3))
 
     g_date = jalali_to_gregorian(year, month, day)
     return year, month, day, g_date

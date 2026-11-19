@@ -56,11 +56,15 @@ export interface ParsedSMSDTO {
   transaction_type: string;
   amount_irr: number;
   amount_ktoman: number;
+  fee_irr?: number;
+  fee_ktoman?: number;
   balance_irr?: number;
   balance_ktoman?: number;
   jalali_date: string;
   transaction_time?: string;
   card_last_4?: string;
+  account_number?: string;
+  reference_number?: string;
   matched_account_id?: string;
   matched_account_name?: string;
   detected_category_slug: string;

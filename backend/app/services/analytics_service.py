@@ -1,6 +1,7 @@
 import statistics
 from typing import Dict, Any, List, Optional
-from sqlalchemy import select, func
+from sqlalchemy import select, func, and_
+from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.models.transaction import Transaction
 from backend.app.models.ledger import LedgerEntry
@@ -23,6 +24,7 @@ class AnalyticsService:
         """
         Builds Sankey diagram data:
         Tier 1 (Income sources) -> Tier 2 (Bank accounts) -> Tier 3 (Expense categories)
+        Strictly excludes internal transfers (Asset -> Asset) and non-operating capital/debt movements.
         """
         start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
 
@@ -35,23 +37,32 @@ class AnalyticsService:
                 node_names.add(name)
                 nodes.append({"name": name, "depth": depth})
 
-        # 1. Income flows: from Income Category to Bank Account
-        # Query transactions where Credit is on Income and Debit is on Asset (Bank)
+        # 1. Income flows: Income Category/Account (Credit) -> Bank Account (Debit)
+        le_income = aliased(LedgerEntry)
+        acc_income = aliased(Account)
+        le_asset = aliased(LedgerEntry)
+        acc_asset = aliased(Account)
+
         inc_query = select(
-            Transaction.description,
-            Account.name,
-            func.sum(LedgerEntry.amount)
+            func.coalesce(Transaction.description, acc_income.name),
+            acc_asset.name,
+            func.sum(le_income.amount)
+        ).select_from(Transaction).join(
+            le_income, and_(Transaction.id == le_income.transaction_id, le_income.entry_type == "CREDIT")
         ).join(
-            Transaction, LedgerEntry.transaction_id == Transaction.id
+            acc_income, and_(le_income.account_id == acc_income.id, acc_income.account_type == "INCOME")
         ).join(
-            Account, LedgerEntry.account_id == Account.id
+            le_asset, and_(Transaction.id == le_asset.transaction_id, le_asset.entry_type == "DEBIT")
+        ).join(
+            acc_asset, and_(le_asset.account_id == acc_asset.id, acc_asset.account_type == "ASSET")
         ).where(
             Transaction.user_id == user_id,
             Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date,
-            Account.account_type == "ASSET",
-            LedgerEntry.entry_type == "DEBIT"
-        ).group_by(Transaction.description, Account.name)
+            Transaction.transaction_date <= end_date
+        ).group_by(
+            func.coalesce(Transaction.description, acc_income.name),
+            acc_asset.name
+        )
 
         inc_res = await session.execute(inc_query)
         for desc, acc_name, amt in inc_res.all():
@@ -64,24 +75,34 @@ class AnalyticsService:
                 "value": rials_to_ktoman(amt)
             })
 
-        # 2. Expense flows: from Bank Account to Category
+        # 2. Expense flows: Bank Account (Credit) -> Expense Category (Debit)
+        le_exp = aliased(LedgerEntry)
+        acc_exp = aliased(Account)
+        le_src = aliased(LedgerEntry)
+        acc_src = aliased(Account)
+
         exp_query = select(
-            Account.name,
-            Category.name,
-            func.sum(LedgerEntry.amount)
+            acc_src.name,
+            func.coalesce(Category.name, acc_exp.name),
+            func.sum(le_exp.amount)
+        ).select_from(Transaction).join(
+            le_exp, and_(Transaction.id == le_exp.transaction_id, le_exp.entry_type == "DEBIT")
         ).join(
-            Transaction, LedgerEntry.transaction_id == Transaction.id
+            acc_exp, and_(le_exp.account_id == acc_exp.id, acc_exp.account_type == "EXPENSE")
         ).join(
-            Account, LedgerEntry.account_id == Account.id
+            le_src, and_(Transaction.id == le_src.transaction_id, le_src.entry_type == "CREDIT")
+        ).join(
+            acc_src, and_(le_src.account_id == acc_src.id, acc_src.account_type == "ASSET")
         ).outerjoin(
             Category, Transaction.category_id == Category.id
         ).where(
             Transaction.user_id == user_id,
             Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date,
-            Account.account_type == "ASSET",
-            LedgerEntry.entry_type == "CREDIT"
-        ).group_by(Account.name, Category.name)
+            Transaction.transaction_date <= end_date
+        ).group_by(
+            acc_src.name,
+            func.coalesce(Category.name, acc_exp.name)
+        )
 
         exp_res = await session.execute(exp_query)
         for acc_name, cat_name, amt in exp_res.all():

@@ -90,6 +90,8 @@ async def parse_sms(
         transaction_type=parsed.transaction_type,
         amount_irr=parsed.amount_irr,
         amount_ktoman=parsed.amount_ktoman,
+        fee_irr=parsed.fee_irr,
+        fee_ktoman=parsed.fee_ktoman,
         balance_irr=parsed.balance_irr,
         balance_ktoman=parsed.balance_ktoman,
         jalali_date=parsed.jalali_date,
@@ -97,6 +99,7 @@ async def parse_sms(
         card_number=parsed.card_number,
         card_last_4=parsed.card_last_4,
         account_number=parsed.account_number,
+        reference_number=parsed.reference_number,
         matched_account_id=matched_acc_id,
         matched_account_name=matched_acc_name,
         detected_category_slug=parsed.detected_category_slug,
@@ -198,7 +201,8 @@ async def parse_and_create_transaction(
             description=description,
             tx_date=parsed.gregorian_date,
             source="SMS_PARSER",
-            raw_sms=payload.raw_sms
+            raw_sms=payload.raw_sms,
+            reference_number=parsed.reference_number
         )
     else:
         tx = await LedgerEngine.create_quick_expense(
@@ -210,7 +214,8 @@ async def parse_and_create_transaction(
             description=description,
             tx_date=parsed.gregorian_date,
             source="SMS_PARSER",
-            raw_sms=payload.raw_sms
+            raw_sms=payload.raw_sms,
+            reference_number=parsed.reference_number
         )
 
     await db.commit()

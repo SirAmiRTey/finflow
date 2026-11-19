@@ -143,6 +143,13 @@ async def delete_account(
     if not account:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="حساب مورد نظر یافت نشد.")
 
+    # Guard: An account with non-zero balance cannot be deleted/deactivated without transferring funds
+    if account.balance_cached != 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="امکان غیرفعال‌سازی حسابی با مانده غیرصفر وجود ندارد. لطفاً ابتدا موجودی حساب را تسویه یا منتقل نمایید."
+        )
+
     # Soft delete to preserve double-entry audit trail
     account.is_active = False
     await db.commit()

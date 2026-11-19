@@ -14,6 +14,10 @@ from sqlalchemy import select
 async def lifespan(app: FastAPI):
     # Initialize database tables
     async with engine.begin() as conn:
+        if "postgresql" in settings.DATABASE_URL:
+            from sqlalchemy import text
+            await conn.execute(text("CREATE SCHEMA IF NOT EXISTS finflow;"))
+            await conn.execute(text("SET search_path TO finflow;"))
         await conn.run_sync(Base.metadata.create_all)
 
     # Seed default user and demo data if database is empty

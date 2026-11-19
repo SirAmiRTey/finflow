@@ -97,3 +97,25 @@ async def test_analytics_suite_generation(db_session: AsyncSession, test_user: U
     donut = await AnalyticsService.get_category_donut(db_session, test_user.id, cur_y, cur_m)
     assert donut["total_ktoman"] == 5100.0
     assert len(donut["series"]) == 2
+
+    # 6. Test that internal transfers do NOT corrupt Sankey with fake income or expense
+    b_saman = (await db_session.execute(select(Account).where(Account.user_id == test_user.id, Account.bank_name == "SAMAN"))).scalars().first()
+    transfer_amount = ktoman_to_rials(2000.0)
+    await LedgerEngine.create_transfer(
+        session=db_session,
+        user_id=test_user.id,
+        amount_irr=transfer_amount,
+        from_account_id=b_pasargad.id,
+        to_account_id=b_saman.id,
+        description="انتقال بین کارت پاسارگاد و سامان",
+        tx_date=today
+    )
+    await db_session.commit()
+
+    sankey_after_transfer = await AnalyticsService.get_sankey_flow(db_session, test_user.id, cur_y, cur_m)
+    # Target in links should only be expense categories (groceries, dining), never the transfer target account
+    target_names = [l["target"] for l in sankey_after_transfer["links"]]
+    assert b_saman.name not in target_names, "Internal transfer destination must not appear as an expense category!"
+    # Source in income links should not be the transfer description
+    income_sources = [l["source"] for l in sankey_after_transfer["links"] if l["target"] in (b_pasargad.name, b_saman.name)]
+    assert "انتقال بین کارت پاسارگاد و سامان" not in income_sources, "Internal transfer must not appear as income source!"

@@ -93,6 +93,8 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  const parseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Handle SMS paste / parsing
   const handleParseSms = async (textToParse: string) => {
     if (!textToParse || textToParse.trim().length < 10) return;
@@ -126,10 +128,26 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
   const handleSmsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
     setSmsText(val);
-    if (val.length > 15) {
-      handleParseSms(val);
+    if (parseTimeoutRef.current) {
+      clearTimeout(parseTimeoutRef.current);
+    }
+    if (val.trim().length > 15) {
+      parseTimeoutRef.current = setTimeout(() => {
+        handleParseSms(val);
+      }, 300);
     } else {
       setParsedSms(null);
+    }
+  };
+
+  const handleSmsPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData.getData('text');
+    if (pasted && pasted.trim().length > 10) {
+      if (parseTimeoutRef.current) {
+        clearTimeout(parseTimeoutRef.current);
+      }
+      // Instant parse on paste in < 50ms
+      handleParseSms(pasted);
     }
   };
 
@@ -259,6 +277,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
                 ref={smsInputRef}
                 value={smsText}
                 onChange={handleSmsChange}
+                onPaste={handleSmsPaste}
                 placeholder="مثال: بانک ملت\nبرداشت: ۱,۲۵۰,۰۰۰ ریال\nاز: ۶۱۰۴۳۳******۱۲۳۴\nمانده: ۴۵,۲۰۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۵-۱۴:۳۲"
                 rows={3}
                 className="w-full bg-background border border-border focus:border-accent rounded-lg p-3 text-xs font-mono text-foreground focus:outline-none transition-colors"

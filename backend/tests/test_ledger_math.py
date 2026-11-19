@@ -147,3 +147,19 @@ async def test_quick_income_and_transfer_balance(db_session: AsyncSession, test_
     sheet = await LedgerEngine.compute_balance_sheet(db_session, test_user.id)
     assert sheet["is_balanced"] is True
     assert sheet["discrepancy_irr"] == 0
+
+
+@pytest.mark.asyncio
+async def test_account_with_balance_cannot_be_deleted(db_session: AsyncSession, test_user: User):
+    """Verifies that an account with non-zero balance cannot be deleted, preserving ledger balance."""
+    from backend.app.api.v1.accounts import delete_account
+    from fastapi import HTTPException
+
+    b_pasargad = (await db_session.execute(select(Account).where(Account.user_id == test_user.id, Account.bank_name == "PASARGAD"))).scalars().first()
+    assert b_pasargad.balance_cached != 0
+
+    with pytest.raises(HTTPException) as exc_info:
+        await delete_account(account_id=b_pasargad.id, current_user=test_user, db=db_session)
+
+    assert exc_info.value.status_code == 400
+    assert "غیرصفر" in exc_info.value.detail

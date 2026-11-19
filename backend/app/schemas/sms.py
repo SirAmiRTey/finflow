@@ -13,6 +13,8 @@ class SMSParseResponse(BaseModel):
     transaction_type: str
     amount_irr: int
     amount_ktoman: float
+    fee_irr: Optional[int] = None
+    fee_ktoman: Optional[float] = None
     balance_irr: Optional[int] = None
     balance_ktoman: Optional[float] = None
     jalali_date: str
@@ -20,6 +22,7 @@ class SMSParseResponse(BaseModel):
     card_number: Optional[str] = None
     card_last_4: Optional[str] = None
     account_number: Optional[str] = None
+    reference_number: Optional[str] = None
     matched_account_id: Optional[uuid.UUID] = None
     matched_account_name: Optional[str] = None
     detected_category_slug: str
