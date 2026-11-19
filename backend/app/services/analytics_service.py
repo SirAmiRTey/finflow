@@ -1,0 +1,348 @@
+import statistics
+from typing import Dict, Any, List, Optional
+from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.models.transaction import Transaction
+from backend.app.models.ledger import LedgerEntry
+from backend.app.models.account import Account
+from backend.app.models.category import Category
+from backend.app.models.budget import Budget
+from backend.app.services.jalali import days_in_jalali_month, get_jalali_month_range
+from backend.app.services.currency import rials_to_ktoman, format_ktoman
+
+
+class AnalyticsService:
+    @classmethod
+    async def get_sankey_flow(
+        cls,
+        session: AsyncSession,
+        user_id: Any,
+        jalali_year: int,
+        jalali_month: int
+    ) -> Dict[str, Any]:
+        """
+        Builds Sankey diagram data:
+        Tier 1 (Income sources) -> Tier 2 (Bank accounts) -> Tier 3 (Expense categories)
+        """
+        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+
+        nodes = []
+        node_names = set()
+        links = []
+
+        def add_node(name: str, depth: int):
+            if name not in node_names:
+                node_names.add(name)
+                nodes.append({"name": name, "depth": depth})
+
+        # 1. Income flows: from Income Category to Bank Account
+        # Query transactions where Credit is on Income and Debit is on Asset (Bank)
+        inc_query = select(
+            Transaction.description,
+            Account.name,
+            func.sum(LedgerEntry.amount)
+        ).join(
+            Transaction, LedgerEntry.transaction_id == Transaction.id
+        ).join(
+            Account, LedgerEntry.account_id == Account.id
+        ).where(
+            Transaction.user_id == user_id,
+            Transaction.transaction_date >= start_date,
+            Transaction.transaction_date <= end_date,
+            Account.account_type == "ASSET",
+            LedgerEntry.entry_type == "DEBIT"
+        ).group_by(Transaction.description, Account.name)
+
+        inc_res = await session.execute(inc_query)
+        for desc, acc_name, amt in inc_res.all():
+            inc_src = desc or "درآمد عمومی"
+            add_node(inc_src, 0)
+            add_node(acc_name, 1)
+            links.append({
+                "source": inc_src,
+                "target": acc_name,
+                "value": rials_to_ktoman(amt)
+            })
+
+        # 2. Expense flows: from Bank Account to Category
+        exp_query = select(
+            Account.name,
+            Category.name,
+            func.sum(LedgerEntry.amount)
+        ).join(
+            Transaction, LedgerEntry.transaction_id == Transaction.id
+        ).join(
+            Account, LedgerEntry.account_id == Account.id
+        ).outerjoin(
+            Category, Transaction.category_id == Category.id
+        ).where(
+            Transaction.user_id == user_id,
+            Transaction.transaction_date >= start_date,
+            Transaction.transaction_date <= end_date,
+            Account.account_type == "ASSET",
+            LedgerEntry.entry_type == "CREDIT"
+        ).group_by(Account.name, Category.name)
+
+        exp_res = await session.execute(exp_query)
+        for acc_name, cat_name, amt in exp_res.all():
+            target_cat = cat_name or "سایر مخارج"
+            add_node(acc_name, 1)
+            add_node(target_cat, 2)
+            links.append({
+                "source": acc_name,
+                "target": target_cat,
+                "value": rials_to_ktoman(amt)
+            })
+
+        return {"nodes": nodes, "links": links}
+
+    @classmethod
+    async def get_jalali_heatmap(
+        cls,
+        session: AsyncSession,
+        user_id: Any,
+        jalali_year: int,
+        jalali_month: int
+    ) -> Dict[str, Any]:
+        """
+        Builds daily spending intensity for each day 1..D_total of the Jalali month.
+        """
+        total_days = days_in_jalali_month(jalali_year, jalali_month)
+        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+
+        # Initialize daily map
+        day_totals = {d: {"amount_irr": 0, "count": 0} for d in range(1, total_days + 1)}
+
+        query = select(
+            Transaction.jalali_day,
+            func.sum(LedgerEntry.amount),
+            func.count(Transaction.id.distinct())
+        ).join(
+            Transaction, LedgerEntry.transaction_id == Transaction.id
+        ).join(
+            Account, LedgerEntry.account_id == Account.id
+        ).where(
+            Transaction.user_id == user_id,
+            Transaction.transaction_date >= start_date,
+            Transaction.transaction_date <= end_date,
+            Account.account_type == "EXPENSE",
+            LedgerEntry.entry_type == "DEBIT"
+        ).group_by(Transaction.jalali_day)
+
+        res = await session.execute(query)
+        for j_day, sum_amt, count in res.all():
+            if 1 <= j_day <= total_days:
+                day_totals[j_day]["amount_irr"] = sum_amt or 0
+                day_totals[j_day]["count"] = count or 0
+
+        data = [
+            {
+                "day": d,
+                "amount_irr": day_totals[d]["amount_irr"],
+                "amount_ktoman": rials_to_ktoman(day_totals[d]["amount_irr"]),
+                "count": day_totals[d]["count"]
+            }
+            for d in range(1, total_days + 1)
+        ]
+
+        return {
+            "jalali_year": jalali_year,
+            "jalali_month": jalali_month,
+            "days_in_month": total_days,
+            "daily_data": data
+        }
+
+    @classmethod
+    async def get_cumulative_burn(
+        cls,
+        session: AsyncSession,
+        user_id: Any,
+        jalali_year: int,
+        jalali_month: int
+    ) -> Dict[str, Any]:
+        """
+        Computes cumulative actual spend vs linear ideal budget vs projected trajectory.
+        """
+        total_days = days_in_jalali_month(jalali_year, jalali_month)
+        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+
+        # Budget cap
+        b_res = await session.execute(
+            select(func.sum(Budget.amount)).where(
+                Budget.user_id == user_id,
+                Budget.jalali_year == jalali_year,
+                Budget.jalali_month == jalali_month
+            )
+        )
+        budget_cap_irr = b_res.scalar() or 0
+        budget_cap_ktoman = rials_to_ktoman(budget_cap_irr)
+
+        # Daily expense
+        heatmap = await cls.get_jalali_heatmap(session, user_id, jalali_year, jalali_month)
+        daily_map = {item["day"]: item["amount_ktoman"] for item in heatmap["daily_data"]}
+
+        days = [f"{d}" for d in range(1, total_days + 1)]
+        actual_spend = []
+        ideal_spend = []
+        projected_spend = []
+
+        cumulative = 0.0
+        ideal_slope = budget_cap_ktoman / total_days if total_days > 0 else 0
+
+        # Current active day
+        from backend.app.services.jalali import current_jalali
+        c_y, c_m, c_d, _ = current_jalali()
+        as_of_day = c_d if (jalali_year == c_y and jalali_month == c_m) else (total_days if jalali_year < c_y or (jalali_year == c_y and jalali_month < c_m) else 1)
+
+        for d in range(1, total_days + 1):
+            if d <= as_of_day:
+                cumulative += daily_map.get(d, 0.0)
+                actual_spend.append(round(cumulative, 2))
+            else:
+                actual_spend.append(None)
+
+            ideal_val = round(ideal_slope * d, 2)
+            ideal_spend.append(ideal_val)
+
+        # Projected spend
+        velocity = cumulative / max(1, as_of_day)
+        for d in range(1, total_days + 1):
+            if d < as_of_day:
+                projected_spend.append(None)
+            else:
+                proj_val = round(cumulative + velocity * (d - as_of_day), 2)
+                projected_spend.append(proj_val)
+
+        return {
+            "days": days,
+            "actual_spend": actual_spend,
+            "ideal_spend": ideal_spend,
+            "projected_spend": projected_spend,
+            "budget_cap_ktoman": budget_cap_ktoman
+        }
+
+    @classmethod
+    async def get_top_outliers(
+        cls,
+        session: AsyncSession,
+        user_id: Any,
+        jalali_year: int,
+        jalali_month: int
+    ) -> List[Dict[str, Any]]:
+        """
+        Detects statistical spending anomalies:
+        - Transaction > 2.5x median daily expense OR > 15% of total monthly spend
+        """
+        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+
+        q = select(
+            Transaction.id,
+            Transaction.description,
+            Transaction.jalali_date,
+            LedgerEntry.amount,
+            Category.name.label("category_name"),
+            Category.slug.label("category_slug")
+        ).join(
+            LedgerEntry, Transaction.id == LedgerEntry.transaction_id
+        ).join(
+            Account, LedgerEntry.account_id == Account.id
+        ).outerjoin(
+            Category, Transaction.category_id == Category.id
+        ).where(
+            Transaction.user_id == user_id,
+            Transaction.transaction_date >= start_date,
+            Transaction.transaction_date <= end_date,
+            Account.account_type == "EXPENSE",
+            LedgerEntry.entry_type == "DEBIT"
+        ).order_by(LedgerEntry.amount.desc())
+
+        res = await session.execute(q)
+        rows = res.all()
+        if not rows:
+            return []
+
+        amounts = [r[3] for r in rows]
+        total_spend = sum(amounts)
+        median_val = statistics.median(amounts) if amounts else 0
+
+        threshold_multiplier = 2.5
+        outliers = []
+
+        for tx_id, desc, j_date, amt, cat_name, cat_slug in rows:
+            multiplier = round(amt / max(1, median_val), 1)
+            pct = round((amt / max(1, total_spend)) * 100, 1)
+
+            if amt >= (median_val * threshold_multiplier) or pct >= 15.0:
+                outliers.append({
+                    "id": str(tx_id),
+                    "title": desc or "هزینه بدون عنوان",
+                    "category": cat_name or "متفرقه",
+                    "category_slug": cat_slug or "other",
+                    "amount_irr": amt,
+                    "amount_ktoman": rials_to_ktoman(amt),
+                    "jalali_date": j_date,
+                    "anomaly_multiplier": multiplier,
+                    "percentage_of_total": pct
+                })
+
+        return outliers[:10]
+
+    @classmethod
+    async def get_category_donut(
+        cls,
+        session: AsyncSession,
+        user_id: Any,
+        jalali_year: int,
+        jalali_month: int
+    ) -> Dict[str, Any]:
+        """
+        Builds Category Donut distribution with percentages and total k-Toman KPI.
+        """
+        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+
+        q = select(
+            Category.name,
+            Category.color,
+            func.sum(LedgerEntry.amount)
+        ).join(
+            Transaction, LedgerEntry.transaction_id == Transaction.id
+        ).join(
+            Account, LedgerEntry.account_id == Account.id
+        ).outerjoin(
+            Category, Transaction.category_id == Category.id
+        ).where(
+            Transaction.user_id == user_id,
+            Transaction.transaction_date >= start_date,
+            Transaction.transaction_date <= end_date,
+            Account.account_type == "EXPENSE",
+            LedgerEntry.entry_type == "DEBIT"
+        ).group_by(Category.name, Category.color)
+
+        res = await session.execute(q)
+        rows = res.all()
+
+        total_irr = sum([r[2] for r in rows if r[2]])
+        total_ktoman = rials_to_ktoman(total_irr)
+
+        series_data = []
+        palette = ["#22C55E", "#38BDF8", "#F59E0B", "#EF4444", "#A855F7", "#EC4899", "#14B8A6", "#64748B"]
+
+        for idx, (cat_name, cat_color, amt) in enumerate(rows):
+            name = cat_name or "سایر"
+            color = cat_color or palette[idx % len(palette)]
+            val_ktoman = rials_to_ktoman(amt)
+            pct = round((amt / max(1, total_irr)) * 100, 1)
+            series_data.append({
+                "name": name,
+                "value": val_ktoman,
+                "amount_irr": amt,
+                "color": color,
+                "percentage": pct
+            })
+
+        return {
+            "total_irr": total_irr,
+            "total_ktoman": total_ktoman,
+            "total_formatted": format_ktoman(total_irr),
+            "series": series_data
+        }

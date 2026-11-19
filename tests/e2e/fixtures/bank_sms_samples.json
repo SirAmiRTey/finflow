@@ -1,0 +1,614 @@
+[
+  {
+    "id": "sms_mellat_01_debit_pos",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت\nبرداشت: ۱,۲۵۰,۰۰۰ ریال\nاز: ۶۱۰۴۳۳******۱۲۳۴\nمانده: ۴۵,۲۰۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۵-۱۴:۳۲",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 1250000,
+      "amount_ktoman": 125.0,
+      "balance_irr": 45200000,
+      "balance_ktoman": 4520.0,
+      "jalali_date": "1403/08/25",
+      "time": "14:32:00",
+      "card_last_4": "1234",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_mellat_02_credit_deposit",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت\nواریز: ۲۵,۰۰۰,۰۰۰ ریال\nبه: ۶۱۰۴۳۳******۱۲۳۴\nمانده: ۷۰,۲۰۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۶-۰۹:۱۵",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": "CREDIT",
+      "amount_irr": 25000000,
+      "amount_ktoman": 2500.0,
+      "balance_irr": 70200000,
+      "balance_ktoman": 7020.0,
+      "jalali_date": "1403/08/26",
+      "time": "09:15:00",
+      "card_last_4": "1234",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_mellat_03_debit_groceries",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت\nخرید فروشگاه افق کوروش\nمبلغ: ۴۵۰,۰۰۰ ریال\nکارت: ۶۱۰۴۳۳******۱۲۳۴\nمانده: ۶۹,۷۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۶-۱۸:۰۰",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 450000,
+      "amount_ktoman": 45.0,
+      "balance_irr": 69750000,
+      "balance_ktoman": 6975.0,
+      "jalali_date": "1403/08/26",
+      "time": "18:00:00",
+      "card_last_4": "1234",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_mellat_04_debit_arabic_digits",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت\nبرداشت: ١,٥٠٠,٠٠٠ ریال\nاز: ۶۱۰۴۳۳******۴۳۲۱\nمانده: ٢٠,٠٠٠,٠٠٠ ریال\n١٤٠٣/٠٩/٠١-١٠:١٥",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 1500000,
+      "amount_ktoman": 150.0,
+      "balance_irr": 20000000,
+      "balance_ktoman": 2000.0,
+      "jalali_date": "1403/09/01",
+      "time": "10:15:00",
+      "card_last_4": "4321",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_mellat_05_debit_bill_mci",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت\nبرداشت: ۸۵۰,۰۰۰ ریال\nپرداخت قبض همراه اول\nاز: ۶۱۰۴۳۳******۱۲۳۴\nمانده: ۱۹,۱۵۰,۰۰۰ ریال\n۱۴۰۳/۰۹/۰۲-۱۱:۲۰",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 850000,
+      "amount_ktoman": 85.0,
+      "balance_irr": 19150000,
+      "balance_ktoman": 1915.0,
+      "jalali_date": "1403/09/02",
+      "time": "11:20:00",
+      "card_last_4": "1234",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_melli_01_debit_pos",
+    "bank": "MELLI",
+    "raw_sms": "بانک ملی ایران\nبرداشت: ۷۵۰,۰۰۰ ریال\nاز کارت: ۶۰۳۷۹۹******۵۶۷۸\nمانده: ۱۸,۲۵۰,۰۰۰ ریال\n1403/08/25 11:45",
+    "expected": {
+      "bank": "MELLI",
+      "transaction_type": "DEBIT",
+      "amount_irr": 750000,
+      "amount_ktoman": 75.0,
+      "balance_irr": 18250000,
+      "balance_ktoman": 1825.0,
+      "jalali_date": "1403/08/25",
+      "time": "11:45:00",
+      "card_last_4": "5678",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_melli_02_credit_salary",
+    "bank": "MELLI",
+    "raw_sms": "بانک ملی ایران\nواریز حقوق\nمبلغ: ۲۵۰,۰۰۰,۰۰۰ ریال\nبه: ۶۰۳۷۹۹******۵۶۷۸\nمانده: ۲۶۸,۲۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۳۰-۱۲:۰۰",
+    "expected": {
+      "bank": "MELLI",
+      "transaction_type": "CREDIT",
+      "amount_irr": 250000000,
+      "amount_ktoman": 25000.0,
+      "balance_irr": 268250000,
+      "balance_ktoman": 26825.0,
+      "jalali_date": "1403/08/30",
+      "time": "12:00:00",
+      "card_last_4": "5678",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_melli_03_credit_paya_account",
+    "bank": "MELLI",
+    "raw_sms": "بانک ملی ایران\nواریز پایا: ۳۵,۰۰۰,۰۰۰ ریال\nبه حساب: ۰۱۰۲۳۴۵۶۷۸۰۰۱\nمانده: ۳۰۳,۲۵۰,۰۰۰ ریال\n1403/09/03 08:30",
+    "expected": {
+      "bank": "MELLI",
+      "transaction_type": "CREDIT",
+      "amount_irr": 35000000,
+      "amount_ktoman": 3500.0,
+      "balance_irr": 303250000,
+      "balance_ktoman": 30325.0,
+      "jalali_date": "1403/09/03",
+      "time": "08:30:00",
+      "card_last_4": null,
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_melli_04_debit_persian_time",
+    "bank": "MELLI",
+    "raw_sms": "بانک ملی ایران\nانتقال از کارت: ۶۰۳۷۹۹******۵۶۷۸\nمبلغ: ۵,۰۰۰,۰۰۰ ریال\nمانده: ۲۹۸,۲۵۰,۰۰۰ ریال\n۱۴۰۳/۰۹/۰۴ ساعت ۱۶:۲۰",
+    "expected": {
+      "bank": "MELLI",
+      "transaction_type": "DEBIT",
+      "amount_irr": 5000000,
+      "amount_ktoman": 500.0,
+      "balance_irr": 298250000,
+      "balance_ktoman": 29825.0,
+      "jalali_date": "1403/09/04",
+      "time": "16:20:00",
+      "card_last_4": "5678",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_pasargad_01_debit_card",
+    "bank": "PASARGAD",
+    "raw_sms": "بانک پاسارگاد\nبرداشت از کارت: ۵۰۲۲۲۹******۸۸۷۷\nمبلغ: ۹۵۰,۰۰۰ ریال\nمانده: ۱۸,۲۰۰,۰۰۰ ریال\n1403/08/25-20:12",
+    "expected": {
+      "bank": "PASARGAD",
+      "transaction_type": "DEBIT",
+      "amount_irr": 950000,
+      "amount_ktoman": 95.0,
+      "balance_irr": 18200000,
+      "balance_ktoman": 1820.0,
+      "jalali_date": "1403/08/25",
+      "time": "20:12:00",
+      "card_last_4": "8877",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_pasargad_02_debit_deposit",
+    "bank": "PASARGAD",
+    "raw_sms": "بانک پاسارگاد\nبرداشت مبلغ: ۳,۰۰۰,۰۰۰ ریال\nاز سپرده: ۱-۱۲۳۴۵۶۷-۸۵۰-۱۲۳\nموجودی: ۲۱,۴۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۵ ۱۱:۲۰",
+    "expected": {
+      "bank": "PASARGAD",
+      "transaction_type": "DEBIT",
+      "amount_irr": 3000000,
+      "amount_ktoman": 300.0,
+      "balance_irr": 21450000,
+      "balance_ktoman": 2145.0,
+      "jalali_date": "1403/08/25",
+      "time": "11:20:00",
+      "card_last_4": null,
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_pasargad_03_credit_deposit",
+    "bank": "PASARGAD",
+    "raw_sms": "بانک پاسارگاد\nواریز مبلغ: ۱۵,۰۰۰,۰۰۰ ریال\nبه سپرده: ۱-۱۲۳۴۵۶۷-۸۵۰-۱۲۳\nموجودی: ۳۶,۴۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۶ ۰۹:۴۰",
+    "expected": {
+      "bank": "PASARGAD",
+      "transaction_type": "CREDIT",
+      "amount_irr": 15000000,
+      "amount_ktoman": 1500.0,
+      "balance_irr": 36450000,
+      "balance_ktoman": 3645.0,
+      "jalali_date": "1403/08/26",
+      "time": "09:40:00",
+      "card_last_4": null,
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_pasargad_04_credit_vpod",
+    "bank": "PASARGAD",
+    "raw_sms": "بانک پاسارگاد\nواریز: ۴,۵۰۰,۰۰۰ ریال\nبه کارت: ۶۳۹۳۴۷******۱۱۱۲\nمانده: ۵,۲۰۰,۰۰۰ ریال\n1403/08/27-14:15",
+    "expected": {
+      "bank": "PASARGAD",
+      "transaction_type": "CREDIT",
+      "amount_irr": 4500000,
+      "amount_ktoman": 450.0,
+      "balance_irr": 5200000,
+      "balance_ktoman": 520.0,
+      "jalali_date": "1403/08/27",
+      "time": "14:15:00",
+      "card_last_4": "1112",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_tejarat_01_debit_short_year",
+    "bank": "TEJARAT",
+    "raw_sms": "بانک تجارت\nانتقال از کارت: ۵۸۵۹۸۳******۹۰۱۲\nمبلغ: ۷,۸۰۰,۰۰۰ ریال\nمانده: ۱۲,۳۰۰,۰۰۰ ریال\n۰۳/۰۸/۲۵-۱۶:۴۵",
+    "expected": {
+      "bank": "TEJARAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 7800000,
+      "amount_ktoman": 780.0,
+      "balance_irr": 12300000,
+      "balance_ktoman": 1230.0,
+      "jalali_date": "1403/08/25",
+      "time": "16:45:00",
+      "card_last_4": "9012",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_tejarat_02_debit_snapp",
+    "bank": "TEJARAT",
+    "raw_sms": "بانک تجارت\nخرید اسنپ\nمبلغ: ۶۵۰,۰۰۰ ریال\nاز کارت: ۵۸۵۹۸۳******۹۰۱۲\nمانده: ۱۱,۶۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۵-۱۷:۲۰",
+    "expected": {
+      "bank": "TEJARAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 650000,
+      "amount_ktoman": 65.0,
+      "balance_irr": 11650000,
+      "balance_ktoman": 1165.0,
+      "jalali_date": "1403/08/25",
+      "time": "17:20:00",
+      "card_last_4": "9012",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_tejarat_03_credit_card",
+    "bank": "TEJARAT",
+    "raw_sms": "بانک تجارت\nواریز: ۸,۰۰۰,۰۰۰ ریال\nبه کارت: ۵۸۵۹۸۳******۹۰۱۲\nمانده: ۱۹,۶۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۸ 10:15",
+    "expected": {
+      "bank": "TEJARAT",
+      "transaction_type": "CREDIT",
+      "amount_irr": 8000000,
+      "amount_ktoman": 800.0,
+      "balance_irr": 19650000,
+      "balance_ktoman": 1965.0,
+      "jalali_date": "1403/08/28",
+      "time": "10:15:00",
+      "card_last_4": "9012",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_tejarat_04_debit_atm_cash",
+    "bank": "TEJARAT",
+    "raw_sms": "بانک تجارت\nبرداشت نقدی: ۲,۰۰۰,۰۰۰ ریال\nاز کارت: ۵۸۵۹۸۳******۹۰۱۲\nمانده: ۱۷,۶۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۹-۲۱:۰۵",
+    "expected": {
+      "bank": "TEJARAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 2000000,
+      "amount_ktoman": 200.0,
+      "balance_irr": 17650000,
+      "balance_ktoman": 1765.0,
+      "jalali_date": "1403/08/29",
+      "time": "21:05:00",
+      "card_last_4": "9012",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_blubank_01_debit_toman",
+    "bank": "SAMAN",
+    "raw_sms": "بلوبانک\nخرید: ۲۵۰,۰۰۰ تومان\nکارت: ۶۲۱۹۸۶******۳۴۵۶\nموجودی: ۱,۵۰۰,۰۰۰ تومان\n۱۴۰۳/۰۸/۲۵ ۱۸:۳۰",
+    "expected": {
+      "bank": "SAMAN",
+      "transaction_type": "DEBIT",
+      "amount_irr": 2500000,
+      "amount_ktoman": 250.0,
+      "balance_irr": 15000000,
+      "balance_ktoman": 1500.0,
+      "jalali_date": "1403/08/25",
+      "time": "18:30:00",
+      "card_last_4": "3456",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_blubank_02_credit_toman",
+    "bank": "SAMAN",
+    "raw_sms": "بلوبانک\nواریز: ۳,۰۰۰,۰۰۰ تومان\nبه کارت: ۶۲۱۹۸۶******۹۹۸۸\nموجودی: ۴,۵۰۰,۰۰۰ تومان\n۱۴۰۳/۰۸/۲۶ ۱۰:۰۰",
+    "expected": {
+      "bank": "SAMAN",
+      "transaction_type": "CREDIT",
+      "amount_irr": 30000000,
+      "amount_ktoman": 3000.0,
+      "balance_irr": 45000000,
+      "balance_ktoman": 4500.0,
+      "jalali_date": "1403/08/26",
+      "time": "10:00:00",
+      "card_last_4": "9988",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_saman_01_debit_rial",
+    "bank": "SAMAN",
+    "raw_sms": "بانک سامان\nبرداشت: ۴,۲۰۰,۰۰۰ ریال\nاز کارت: ۶۲۱۹۸۶******۷۷۴۴\nمانده: ۳۲,۰۰۰,۰۰۰ ریال\n1403/08/27-13:22",
+    "expected": {
+      "bank": "SAMAN",
+      "transaction_type": "DEBIT",
+      "amount_irr": 4200000,
+      "amount_ktoman": 420.0,
+      "balance_irr": 32000000,
+      "balance_ktoman": 3200.0,
+      "jalali_date": "1403/08/27",
+      "time": "13:22:00",
+      "card_last_4": "7744",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_saman_02_credit_account",
+    "bank": "SAMAN",
+    "raw_sms": "بانک سامان\nواریز: ۱۸,۰۰۰,۰۰۰ ریال\nبه حساب: ۸۴۹-۸۱۰-۱۲۳۴۵۶۷-۱\nمانده: ۵۰,۰۰۰,۰۰۰ ریال\n1403/08/28 14:05",
+    "expected": {
+      "bank": "SAMAN",
+      "transaction_type": "CREDIT",
+      "amount_irr": 18000000,
+      "amount_ktoman": 1800.0,
+      "balance_irr": 50000000,
+      "balance_ktoman": 5000.0,
+      "jalali_date": "1403/08/28",
+      "time": "14:05:00",
+      "card_last_4": null,
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_resalat_01_credit_deposit",
+    "bank": "RESALAT",
+    "raw_sms": "قرض الحسنه رسالت\nواریز: ۱۰,۰۰۰,۰۰۰ ریال\nبه سپرده: ۱۰.۱۲۳۴۵۶.۱\nموجودی: ۱۵,۴۰۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۵ ۰۹:۱۵",
+    "expected": {
+      "bank": "RESALAT",
+      "transaction_type": "CREDIT",
+      "amount_irr": 10000000,
+      "amount_ktoman": 1000.0,
+      "balance_irr": 15400000,
+      "balance_ktoman": 1540.0,
+      "jalali_date": "1403/08/25",
+      "time": "09:15:00",
+      "card_last_4": null,
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_resalat_02_debit_card",
+    "bank": "RESALAT",
+    "raw_sms": "قرض الحسنه رسالت\nبرداشت: ۲,۰۰۰,۰۰۰ ریال\nاز کارت: ۵۰۴۱۷۲******۱۱۴۴\nمانده: ۸,۵۰۰,۰۰۰ ریال\n1403/08/27-12:00",
+    "expected": {
+      "bank": "RESALAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 2000000,
+      "amount_ktoman": 200.0,
+      "balance_irr": 8500000,
+      "balance_ktoman": 850.0,
+      "jalali_date": "1403/08/27",
+      "time": "12:00:00",
+      "card_last_4": "1144",
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_resalat_03_debit_loan_installment",
+    "bank": "RESALAT",
+    "raw_sms": "قرض الحسنه رسالت\nکسر قسط وام: ۵,۰۰۰,۰۰۰ ریال\nاز سپرده: ۱۰.۱۲۳۴۵۶.۱\nموجودی: ۳,۵۰۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۸-۰۱:۱۰",
+    "expected": {
+      "bank": "RESALAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 5000000,
+      "amount_ktoman": 500.0,
+      "balance_irr": 3500000,
+      "balance_ktoman": 350.0,
+      "jalali_date": "1403/08/28",
+      "time": "01:10:00",
+      "card_last_4": null,
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_resalat_04_credit_loan_disbursement",
+    "bank": "RESALAT",
+    "raw_sms": "قرض الحسنه رسالت\nواریز تسهیلات: ۵۰,۰۰۰,۰۰۰ ریال\nبه سپرده: ۱۰.۱۲۳۴۵۶.۱\nموجودی: ۵۳,۵۰۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۹-۱۱:۳۰",
+    "expected": {
+      "bank": "RESALAT",
+      "transaction_type": "CREDIT",
+      "amount_irr": 50000000,
+      "amount_ktoman": 5000.0,
+      "balance_irr": 53500000,
+      "balance_ktoman": 5350.0,
+      "jalali_date": "1403/08/29",
+      "time": "11:30:00",
+      "card_last_4": null,
+      "is_valid": true,
+      "error_expected": null
+    }
+  },
+  {
+    "id": "sms_adversarial_01_missing_amount",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت\nورود به سامانه اینترنت بانک\nزمان: ۱۴۰۳/۰۸/۲۵-۱۴:۳۲\nIP: 192.168.1.10",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": null,
+      "amount_irr": null,
+      "amount_ktoman": null,
+      "balance_irr": null,
+      "balance_ktoman": null,
+      "jalali_date": "1403/08/25",
+      "time": "14:32:00",
+      "card_last_4": null,
+      "is_valid": false,
+      "error_expected": "MISSING_AMOUNT"
+    }
+  },
+  {
+    "id": "sms_adversarial_02_zero_amount",
+    "bank": "MELLI",
+    "raw_sms": "بانک ملی ایران\nبرداشت: ۰ ریال\nاز کارت: ۶۰۳۷۹۹******۵۶۷۸\nمانده: ۱۸,۲۵۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۵-۱۰:۰۰",
+    "expected": {
+      "bank": "MELLI",
+      "transaction_type": "DEBIT",
+      "amount_irr": 0,
+      "amount_ktoman": 0.0,
+      "balance_irr": 18250000,
+      "balance_ktoman": 1825.0,
+      "jalali_date": "1403/08/25",
+      "time": "10:00:00",
+      "card_last_4": "5678",
+      "is_valid": false,
+      "error_expected": "ZERO_OR_NEGATIVE_AMOUNT"
+    }
+  },
+  {
+    "id": "sms_adversarial_03_negative_amount",
+    "bank": "PASARGAD",
+    "raw_sms": "بانک پاسارگاد\nبرداشت: -۲۵۰,۰۰۰ ریال\nاز کارت: ۵۰۲۲۲۹******۸۸۷۷\n۱۴۰۳/۰۸/۲۵-۱۲:۰۰",
+    "expected": {
+      "bank": "PASARGAD",
+      "transaction_type": "DEBIT",
+      "amount_irr": null,
+      "amount_ktoman": null,
+      "balance_irr": null,
+      "balance_ktoman": null,
+      "jalali_date": "1403/08/25",
+      "time": "12:00:00",
+      "card_last_4": "8877",
+      "is_valid": false,
+      "error_expected": "ZERO_OR_NEGATIVE_AMOUNT"
+    }
+  },
+  {
+    "id": "sms_adversarial_04_corrupt_date",
+    "bank": "TEJARAT",
+    "raw_sms": "بانک تجارت\nبرداشت: ۱,۰۰۰,۰۰۰ ریال\nاز کارت: ۵۸۵۹۸۳******۹۰۱۲\nتاریخ: ۱۴۰۳/۱۵/۴۵-۱۰:۰۰",
+    "expected": {
+      "bank": "TEJARAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 1000000,
+      "amount_ktoman": 100.0,
+      "balance_irr": null,
+      "balance_ktoman": null,
+      "jalali_date": null,
+      "time": "10:00:00",
+      "card_last_4": "9012",
+      "is_valid": false,
+      "error_expected": "CORRUPT_DATE"
+    }
+  },
+  {
+    "id": "sms_adversarial_05_missing_date",
+    "bank": "SAMAN",
+    "raw_sms": "بانک سامان\nواریز: ۵,۰۰۰,۰۰۰ ریال\nبه کارت: ۶۲۱۹۸۶******۷۷۴۴\nمانده: ۲۵,۰۰۰,۰۰۰ ریال",
+    "expected": {
+      "bank": "SAMAN",
+      "transaction_type": "CREDIT",
+      "amount_irr": 5000000,
+      "amount_ktoman": 500.0,
+      "balance_irr": 25000000,
+      "balance_ktoman": 2500.0,
+      "jalali_date": null,
+      "time": null,
+      "card_last_4": "7744",
+      "is_valid": false,
+      "error_expected": "MISSING_DATE"
+    }
+  },
+  {
+    "id": "sms_adversarial_06_unrecognized_bank",
+    "bank": "UNKNOWN",
+    "raw_sms": "بانک ستاره طلایی خاورمیانه\nبرداشت: ۱,۰۰۰,۰۰۰ ریال\nکارت: ۱۱۱۱-۲۲۲۲-۳۳۳۳-۴۴۴۴\n۱۴۰۳/۰۸/۲۵-۱۰:۰۰",
+    "expected": {
+      "bank": "UNKNOWN",
+      "transaction_type": "DEBIT",
+      "amount_irr": 1000000,
+      "amount_ktoman": 100.0,
+      "balance_irr": null,
+      "balance_ktoman": null,
+      "jalali_date": "1403/08/25",
+      "time": "10:00:00",
+      "card_last_4": "4444",
+      "is_valid": false,
+      "error_expected": "UNRECOGNIZED_BANK"
+    }
+  },
+  {
+    "id": "sms_adversarial_07_missing_card_account",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت\nبرداشت: ۵۰۰,۰۰۰ ریال\nمانده: ۴۰,۰۰۰,۰۰۰ ریال\n۱۴۰۳/۰۸/۲۵-۱۱:۳۰",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": "DEBIT",
+      "amount_irr": 500000,
+      "amount_ktoman": 50.0,
+      "balance_irr": 40000000,
+      "balance_ktoman": 4000.0,
+      "jalali_date": "1403/08/25",
+      "time": "11:30:00",
+      "card_last_4": null,
+      "is_valid": false,
+      "error_expected": "MISSING_CARD"
+    }
+  },
+  {
+    "id": "sms_adversarial_08_payload_too_short",
+    "bank": "MELLAT",
+    "raw_sms": "بانک ملت",
+    "expected": {
+      "bank": "MELLAT",
+      "transaction_type": null,
+      "amount_irr": null,
+      "amount_ktoman": null,
+      "balance_irr": null,
+      "balance_ktoman": null,
+      "jalali_date": null,
+      "time": null,
+      "card_last_4": null,
+      "is_valid": false,
+      "error_expected": "PAYLOAD_TOO_SHORT"
+    }
+  },
+  {
+    "id": "sms_adversarial_09_corrupt_encoding",
+    "bank": "UNKNOWN",
+    "raw_sms": "  : 1250000  ??/??/??",
+    "expected": {
+      "bank": "UNKNOWN",
+      "transaction_type": null,
+      "amount_irr": null,
+      "amount_ktoman": null,
+      "balance_irr": null,
+      "balance_ktoman": null,
+      "jalali_date": null,
+      "time": null,
+      "card_last_4": null,
+      "is_valid": false,
+      "error_expected": "CORRUPT_ENCODING"
+    }
+  }
+]

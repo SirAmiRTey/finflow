@@ -1,0 +1,387 @@
+{
+  "initial_state": {
+    "accounts": [
+      {
+        "id": "a1111111-1111-1111-1111-111111111111",
+        "name": "کارت بانک ملت اصلی",
+        "account_type": "ASSET",
+        "subtype": "BANK",
+        "bank_name": "MELLAT",
+        "card_last_4": "1234",
+        "balance_cached": 50000000,
+        "balance_ktoman": 5000.0
+      },
+      {
+        "id": "a2222222-2222-2222-2222-222222222222",
+        "name": "کارت بانک ملی حقوق",
+        "account_type": "ASSET",
+        "subtype": "BANK",
+        "bank_name": "MELLI",
+        "card_last_4": "5678",
+        "balance_cached": 100000000,
+        "balance_ktoman": 10000.0
+      },
+      {
+        "id": "a3333333-3333-3333-3333-333333333333",
+        "name": "کیف پول بلوبانک",
+        "account_type": "ASSET",
+        "subtype": "BANK",
+        "bank_name": "SAMAN",
+        "card_last_4": "3456",
+        "balance_cached": 15000000,
+        "balance_ktoman": 1500.0
+      },
+      {
+        "id": "a4444444-4444-4444-4444-444444444444",
+        "name": "کیف پول نقد",
+        "account_type": "ASSET",
+        "subtype": "CASH",
+        "bank_name": null,
+        "card_last_4": null,
+        "balance_cached": 5000000,
+        "balance_ktoman": 500.0
+      },
+      {
+        "id": "e0000000-0000-0000-0000-000000000000",
+        "name": "سرمایه اولیه (حقوق صاحبان سهام)",
+        "account_type": "EQUITY",
+        "subtype": "equity",
+        "bank_name": null,
+        "card_last_4": null,
+        "balance_cached": 170000000,
+        "balance_ktoman": 17000.0
+      }
+    ],
+    "expected_balance_sheet": {
+      "assets_total_irr": 170000000,
+      "assets_total_ktoman": 17000.0,
+      "liabilities_total_irr": 0,
+      "liabilities_total_ktoman": 0.0,
+      "equity_total_irr": 170000000,
+      "equity_total_ktoman": 17000.0,
+      "income_total_irr": 0,
+      "income_total_ktoman": 0.0,
+      "expense_total_irr": 0,
+      "expense_total_ktoman": 0.0,
+      "net_income_irr": 0,
+      "liquid_net_worth_irr": 170000000,
+      "liquid_net_worth_ktoman": 17000.0,
+      "is_balanced": true,
+      "discrepancy_irr": 0
+    }
+  },
+  "scenarios": [
+    {
+      "step": 1,
+      "name": "quick_expense_groceries",
+      "description": "خرید خواروبار از فروشگاه کوروش با کارت ملت",
+      "transaction_type": "EXPENSE",
+      "amount_irr": 1250000,
+      "amount_ktoman": 125.0,
+      "entries": [
+        {
+          "account_type": "EXPENSE",
+          "entry_type": "DEBIT",
+          "amount": 1250000,
+          "notes": "هزینه سوپرمارکت"
+        },
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "CREDIT",
+          "amount": 1250000,
+          "notes": "برداشت از کارت ملت"
+        }
+      ],
+      "expected_post_balances": {
+        "a1111111-1111-1111-1111-111111111111": 48750000,
+        "total_assets_irr": 168750000,
+        "total_expenses_irr": 1250000,
+        "net_income_irr": -1250000,
+        "liquid_net_worth_irr": 168750000,
+        "is_balanced": true
+      }
+    },
+    {
+      "step": 2,
+      "name": "quick_income_salary",
+      "description": "واریز حقوق ماهیانه آبان ماه به کارت ملی",
+      "transaction_type": "INCOME",
+      "amount_irr": 250000000,
+      "amount_ktoman": 25000.0,
+      "entries": [
+        {
+          "account_id": "a2222222-2222-2222-2222-222222222222",
+          "entry_type": "DEBIT",
+          "amount": 250000000,
+          "notes": "واریز حقوق"
+        },
+        {
+          "account_type": "INCOME",
+          "entry_type": "CREDIT",
+          "amount": 250000000,
+          "notes": "درآمد حقوق"
+        }
+      ],
+      "expected_post_balances": {
+        "a2222222-2222-2222-2222-222222222222": 350000000,
+        "total_assets_irr": 418750000,
+        "total_income_irr": 250000000,
+        "net_income_irr": 248750000,
+        "liquid_net_worth_irr": 418750000,
+        "is_balanced": true
+      }
+    },
+    {
+      "step": 3,
+      "name": "inter_card_transfer",
+      "description": "انتقال داخلی از کارت ملی به بلوبانک جهت خریدهای روزمره",
+      "transaction_type": "TRANSFER",
+      "amount_irr": 20000000,
+      "amount_ktoman": 2000.0,
+      "entries": [
+        {
+          "account_id": "a3333333-3333-3333-3333-333333333333",
+          "entry_type": "DEBIT",
+          "amount": 20000000,
+          "notes": "انتقال ورودی به بلوبانک"
+        },
+        {
+          "account_id": "a2222222-2222-2222-2222-222222222222",
+          "entry_type": "CREDIT",
+          "amount": 20000000,
+          "notes": "انتقال خروجی از کارت ملی"
+        }
+      ],
+      "expected_post_balances": {
+        "a2222222-2222-2222-2222-222222222222": 330000000,
+        "a3333333-3333-3333-3333-333333333333": 35000000,
+        "total_assets_irr": 418750000,
+        "liquid_net_worth_irr": 418750000,
+        "is_balanced": true
+      }
+    },
+    {
+      "step": 4,
+      "name": "talab_loan_disbursement",
+      "description": "ثبت طلب: قرض دادن به علی از حساب بلوبانک",
+      "transaction_type": "LOAN_RECEIVABLE_DISBURSE",
+      "amount_irr": 10000000,
+      "amount_ktoman": 1000.0,
+      "entries": [
+        {
+          "account_name": "حساب طلب - علی",
+          "account_type": "ASSET",
+          "entry_type": "DEBIT",
+          "amount": 10000000,
+          "notes": "افزایش دارایی طلب"
+        },
+        {
+          "account_id": "a3333333-3333-3333-3333-333333333333",
+          "entry_type": "CREDIT",
+          "amount": 10000000,
+          "notes": "کاهش موجودی بلوبانک"
+        }
+      ],
+      "expected_post_balances": {
+        "a3333333-3333-3333-3333-333333333333": 25000000,
+        "talab_remaining_amount": 10000000,
+        "total_assets_irr": 418750000,
+        "liquid_net_worth_irr": 418750000,
+        "is_balanced": true
+      }
+    },
+    {
+      "step": 5,
+      "name": "talab_partial_settlement",
+      "description": "تسویه جزیی طلب: بازپرداخت علی به کارت ملت",
+      "transaction_type": "LOAN_RECEIVABLE_SETTLE",
+      "amount_irr": 4000000,
+      "amount_ktoman": 400.0,
+      "entries": [
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "DEBIT",
+          "amount": 4000000,
+          "notes": "واریز بازپرداخت به ملت"
+        },
+        {
+          "account_name": "حساب طلب - علی",
+          "account_type": "ASSET",
+          "entry_type": "CREDIT",
+          "amount": 4000000,
+          "notes": "کاهش مانده طلب علی"
+        }
+      ],
+      "expected_post_balances": {
+        "a1111111-1111-1111-1111-111111111111": 52750000,
+        "talab_remaining_amount": 6000000,
+        "total_assets_irr": 418750000,
+        "liquid_net_worth_irr": 418750000,
+        "is_balanced": true
+      }
+    },
+    {
+      "step": 6,
+      "name": "qarz_borrowing",
+      "description": "ثبت قرض: استقراض از رضا به کارت ملت",
+      "transaction_type": "LOAN_PAYABLE_BORROW",
+      "amount_irr": 30000000,
+      "amount_ktoman": 3000.0,
+      "entries": [
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "DEBIT",
+          "amount": 30000000,
+          "notes": "افزایش دارایی نقد ملت"
+        },
+        {
+          "account_name": "حساب بدهی قرض - رضا",
+          "account_type": "LIABILITY",
+          "entry_type": "CREDIT",
+          "amount": 30000000,
+          "notes": "افزایش بدهی به رضا"
+        }
+      ],
+      "expected_post_balances": {
+        "a1111111-1111-1111-1111-111111111111": 82750000,
+        "total_assets_irr": 448750000,
+        "total_liabilities_irr": 30000000,
+        "liquid_net_worth_irr": 418750000,
+        "is_balanced": true
+      }
+    },
+    {
+      "step": 7,
+      "name": "qarz_full_settlement",
+      "description": "تسویه کامل قرض: پرداخت بدهی رضا از کارت ملی",
+      "transaction_type": "LOAN_PAYABLE_SETTLE",
+      "amount_irr": 30000000,
+      "amount_ktoman": 3000.0,
+      "entries": [
+        {
+          "account_name": "حساب بدهی قرض - رضا",
+          "account_type": "LIABILITY",
+          "entry_type": "DEBIT",
+          "amount": 30000000,
+          "notes": "کاهش و تسویه بدهی رضا"
+        },
+        {
+          "account_id": "a2222222-2222-2222-2222-222222222222",
+          "entry_type": "CREDIT",
+          "amount": 30000000,
+          "notes": "برداشت تسویه از کارت ملی"
+        }
+      ],
+      "expected_post_balances": {
+        "a2222222-2222-2222-2222-222222222222": 300000000,
+        "qarz_remaining_amount": 0,
+        "qarz_status": "SETTLED",
+        "total_assets_irr": 418750000,
+        "total_liabilities_irr": 0,
+        "liquid_net_worth_irr": 418750000,
+        "is_balanced": true
+      }
+    }
+  ],
+  "adversarial_cases": [
+    {
+      "id": "ledger_adv_01_imbalance_debit_exceeds",
+      "name": "Imbalanced Transaction: Debit > Credit",
+      "entries": [
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "DEBIT",
+          "amount": 1000000
+        },
+        {
+          "account_id": "a2222222-2222-2222-2222-222222222222",
+          "entry_type": "CREDIT",
+          "amount": 990000
+        }
+      ],
+      "expected_error": "FinancialLedgerImbalanceError",
+      "expected_status_code": 422,
+      "expected_error_message": "Total Debits (1000000 IRR) != Total Credits (990000 IRR)"
+    },
+    {
+      "id": "ledger_adv_02_single_entry",
+      "name": "Single Entry Transaction Violation",
+      "entries": [
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "DEBIT",
+          "amount": 500000
+        }
+      ],
+      "expected_error": "FinancialLedgerImbalanceError",
+      "expected_status_code": 422,
+      "expected_error_message": "A transaction must have at least 2 balanced ledger entries."
+    },
+    {
+      "id": "ledger_adv_03_zero_amount",
+      "name": "Zero Amount Entry Attempt",
+      "entries": [
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "DEBIT",
+          "amount": 0
+        },
+        {
+          "account_id": "a2222222-2222-2222-2222-222222222222",
+          "entry_type": "CREDIT",
+          "amount": 0
+        }
+      ],
+      "expected_error": "ValueError",
+      "expected_status_code": 422,
+      "expected_error_message": "Ledger entry amount must be positive, got 0"
+    },
+    {
+      "id": "ledger_adv_04_negative_amount",
+      "name": "Negative Amount Entry Attempt",
+      "entries": [
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "DEBIT",
+          "amount": -50000
+        },
+        {
+          "account_id": "a2222222-2222-2222-2222-222222222222",
+          "entry_type": "CREDIT",
+          "amount": -50000
+        }
+      ],
+      "expected_error": "ValueError",
+      "expected_status_code": 422,
+      "expected_error_message": "Ledger entry amount must be positive, got -50000"
+    },
+    {
+      "id": "ledger_adv_05_loan_oversettlement",
+      "name": "Loan Oversettlement Attempt",
+      "remaining_amount": 6000000,
+      "attempted_settle_amount": 7000000,
+      "expected_error": "HTTPException",
+      "expected_status_code": 400,
+      "expected_error_message": "Settlement amount exceeds remaining debt"
+    },
+    {
+      "id": "ledger_adv_06_nonexistent_account",
+      "name": "Non-existent Account Reference",
+      "entries": [
+        {
+          "account_id": "00000000-0000-0000-0000-000000000000",
+          "entry_type": "DEBIT",
+          "amount": 100000
+        },
+        {
+          "account_id": "a1111111-1111-1111-1111-111111111111",
+          "entry_type": "CREDIT",
+          "amount": 100000
+        }
+      ],
+      "expected_error": "ValueError",
+      "expected_status_code": 404,
+      "expected_error_message": "Account not found"
+    }
+  ]
+}
