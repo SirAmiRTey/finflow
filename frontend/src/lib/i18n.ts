@@ -1,0 +1,587 @@
+export type Language = 'en' | 'fa';
+
+export interface Translations {
+  // Brand & Nav
+  brandName: string;
+  brandTagline: string;
+  tabOverview: string;
+  tabLedger: string;
+  tabAnalytics: string;
+  tabAccounts: string;
+  tabDebts: string;
+  tabBudgets: string;
+  quickEntryBtn: string;
+  quickEntryShortcut: string;
+
+  // Header & Controls
+  languageSwitch: string;
+  refreshTooltip: string;
+  periodLabel: string;
+  liquidNetWorthBadge: string;
+
+  // KPIs
+  liquidNetWorth: string;
+  liquidNetWorthDesc: string;
+  totalAssets: string;
+  totalLiabilities: string;
+  monthlyInflow: string;
+  monthlyInflowDesc: string;
+  monthlyOutflow: string;
+  monthlyOutflowDesc: string;
+  netCashflow: string;
+  activeAccounts: string;
+  ledgerIntegrity: string;
+  balanced: string;
+  imbalanced: string;
+  zeroDiscrepancy: string;
+
+  // Quick Stats
+  savingsRate: string;
+  savingsRateDesc: string;
+  dailyAverageBurn: string;
+  dailyBurnDesc: string;
+  topExpenseAlert: string;
+  topExpenseDesc: string;
+
+  // Overview sub-sections
+  jalaliPeriodTitle: string;
+  jalaliPeriodDesc: string;
+  daysRemaining: string;
+  daysInMonth: string;
+  burnVelocityIndex: string;
+  registeredAccounts: string;
+  addCard: string;
+  recentTransactionsTitle: string;
+  viewAll: string;
+  noTransactionsOverview: string;
+  pressNShortcut: string;
+
+  // Charts
+  sankeyTitle: string;
+  sankeyDesc: string;
+  sankeyFlowAmount: string;
+  sankeyVolume: string;
+  noSankeyData: string;
+  noSankeyDataSub: string;
+
+  heatmapTitle: string;
+  heatmapDesc: string;
+  heatmapLegend: string;
+  heatmapLess: string;
+  heatmapMore: string;
+  dayLabel: string;
+  txCount: string;
+
+  burnTitle: string;
+  burnDesc: string;
+  actualSpendLegend: string;
+  idealSpendLegend: string;
+  projectedSpendLegend: string;
+  noBurnData: string;
+
+  outliersTitle: string;
+  outliersDesc: string;
+  noOutliersTitle: string;
+  noOutliersDesc: string;
+  anomalyMultiplier: string;
+  shareOfTotal: string;
+  anomalySpike: string;
+
+  donutTitle: string;
+  donutDesc: string;
+  noDonutData: string;
+  totalMonthExpense: string;
+  donutAmount: string;
+  donutShare: string;
+
+  // Accounts & Cards
+  accountsSectionTitle: string;
+  accountsSectionDesc: string;
+  addAccountBtn: string;
+  currentBalance: string;
+  cashWallet: string;
+
+  // Debts & Loans
+  debtsSectionTitle: string;
+  debtsSectionDesc: string;
+  addDebtBtn: string;
+  receivablesTitle: string;
+  payablesTitle: string;
+  receivableBadge: string;
+  payableBadge: string;
+  settleBtn: string;
+  settledStatus: string;
+  activeStatus: string;
+  remainingLabel: string;
+  totalLabel: string;
+  dueDateLabel: string;
+  repaidRatio: string;
+  noDebts: string;
+
+  // Budget Runway Tab
+  budgetHeaderTitle: string;
+  budgetHeaderDesc: string;
+  monthlyBudgetCeiling: string;
+  spentSoFar: string;
+  dailyRunwayAllowance: string;
+  budgetExhaustionEstimate: string;
+  safeNoDeficit: string;
+  dayOfMonth: string;
+
+  // Transactions list
+  journalTitle: string;
+  searchPlaceholder: string;
+  allCategories: string;
+  noTransactions: string;
+  noTransactionsSearch: string;
+  amountLabel: string;
+  dateLabel: string;
+  accountLabel: string;
+  categoryLabel: string;
+  sourceLabel: string;
+  actionsLabel: string;
+  sourceSms: string;
+  sourceManual: string;
+  confirmDeleteTx: string;
+  deleteTxTooltip: string;
+
+  // Quick Entry Modal
+  modalTitle: string;
+  smsParserHeader: string;
+  smsParserSub: string;
+  smsPlaceholder: string;
+  smsSuccessNotice: string;
+  manualFieldsHeader: string;
+  typeExpense: string;
+  typeIncome: string;
+  amountField: string;
+  amountHelp: string;
+  accountField: string;
+  categoryField: string;
+  noteField: string;
+  notePlaceholder: string;
+  submitTxBtn: string;
+  cancelBtn: string;
+  recording: string;
+
+  // Settle Modal
+  settleTitle: string;
+  settleAmount: string;
+  settleAccount: string;
+  settleSubmitBtn: string;
+  specifySettleAmount: string;
+  settleExceedError: string;
+  selectAccountError: string;
+
+  // Add Account Modal
+  newAccountTitle: string;
+  accountName: string;
+  bankName: string;
+  cardLast4: string;
+  initialBalance: string;
+  saveAccountBtn: string;
+  assetTypeLabel: string;
+  assetTypeBank: string;
+  assetTypeCash: string;
+  accountNameRequired: string;
+
+  // Toast notices
+  txCreatedSuccess: string;
+  debtSettledSuccess: string;
+  accountCreatedSuccess: string;
+  txDeletedSuccess: string;
+
+  // Footer
+  footerText: string;
+}
+
+export const translations: Record<Language, Translations> = {
+  en: {
+    // Brand & Nav
+    brandName: 'FinFlow',
+    brandTagline: 'Executive Wealth & Double-Entry Ledger OS',
+    tabOverview: 'Executive Overview',
+    tabLedger: 'Double-Entry Journal',
+    tabAnalytics: 'Visual Intelligence',
+    tabAccounts: 'Bank Cards & Accounts',
+    tabDebts: 'Debts & Loans Ledger',
+    tabBudgets: 'Runway & Budgets',
+    quickEntryBtn: 'Fast Entry',
+    quickEntryShortcut: 'Press N',
+
+    // Header & Controls
+    languageSwitch: 'فارسی',
+    refreshTooltip: 'Reload Live Data',
+    periodLabel: 'Solar Period',
+    liquidNetWorthBadge: 'Liquid Net Worth',
+
+    // KPIs
+    liquidNetWorth: 'Liquid Net Worth',
+    liquidNetWorthDesc: 'Total Liquid Assets minus Liabilities',
+    totalAssets: 'Total Assets',
+    totalLiabilities: 'Total Liabilities',
+    monthlyInflow: 'Monthly Inflow',
+    monthlyInflowDesc: 'Total posted deposits to ledger',
+    monthlyOutflow: 'Monthly Outflow',
+    monthlyOutflowDesc: 'Total posted expenses from ledger',
+    netCashflow: 'Net Cash Flow',
+    activeAccounts: 'Active Accounts',
+    ledgerIntegrity: 'Double-Entry Invariant',
+    balanced: '100% Balanced',
+    imbalanced: 'Audit Alert: Imbalanced',
+    zeroDiscrepancy: 'Zero Discrepancy (Assets = Liabilities + Equity)',
+
+    // Quick Stats
+    savingsRate: 'Net Savings Rate',
+    savingsRateDesc: 'Retained percentage of total monthly income',
+    dailyAverageBurn: 'Daily Average Burn',
+    dailyBurnDesc: 'Average daily expense velocity',
+    topExpenseAlert: 'Top Expenditure Alert',
+    topExpenseDesc: 'Single largest outflow this month',
+
+    // Overview sub-sections
+    jalaliPeriodTitle: 'Solar Hijri Calendar & Financial Period',
+    jalaliPeriodDesc: 'Dynamic variable-length solar months (31 & 30 days) and burn rate watchdog active.',
+    daysRemaining: 'Days Remaining',
+    daysInMonth: 'of {total} days',
+    burnVelocityIndex: 'Burn Index',
+    registeredAccounts: 'Cards & Accounts',
+    addCard: 'Add Card',
+    recentTransactionsTitle: 'Recent Posted Transactions',
+    viewAll: 'View All',
+    noTransactionsOverview: 'No transactions recorded for this month yet. Press [N] for fast entry.',
+    pressNShortcut: 'Press N for sub-3s entry',
+
+    // Charts
+    sankeyTitle: 'Cash Flow River (Sankey Flow)',
+    sankeyDesc: 'Inflows -> Bank Accounts -> Category Allocation & Retained Savings',
+    sankeyFlowAmount: 'Flow Volume',
+    sankeyVolume: 'Volume',
+    noSankeyData: 'Insufficient cash flow data for this month.',
+    noSankeyDataSub: 'Post a few transactions to visualize the double-entry flow.',
+
+    heatmapTitle: 'Solar Hijri Spending Heatmap',
+    heatmapDesc: 'Daily expenditure intensity across variable-length solar calendar days',
+    heatmapLegend: 'Solar month spending intensity ({days} days)',
+    heatmapLess: 'Less',
+    heatmapMore: 'More',
+    dayLabel: 'Day',
+    txCount: 'txs',
+
+    burnTitle: 'Cumulative Burn Trajectory vs Runway',
+    burnDesc: 'Running daily cumulative spend plotted against monthly budget ceiling',
+    actualSpendLegend: 'Actual Cumulative Spend',
+    idealSpendLegend: 'Ideal Linear Budget',
+    projectedSpendLegend: 'Projected Spend (Current Slope)',
+    noBurnData: 'Budget runway data not available.',
+
+    outliersTitle: 'Outlier Spending Watchdog',
+    outliersDesc: 'Statistical anomaly detection flagging high-magnitude spending spikes (>2.5x median)',
+    noOutliersTitle: 'No anomalous or outlier expenditures detected.',
+    noOutliersDesc: 'The statistical watchdog rates all current expenses within normal operational variance.',
+    anomalyMultiplier: 'x Median Expense',
+    shareOfTotal: 'Share of Month',
+    anomalySpike: 'Identified Anomaly Spike',
+
+    donutTitle: 'Expense Category Allocation',
+    donutDesc: 'Expenditure distribution and percentage weight per category',
+    noDonutData: 'No expenses recorded in categories yet.',
+    totalMonthExpense: 'Total Month Expenses',
+    donutAmount: 'Amount',
+    donutShare: 'Share',
+
+    // Accounts & Cards
+    accountsSectionTitle: 'Registered Bank Cards & Liquidity Pools',
+    accountsSectionDesc: 'Real-time asset balances backed by the atomic double-entry ledger',
+    addAccountBtn: 'Add Account / Card',
+    currentBalance: 'Current Balance',
+    cashWallet: 'Cash Wallet',
+
+    // Debts & Loans
+    debtsSectionTitle: 'Credit & Loan Settlement Ledger',
+    debtsSectionDesc: 'Manage payables and receivables with atomic bank account settlement integration',
+    addDebtBtn: 'New Debt / Loan',
+    receivablesTitle: 'Receivables (Money Lent / Talab)',
+    payablesTitle: 'Payables (Money Borrowed / Qarz)',
+    receivableBadge: 'Receivable (Owed to You)',
+    payableBadge: 'Payable (You Owe)',
+    settleBtn: 'Settle Payment',
+    settledStatus: 'Fully Settled',
+    activeStatus: 'Active Balance',
+    remainingLabel: 'Remaining Balance',
+    totalLabel: 'of Total',
+    dueDateLabel: 'Due Date',
+    repaidRatio: 'Repaid',
+    noDebts: 'No active debts or loans recorded.',
+
+    // Budget Runway Tab
+    budgetHeaderTitle: 'Solar Hijri Monthly Budget Runway Analysis',
+    budgetHeaderDesc: 'Dynamic Solar Hijri calendar calculations (31 days in H1, 30 days in H2, 29/30 in Esfand) projecting liquidity runway and exhaustion date.',
+    monthlyBudgetCeiling: 'Monthly Budget Ceiling',
+    spentSoFar: 'Spent to Date',
+    dailyRunwayAllowance: 'Daily Runway Allowance',
+    budgetExhaustionEstimate: 'Estimated Exhaustion',
+    safeNoDeficit: 'Safe (No Deficit)',
+    dayOfMonth: 'Day {day} of month',
+
+    // Transactions list
+    journalTitle: 'Double-Entry Transactions Journal',
+    searchPlaceholder: 'Search transactions by description or reference...',
+    allCategories: 'All Categories',
+    noTransactions: 'No transactions found for the selected month.',
+    noTransactionsSearch: 'No transactions match your search query.',
+    amountLabel: 'Amount (k-Toman)',
+    dateLabel: 'Solar Date',
+    accountLabel: 'Bank Account',
+    categoryLabel: 'Category',
+    sourceLabel: 'Source',
+    actionsLabel: 'Actions',
+    sourceSms: 'Auto SMS',
+    sourceManual: 'Manual',
+    confirmDeleteTx: 'Are you sure you want to delete this transaction and reverse its ledger balance?',
+    deleteTxTooltip: 'Delete Entry & Revert Balance',
+
+    // Quick Entry Modal
+    modalTitle: 'Sub-3s Fast Transaction Entry',
+    smsParserHeader: 'Smart Bank SMS AI Parser',
+    smsParserSub: 'Paste Iranian bank SMS text below to auto-extract amount, date, and card in <50ms',
+    smsPlaceholder: 'Paste SMS here (e.g. بانک ملت\nبرداشت: ۵۰,۰۰۰ ریال\nکارت: ۶۱۰۴۳۳******۱۲۳۴)...',
+    smsSuccessNotice: 'SMS parsed successfully! Fields populated below automatically.',
+    manualFieldsHeader: 'Transaction Parameters',
+    typeExpense: 'Outflow (Expense)',
+    typeIncome: 'Inflow (Income)',
+    amountField: 'Amount (k-Toman)',
+    amountHelp: '1 k-Toman = 1,000 Tomans = 10,000 Rials',
+    accountField: 'Bank Account / Card',
+    categoryField: 'Expense / Income Category',
+    noteField: 'Transaction Description / Merchant',
+    notePlaceholder: 'e.g. Hyperstar groceries, Snapp fare, Office lunch...',
+    submitTxBtn: 'Post to Double-Entry Ledger',
+    cancelBtn: 'Cancel (Esc)',
+    recording: 'Posting...',
+
+    // Settle Modal
+    settleTitle: 'Execute Debt / Loan Settlement',
+    settleAmount: 'Settlement Amount (k-Toman)',
+    settleAccount: 'Settlement Bank Account',
+    settleSubmitBtn: 'Execute Settlement & Update Balance',
+    specifySettleAmount: 'Please specify the settlement amount.',
+    settleExceedError: 'Settlement amount cannot exceed the remaining debt balance.',
+    selectAccountError: 'Please select a valid settlement bank account.',
+
+    // Add Account Modal
+    newAccountTitle: 'Register New Bank Card or Account',
+    accountName: 'Account / Card Name',
+    bankName: 'Issuing Bank Name',
+    cardLast4: 'Last 4 Digits of Card',
+    initialBalance: 'Initial Balance (k-Toman)',
+    saveAccountBtn: 'Save Account',
+    assetTypeLabel: 'Asset Classification:',
+    assetTypeBank: 'Bank Card / Account',
+    assetTypeCash: 'Cash Wallet',
+    accountNameRequired: 'Account or card name is required.',
+
+    // Toast notices
+    txCreatedSuccess: 'Transaction successfully posted with atomic double-entry balance!',
+    debtSettledSuccess: 'Debt settlement executed! Bank card balance updated atomically.',
+    accountCreatedSuccess: 'New account registered successfully!',
+    txDeletedSuccess: 'Transaction deleted successfully and ledger balance restored.',
+
+    // Footer
+    footerText: 'FinFlow Executive Wealth OS • Double-Entry Kernel & Native Solar Calendar',
+  },
+  fa: {
+    // Brand & Nav
+    brandName: 'فین‌فلو',
+    brandTagline: 'سیستم جامع مدیریت دارایی و ثروت با لجر دوطرفه',
+    tabOverview: 'پیش‌خوان و تراز کلی',
+    tabLedger: 'دفتر روزنامه تراکنش‌ها',
+    tabAnalytics: 'تحلیل‌ها و ۵ نمودار بصری',
+    tabAccounts: 'کارت‌ها و حساب‌های بانکی',
+    tabDebts: 'دفتر قرض و طلب',
+    tabBudgets: 'سوخت و بودجه‌بندی',
+    quickEntryBtn: 'ثبت سریع',
+    quickEntryShortcut: 'کلید N',
+
+    // Header & Controls
+    languageSwitch: 'English',
+    refreshTooltip: 'بارگذاری مجدد اطلاعات',
+    periodLabel: 'دوره شمسی',
+    liquidNetWorthBadge: 'ثروت نقد (Net Worth)',
+
+    // KPIs
+    liquidNetWorth: 'کل ثروت نقد (Net Worth)',
+    liquidNetWorthDesc: 'دارایی‌ها منهای تعهدات و بدهی‌ها',
+    totalAssets: 'کل دارایی‌ها',
+    totalLiabilities: 'کل بدهی‌ها',
+    monthlyInflow: 'درآمد کل این ماه',
+    monthlyInflowDesc: 'واریزهای ثبت‌شده در لجر',
+    monthlyOutflow: 'مخارج کل این ماه',
+    monthlyOutflowDesc: 'هزینه‌های ثبت‌شده در لجر',
+    netCashflow: 'جریان خالص نقد',
+    activeAccounts: 'حساب‌های فعال',
+    ledgerIntegrity: 'تراز لجر دوطرفه',
+    balanced: '۱۰۰٪ متوازن',
+    imbalanced: 'هشدار حسابرسی: نامتوازن',
+    zeroDiscrepancy: 'بدون انحراف (دارایی = بدهی + سرمایه)',
+
+    // Quick Stats
+    savingsRate: 'نرخ پس‌انداز ماه',
+    savingsRateDesc: 'درصد باقی‌مانده از کل درآمد ماهانه',
+    dailyAverageBurn: 'میانگین خرج روزانه',
+    dailyBurnDesc: 'سرعت سوخت نقدینگی در هر روز',
+    topExpenseAlert: 'بزرگ‌ترین هزینه ماه',
+    topExpenseDesc: 'گران‌ترین خرید منفرد ثبت‌شده',
+
+    // Overview sub-sections
+    jalaliPeriodTitle: 'تقویم جلالی و دوره مالی',
+    jalaliPeriodDesc: 'پایش سرعت سوخت بودجه و محاسبات طول متغیر ماه‌های خورشیدی (۳۱ و ۳۰ روزه) فعال است.',
+    daysRemaining: 'روزهای باقی‌مانده',
+    daysInMonth: 'از {total} روز',
+    burnVelocityIndex: 'شاخص سوخت',
+    registeredAccounts: 'کارت‌ها و حساب‌ها',
+    addCard: 'افزودن کارت',
+    recentTransactionsTitle: 'آخرین تراکنش‌های ثبت‌شده',
+    viewAll: 'مشاهده همه',
+    noTransactionsOverview: 'هنوز تراکنشی در این ماه ثبت نشده است. کلید [N] را برای ثبت سریع فشار دهید.',
+    pressNShortcut: 'کلید میانبر N برای ثبت زیر ۳ ثانیه',
+
+    // Charts
+    sankeyTitle: 'نمودار جریان وجوه نقد (Sankey Flow)',
+    sankeyDesc: 'درآمد ➔ کارت‌های بانکی ➔ تخصیص به هزینه‌ها و پس‌انداز',
+    sankeyFlowAmount: 'مبلغ جریان',
+    sankeyVolume: 'حجم',
+    noSankeyData: 'داده‌های جریان نقدینگی برای این ماه کافی نیست.',
+    noSankeyDataSub: 'با ثبت چند تراکنش، نمودار سانکی جریان وجوه را نمایش خواهد داد.',
+
+    heatmapTitle: 'تقویم حرارتی خرج‌کرد خورشیدی (Jalali Heatmap)',
+    heatmapDesc: 'شدت ولخرجی در روزهای مختلف ماه شمسی جاری (طول متغیر ۳۱ / ۳۰ روزه)',
+    heatmapLegend: 'شدت خرج‌کرد روزهای ماه جلالی ({days} روز)',
+    heatmapLess: 'کمتر',
+    heatmapMore: 'بیشتر',
+    dayLabel: 'روز',
+    txCount: 'تراکنش',
+
+    burnTitle: 'مخارج تجمعی در برابر خط بودجه (Cumulative Burn)',
+    burnDesc: 'شیب واقعی خرج‌کرد روزانه در برابر خط سقف بودجه ماهانه',
+    actualSpendLegend: 'مخارج واقعی تجمعی',
+    idealSpendLegend: 'خط بودجه ایده‌آل',
+    projectedSpendLegend: 'پیش‌بینی با شیب فعلی',
+    noBurnData: 'اطلاعات سوخت بودجه در دسترس نیست.',
+
+    outliersTitle: 'دیده‌بان هزینه‌های درشت و ناهنجار (Top Outliers)',
+    outliersDesc: 'جهش‌های آماری بالای ۲.۵ برابر میانه مخارج ماه',
+    noOutliersTitle: 'هیچ هزینه ناهنجار یا خارج از الگویی ثبت نشده است.',
+    noOutliersDesc: 'دیده‌بان آماری تمام مخارج شما را در محدوده نرمال ارزیابی می‌کند.',
+    anomalyMultiplier: 'برابر میانه مخارج',
+    shareOfTotal: 'سهم از کل ماه',
+    anomalySpike: 'جهش هزینه‌ای شناسایی‌شده',
+
+    donutTitle: 'نمودار آبشاری سهم دسته‌بندی‌ها (Category Donut)',
+    donutDesc: 'تفکیک مخارج بر اساس دسته‌بندی‌ها و سهم درصدی',
+    noDonutData: 'هنوز هزینه‌ای در دسته‌بندی‌ها ثبت نشده است.',
+    totalMonthExpense: 'مجموع مخارج ماه',
+    donutAmount: 'مبلغ',
+    donutShare: 'سهم',
+
+    // Accounts & Cards
+    accountsSectionTitle: 'کارت‌ها و حساب‌های بانکی متصل به لجر',
+    accountsSectionDesc: 'تراز لحظه‌ای دارایی‌ها بر مبنای دفتر کل دوطرفه',
+    addAccountBtn: 'افزودن کارت یا حساب',
+    currentBalance: 'موجودی فعلی',
+    cashWallet: 'کیف پول نقد',
+
+    // Debts & Loans
+    debtsSectionTitle: 'دفتر قرض و طلب (Debts & Loans Book)',
+    debtsSectionDesc: 'مدیریت مطالبات و بدهی‌ها با اتصال مستقیم به گردش حساب‌ها و تسویه اتمیک',
+    addDebtBtn: 'ثبت قرض یا طلب جدید',
+    receivablesTitle: 'طلبکاری‌ها (قرض داده شده به دیگران)',
+    payablesTitle: 'بدهکاری‌ها (قرض گرفته شده از دیگران)',
+    receivableBadge: 'طلب از ایشان',
+    payableBadge: 'قرض از ایشان',
+    settleBtn: 'تسویه',
+    settledStatus: 'تسویه کامل',
+    activeStatus: 'در جریان (فعال)',
+    remainingLabel: 'مانده بدهی',
+    totalLabel: 'از کل',
+    dueDateLabel: 'سررسید',
+    repaidRatio: 'بازپرداخت',
+    noDebts: 'هیچ قرض یا طلبی ثبت نشده است.',
+
+    // Budget Runway Tab
+    budgetHeaderTitle: 'محاسبات نرخ سوخت بودجه در تقویم خورشیدی',
+    budgetHeaderDesc: 'فرمول‌های هوش مالی فین‌فلو با توجه به تعداد دقیق روزهای ماه‌های خورشیدی (۳۱ روز نیمه اول، ۳۰ روز نیمه دوم، ۲۹/۳۰ روز اسفند) سرعت سوخت نقدینگی و روز احتمالی اتمام بودجه را محاسبه و هشدار می‌دهند.',
+    monthlyBudgetCeiling: 'سقف بودجه ماهانه',
+    spentSoFar: 'مخارج تا امروز',
+    dailyRunwayAllowance: 'سهمیه خرج روزانه مجاز',
+    budgetExhaustionEstimate: 'تخمین روز اتمام بودجه',
+    safeNoDeficit: 'امن (بدون کسری)',
+    dayOfMonth: 'روز {day} ماه',
+
+    // Transactions list
+    journalTitle: 'دفتر روزنامه تراکنش‌های مالی',
+    searchPlaceholder: 'جستجو در شرح تراکنش‌ها یا شماره پیگیری...',
+    allCategories: 'همه دسته‌بندی‌ها',
+    noTransactions: 'هیچ تراکنشی برای این ماه ثبت نشده است.',
+    noTransactionsSearch: 'هیچ تراکنشی مطابق با جستجو یافت نشد.',
+    amountLabel: 'مبلغ به کیلوتومان',
+    dateLabel: 'تاریخ جلالی',
+    accountLabel: 'حساب بانکی',
+    categoryLabel: 'دسته‌بندی',
+    sourceLabel: 'منبع ثبت',
+    actionsLabel: 'عملیات',
+    sourceSms: 'پیامک خودکار',
+    sourceManual: 'ورود دستی',
+    confirmDeleteTx: 'آیا از حذف این تراکنش و برگشت تراز حساب‌ها اطمینان دارید؟',
+    deleteTxTooltip: 'حذف سند و بازگشت تراز',
+
+    // Quick Entry Modal
+    modalTitle: 'ثبت سریع تراکنش (زیر ۳ ثانیه)',
+    smsParserHeader: 'پردازشگر هوشمند پیامک بانکی',
+    smsParserSub: 'متن پیامک بانک را بچسبانید تا مبلغ، تاریخ و کارت در کسری از ثانیه استخراج شود',
+    smsPlaceholder: 'پیامک بانک را اینجا Paste کنید (مثال: بانک ملت\nبرداشت: ۵۰,۰۰۰ ریال\nکارت: ۱۲۳۴)...',
+    smsSuccessNotice: 'پیامک با موفقیت پردازش و فیلدهای فرم به‌صورت خودکار پر شد.',
+    manualFieldsHeader: 'مشخصات تراکنش',
+    typeExpense: 'هزینه (برداشت)',
+    typeIncome: 'درآمد (واریز)',
+    amountField: 'مبلغ (کیلوتومان)',
+    amountHelp: '۱ کیلوتومان = ۱,۰۰۰ تومان = ۱۰,۰۰۰ ریال',
+    accountField: 'کارت یا حساب بانکی',
+    categoryField: 'دسته‌بندی تراکنش',
+    noteField: 'شرح تراکنش و فروشگاه',
+    notePlaceholder: 'مثلاً: خرید هایپراستار، کرایه اسنپ، ناهار کاری...',
+    submitTxBtn: 'ثبت قطعی در دفتر کل',
+    cancelBtn: 'انصراف (Esc)',
+    recording: 'در حال ثبت...',
+
+    // Settle Modal
+    settleTitle: 'تسویه قرض یا طلب',
+    settleAmount: 'مبلغ تسویه (کیلوتومان)',
+    settleAccount: 'حساب بانکی تسویه',
+    settleSubmitBtn: 'اجرای تسویه و تغییر تراز',
+    specifySettleAmount: 'لطفاً مبلغ تسویه را مشخص کنید.',
+    settleExceedError: 'مبلغ تسویه نمی‌تواند بیشتر از مانده بدهی باشد.',
+    selectAccountError: 'حساب بانکی تسویه را انتخاب کنید.',
+
+    // Add Account Modal
+    newAccountTitle: 'تعریف کارت یا حساب بانکی جدید',
+    accountName: 'نام کارت یا حساب',
+    bankName: 'نام بانک',
+    cardLast4: '۴ رقم آخر کارت',
+    initialBalance: 'موجودی اولیه (کیلوتومان)',
+    saveAccountBtn: 'ذخیره کارت',
+    assetTypeLabel: 'نوع دارایی:',
+    assetTypeBank: 'کارت / حساب بانکی',
+    assetTypeCash: 'کیف پول نقد',
+    accountNameRequired: 'نام حساب یا کارت الزامی است.',
+
+    // Toast notices
+    txCreatedSuccess: 'تراکنش با تراز اتمیک دوطرفه ثبت شد!',
+    debtSettledSuccess: 'تسویه ثبت شد و تراز کارت بانکی به‌روزرسانی گردید.',
+    accountCreatedSuccess: 'کارت بانکی جدید با موفقیت اضافه شد.',
+    txDeletedSuccess: 'تراکنش با موفقیت حذف شد و تراز لجر به‌روز شد.',
+
+    // Footer
+    footerText: 'پلتفرم ثروت و مالی فین‌فلو — معماری کلاس ۱۰ میلیون دلاری • هسته لجر دوطرفه و تقویم خورشیدی',
+  },
+};

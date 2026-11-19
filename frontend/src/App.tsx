@@ -20,6 +20,7 @@ import {
   Flame,
   AlertTriangle,
   RotateCw,
+  Globe,
 } from 'lucide-react';
 import {
   api,
@@ -35,8 +36,14 @@ import {
   OutlierDTO,
   CategoryDonutDTO,
 } from './lib/api';
-import { formatKToman, toPersianDigits } from './lib/currency';
-import { getCurrentJalali, formatJalaliMonthName, JALALI_MONTH_NAMES } from './lib/jalali';
+import { formatKToman, formatDigits } from './lib/currency';
+import {
+  getCurrentJalali,
+  formatJalaliMonthName,
+  JALALI_MONTH_NAMES_EN,
+  JALALI_MONTH_NAMES_FA,
+} from './lib/jalali';
+import { Language, translations } from './lib/i18n';
 import { QuickEntryModal } from './components/QuickEntryModal';
 import { BankCardItem } from './components/BankCardItem';
 import { DebtItem } from './components/DebtItem';
@@ -55,6 +62,25 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<
     'overview' | 'analytics' | 'transactions' | 'accounts' | 'debts' | 'budgets'
   >('overview');
+
+  // Bilingual state - Default to English per user preference
+  const [lang, setLang] = useState<Language>(() => {
+    const saved = localStorage.getItem('finflow_lang');
+    return (saved === 'fa' || saved === 'en') ? saved : 'en';
+  });
+
+  const t = translations[lang];
+
+  // Synchronize document direction and lang attribute
+  useEffect(() => {
+    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+    localStorage.setItem('finflow_lang', lang);
+  }, [lang]);
+
+  const toggleLanguage = () => {
+    setLang((prev) => (prev === 'en' ? 'fa' : 'en'));
+  };
 
   // Modals state
   const [isQuickEntryOpen, setIsQuickEntryOpen] = useState<boolean>(false);
@@ -148,13 +174,13 @@ export default function App() {
   }, []);
 
   const handleDeleteTransaction = async (id: string) => {
-    if (!window.confirm('آیا از حذف این تراکنش و برگشت تراز حساب‌ها اطمینان دارید؟')) return;
+    if (!window.confirm(t.confirmDeleteTx)) return;
     try {
       await api.deleteTransaction(id);
-      showToast('تراکنش با موفقیت حذف شد و تراز لجر به‌روز شد.');
+      showToast(t.txDeletedSuccess);
       fetchData();
     } catch (err: any) {
-      alert(err.message || 'خطا در حذف تراکنش.');
+      alert(err.message || 'Error deleting transaction.');
     }
   };
 
@@ -162,8 +188,10 @@ export default function App() {
     searchQuery ? t.description.toLowerCase().includes(searchQuery.toLowerCase()) : true
   );
 
+  const monthNames = lang === 'fa' ? JALALI_MONTH_NAMES_FA : JALALI_MONTH_NAMES_EN;
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans transition-colors">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-secondary border border-accent/40 text-foreground px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 animate-bounce">
@@ -173,30 +201,40 @@ export default function App() {
       )}
 
       {/* Top Navbar */}
-      <header className="border-b border-border/60 bg-card/60 backdrop-blur-md sticky top-0 z-40 px-6 py-3.5">
+      <header className="border-b border-border/60 bg-card/75 backdrop-blur-md sticky top-0 z-40 px-6 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           {/* Logo & Brand */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accent shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accent shadow-glow">
               <Layers className="w-5 h-5 text-accent" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-bold font-mono tracking-tight text-foreground">
-                  FinFlow
+                  {t.brandName}
                 </h1>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-bold border border-accent/30">
-                  فین‌فلو
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent-light font-bold border border-accent/30">
+                  {lang === 'fa' ? 'فین‌فلو' : 'v2.0 Indigo'}
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground hidden sm:block">
-                مدیریت مالی شخصی و ثروت نقد با لجر دوطرفه
+                {t.brandTagline}
               </p>
             </div>
           </div>
 
-          {/* Month Selector & Net Worth */}
-          <div className="flex items-center gap-3">
+          {/* Controls: Month Selector, Net Worth, Language Switcher, Action */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Language Switcher Button */}
+            <button
+              onClick={toggleLanguage}
+              className="px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
+              title="Toggle English / فارسی"
+            >
+              <Globe className="w-3.5 h-3.5 text-accent" />
+              <span>{t.languageSwitch}</span>
+            </button>
+
             {/* Jalali Month Selector */}
             <div className="flex items-center bg-secondary/60 border border-border rounded-lg px-2.5 py-1 text-xs text-muted-foreground">
               <Calendar className="w-3.5 h-3.5 me-1.5 text-accent" />
@@ -205,7 +243,7 @@ export default function App() {
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
                 className="bg-transparent text-foreground font-semibold focus:outline-none cursor-pointer"
               >
-                {JALALI_MONTH_NAMES.map((name, idx) => (
+                {monthNames.map((name, idx) => (
                   <option key={name} value={idx + 1} className="bg-card text-foreground">
                     {name}
                   </option>
@@ -216,18 +254,18 @@ export default function App() {
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="bg-transparent text-foreground font-mono font-semibold focus:outline-none cursor-pointer ms-1"
               >
-                <option value={1402} className="bg-card text-foreground">سال ۱۴۰۲</option>
-                <option value={1403} className="bg-card text-foreground">سال ۱۴۰۳</option>
-                <option value={1404} className="bg-card text-foreground">سال ۱۴۰۴</option>
+                <option value={1402} className="bg-card text-foreground">{formatDigits(1402, lang)}</option>
+                <option value={1403} className="bg-card text-foreground">{formatDigits(1403, lang)}</option>
+                <option value={1404} className="bg-card text-foreground">{formatDigits(1404, lang)}</option>
               </select>
             </div>
 
             {/* Liquid Net Worth Badge */}
             {balanceSheet && (
-              <div className="hidden md:flex flex-col text-left px-3 py-1 bg-secondary/40 border border-border rounded-lg">
-                <span className="text-[9px] text-muted-foreground">ثروت نقد (Net Worth)</span>
-                <span className="text-xs font-mono font-bold text-accent">
-                  {formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true)}
+              <div className="hidden lg:flex flex-col text-left px-3 py-1 bg-secondary/40 border border-border rounded-lg">
+                <span className="text-[9px] text-muted-foreground">{t.liquidNetWorthBadge}</span>
+                <span className="text-xs font-mono font-bold text-accent-light">
+                  {formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)}
                 </span>
               </div>
             )}
@@ -235,8 +273,8 @@ export default function App() {
             {/* Quick Refresh */}
             <button
               onClick={fetchData}
-              title="بارگذاری مجدد اطلاعات"
-              className="p-2 rounded-lg bg-secondary/50 border border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+              title={t.refreshTooltip}
+              className="p-2 rounded-lg bg-secondary/50 border border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-colors"
             >
               <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -246,10 +284,10 @@ export default function App() {
               type="button"
               onClick={() => setIsQuickEntryOpen(true)}
               className="btn-primary text-xs py-2 px-3.5 cursor-pointer shadow-glow"
-              title="کلید میانبر N برای باز شدن سریع"
+              title={t.pressNShortcut}
             >
               <Sparkles className="w-4 h-4" />
-              <span className="font-bold">ثبت تراکنش [N]</span>
+              <span className="font-bold">{t.quickEntryBtn} [N]</span>
             </button>
           </div>
         </div>
@@ -264,12 +302,12 @@ export default function App() {
             onClick={() => setActiveTab('overview')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'overview'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
             <Wallet className="w-4 h-4" />
-            <span>پیش‌خوان و تراز کلی</span>
+            <span>{t.tabOverview}</span>
           </button>
 
           <button
@@ -277,12 +315,12 @@ export default function App() {
             onClick={() => setActiveTab('analytics')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'analytics'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>تحلیل‌ها و ۵ نمودار بصری</span>
+            <span>{t.tabAnalytics}</span>
           </button>
 
           <button
@@ -290,12 +328,12 @@ export default function App() {
             onClick={() => setActiveTab('transactions')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'transactions'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
             <ListFilter className="w-4 h-4" />
-            <span>دفتر روزنامه تراکنش‌ها ({toPersianDigits(transactions.length)})</span>
+            <span>{t.tabLedger} ({formatDigits(transactions.length, lang)})</span>
           </button>
 
           <button
@@ -303,12 +341,12 @@ export default function App() {
             onClick={() => setActiveTab('accounts')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'accounts'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
             <CreditCard className="w-4 h-4" />
-            <span>کارت‌ها و حساب‌های بانکی ({toPersianDigits(accounts.length)})</span>
+            <span>{t.tabAccounts} ({formatDigits(accounts.length, lang)})</span>
           </button>
 
           <button
@@ -316,12 +354,12 @@ export default function App() {
             onClick={() => setActiveTab('debts')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'debts'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
             <HandCoins className="w-4 h-4" />
-            <span>دفتر قرض و طلب ({toPersianDigits(debts.length)})</span>
+            <span>{t.tabDebts} ({formatDigits(debts.length, lang)})</span>
           </button>
 
           <button
@@ -329,12 +367,12 @@ export default function App() {
             onClick={() => setActiveTab('budgets')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'budgets'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
             <Flame className="w-4 h-4" />
-            <span>سوخت و بودجه‌بندی</span>
+            <span>{t.tabBudgets}</span>
           </button>
         </div>
 
@@ -346,7 +384,7 @@ export default function App() {
               {/* KPI 1: Net Worth */}
               <div className="card p-5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">کل ثروت نقد (Net Worth)</span>
+                  <span className="text-xs text-muted-foreground">{t.liquidNetWorth}</span>
                   <div className="w-7 h-7 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
                     <Wallet className="w-4 h-4" />
                   </div>
@@ -354,19 +392,19 @@ export default function App() {
                 <div>
                   <div className="text-2xl font-bold font-mono text-foreground">
                     {balanceSheet
-                      ? formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true)
-                      : '۰ ک.ت'}
+                      ? formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)
+                      : formatKToman(0, false, true, lang)}
                   </div>
                   <span className="text-[11px] text-muted-foreground">
-                    دارایی‌ها منهای تعهدات و بدهی‌ها
+                    {t.liquidNetWorthDesc}
                   </span>
                 </div>
               </div>
 
-              {/* KPI 2: Monthly Income */}
+              {/* KPI 2: Monthly Inflow */}
               <div className="card p-5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">درآمد کل این ماه</span>
+                  <span className="text-xs text-muted-foreground">{t.monthlyInflow}</span>
                   <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
                     <ArrowUpRight className="w-4 h-4" />
                   </div>
@@ -374,17 +412,17 @@ export default function App() {
                 <div>
                   <div className="text-2xl font-bold font-mono text-emerald-400">
                     {balanceSheet
-                      ? formatKToman(balanceSheet.income_total_ktoman, false, true)
-                      : '۰ ک.ت'}
+                      ? formatKToman(balanceSheet.income_total_ktoman, false, true, lang)
+                      : formatKToman(0, false, true, lang)}
                   </div>
-                  <span className="text-[11px] text-muted-foreground">واریزهای ثبت‌شده در لجر</span>
+                  <span className="text-[11px] text-muted-foreground">{t.monthlyInflowDesc}</span>
                 </div>
               </div>
 
-              {/* KPI 3: Monthly Expenses */}
+              {/* KPI 3: Monthly Outflow */}
               <div className="card p-5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">مخارج کل این ماه</span>
+                  <span className="text-xs text-muted-foreground">{t.monthlyOutflow}</span>
                   <div className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
                     <ArrowDownLeft className="w-4 h-4" />
                   </div>
@@ -392,25 +430,25 @@ export default function App() {
                 <div>
                   <div className="text-2xl font-bold font-mono text-rose-400">
                     {balanceSheet
-                      ? formatKToman(balanceSheet.expense_total_ktoman, false, true)
-                      : '۰ ک.ت'}
+                      ? formatKToman(balanceSheet.expense_total_ktoman, false, true, lang)
+                      : formatKToman(0, false, true, lang)}
                   </div>
-                  <span className="text-[11px] text-muted-foreground">هزینه‌های ثبت‌شده</span>
+                  <span className="text-[11px] text-muted-foreground">{t.monthlyOutflowDesc}</span>
                 </div>
               </div>
 
-              {/* KPI 4: Ledger Status */}
+              {/* KPI 4: Double-Entry Ledger Status */}
               <div className="card p-5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">تراز لجر دوطرفه</span>
-                  <div className="w-7 h-7 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                  <span className="text-xs text-muted-foreground">{t.ledgerIntegrity}</span>
+                  <div className="w-7 h-7 rounded-lg bg-accent/15 text-accent-light flex items-center justify-center">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <div className="text-2xl font-bold font-mono text-accent flex items-center gap-1.5">
-                    <span>۱۰۰٪</span>
-                    <span className="text-xs text-muted-foreground">متوازن</span>
+                  <div className="text-2xl font-bold font-mono text-accent-light flex items-center gap-1.5">
+                    <span>{formatDigits('100%', lang)}</span>
+                    <span className="text-xs text-muted-foreground">{t.balanced}</span>
                   </div>
                   <span className="text-[11px] text-muted-foreground font-mono">
                     Assets = Liabilities + Equity
@@ -420,39 +458,41 @@ export default function App() {
             </div>
 
             {/* Quick Runway & Budget Alert Bar */}
-            <div className="card p-5 bg-gradient-to-l from-card via-card to-accent/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="card p-5 bg-gradient-to-r from-card via-card to-accent/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-accent" />
                   <h3 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                    <span>تقویم جلالی و دوره مالی</span>
-                    <span className="text-muted-foreground font-normal">({formatJalaliMonthName(selectedYear, selectedMonth)})</span>
+                    <span>{t.jalaliPeriodTitle}</span>
+                    <span className="text-muted-foreground font-normal">
+                      ({formatJalaliMonthName(selectedYear, selectedMonth, lang)})
+                    </span>
                   </h3>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-accent/15 text-accent font-bold font-mono border border-accent/30">
-                    ۱۴۰۳
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-accent/15 text-accent-light font-bold font-mono border border-accent/30">
+                    {formatDigits(selectedYear, lang)}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  پایش سرعت سوخت بودجه و محاسبات طول متغیر ماه‌های خورشیدی (۳۱ و ۳۰ روزه) فعال است.
+                  {t.jalaliPeriodDesc}
                 </p>
               </div>
 
               {budgetRunway && (
                 <div className="flex items-center gap-4 text-xs font-mono">
                   <div>
-                    <span className="text-muted-foreground block text-[10px]">روزهای باقی‌مانده</span>
+                    <span className="text-muted-foreground block text-[10px]">{t.daysRemaining}</span>
                     <span className="font-bold text-foreground">
-                      {toPersianDigits(budgetRunway.days_remaining)} از {toPersianDigits(budgetRunway.days_in_month)} روز
+                      {formatDigits(budgetRunway.days_remaining, lang)} {t.daysInMonth.replace('{total}', formatDigits(budgetRunway.days_in_month, lang))}
                     </span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block text-[10px]">شاخص سوخت</span>
+                    <span className="text-muted-foreground block text-[10px]">{t.burnVelocityIndex}</span>
                     <span
                       className={`font-bold ${
                         budgetRunway.burn_velocity_index > 1.05 ? 'text-rose-400' : 'text-emerald-400'
                       }`}
                     >
-                      {toPersianDigits(budgetRunway.burn_velocity_index)}
+                      {formatDigits(budgetRunway.burn_velocity_index, lang)}
                     </span>
                   </div>
                 </div>
@@ -466,14 +506,14 @@ export default function App() {
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-accent" />
-                    <span>کارت‌ها و حساب‌ها</span>
+                    <span>{t.registeredAccounts}</span>
                   </h3>
                   <button
                     onClick={() => setIsAddAccountOpen(true)}
-                    className="text-xs text-accent hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs text-accent-light hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>افزودن کارت</span>
+                    <span>{t.addCard}</span>
                   </button>
                 </div>
 
@@ -481,7 +521,7 @@ export default function App() {
                   {accounts.slice(0, 3).map((acc) => (
                     <div
                       key={acc.id}
-                      className="p-3.5 rounded-xl bg-card border border-border/80 flex items-center justify-between"
+                      className="p-3.5 rounded-xl bg-card border border-border/80 flex items-center justify-between hover:border-accent/30 transition-colors"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-accent">
@@ -490,12 +530,12 @@ export default function App() {
                         <div>
                           <span className="text-xs font-bold text-foreground block">{acc.name}</span>
                           <span className="text-[10px] text-muted-foreground font-mono">
-                            {acc.card_last_4 ? `...${acc.card_last_4}` : acc.bank_name || 'حساب'}
+                            {acc.card_last_4 ? `...${acc.card_last_4}` : acc.bank_name || 'Account'}
                           </span>
                         </div>
                       </div>
                       <span className="text-xs font-bold font-mono text-foreground">
-                        {toPersianDigits(acc.balance_formatted)}
+                        {formatKToman(acc.balance_ktoman, false, true, lang)}
                       </span>
                     </div>
                   ))}
@@ -507,20 +547,20 @@ export default function App() {
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <ListFilter className="w-4 h-4 text-accent" />
-                    <span>آخرین تراکنش‌های ثبت‌شده</span>
+                    <span>{t.recentTransactionsTitle}</span>
                   </h3>
                   <button
                     onClick={() => setActiveTab('transactions')}
-                    className="text-xs text-accent hover:underline cursor-pointer"
+                    className="text-xs text-accent-light hover:underline cursor-pointer"
                   >
-                    مشاهده همه ({toPersianDigits(transactions.length)})
+                    {t.viewAll} ({formatDigits(transactions.length, lang)})
                   </button>
                 </div>
 
-                <div className="bg-card border border-border/80 rounded-xl overflow-hidden">
+                <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-sm">
                   {transactions.length === 0 ? (
                     <div className="p-8 text-center text-muted-foreground text-xs">
-                      هنوز تراکنشی در این ماه ثبت نشده است. کلید [N] را برای ثبت سریع فشار دهید.
+                      {t.noTransactionsOverview}
                     </div>
                   ) : (
                     <div className="divide-y divide-border/40">
@@ -531,26 +571,26 @@ export default function App() {
                         >
                           <div className="flex items-center gap-3">
                             <span className="text-[11px] font-mono text-muted-foreground">
-                              {toPersianDigits(tx.jalali_date)}
+                              {formatDigits(tx.jalali_date, lang)}
                             </span>
                             <div>
                               <span className="text-xs font-semibold text-foreground block">
                                 {tx.description}
                               </span>
                               <span className="text-[10px] text-muted-foreground">
-                                {tx.category_name || 'متفرقه'} • {tx.source === 'SMS_PARSER' ? 'پیامک خودکار' : 'ثبت سریع'}
+                                {tx.category_name || 'General'} • {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}
                               </span>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-3">
                             <span className="text-xs font-mono font-bold text-foreground">
-                              {toPersianDigits(tx.amount_formatted)}
+                              {formatKToman(tx.amount_ktoman, false, true, lang)}
                             </span>
                             <button
                               onClick={() => handleDeleteTransaction(tx.id)}
                               className="text-muted-foreground hover:text-destructive p-1 rounded transition-colors cursor-pointer"
-                              title="حذف تراکنش"
+                              title={t.deleteTxTooltip}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -572,14 +612,16 @@ export default function App() {
             <div className="card p-5 flex items-center justify-between bg-gradient-to-r from-card via-card to-accent/5">
               <div>
                 <h3 className="font-bold text-base text-foreground">
-                  سوئیت کامل ۵ ابزار تحلیلی و گرافیکی فین‌فلو
+                  {t.tabAnalytics}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  بر مبنای داده‌های اتمیک ریال، ارائه کیلوتومان و تقویم خورشیدی رسمی
+                  {lang === 'fa'
+                    ? 'بر مبنای داده‌های اتمیک ریال، ارائه کیلوتومان و تقویم خورشیدی رسمی'
+                    : 'Atomic IRR ledger precision, k-Toman presentation & official Solar Hijri calendar'}
                 </p>
               </div>
-              <span className="text-xs bg-accent/15 text-accent px-3 py-1 rounded-full font-mono border border-accent/30 font-bold">
-                {formatJalaliMonthName(selectedYear, selectedMonth)}
+              <span className="text-xs bg-accent/15 text-accent-light px-3 py-1 rounded-full font-mono border border-accent/30 font-bold">
+                {formatJalaliMonthName(selectedYear, selectedMonth, lang)}
               </span>
             </div>
 
@@ -590,11 +632,11 @@ export default function App() {
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <Activity className="w-4 h-4 text-accent" />
-                    <span>نمودار جریان وجوه نقد (Sankey Flow)</span>
+                    <span>{t.sankeyTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">درآمد ➔ کارت‌ها ➔ هزینه‌ها</span>
+                  <span className="text-[10px] text-muted-foreground">{t.sankeyDesc}</span>
                 </div>
-                {sankeyData && <SankeyChart data={sankeyData} />}
+                {sankeyData && <SankeyChart data={sankeyData} lang={lang} />}
               </div>
 
               {/* Chart 5: Category Donut */}
@@ -602,11 +644,11 @@ export default function App() {
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <PieChart className="w-4 h-4 text-accent" />
-                    <span>نمودار آبشاری سهم دسته‌بندی‌ها (Category Donut)</span>
+                    <span>{t.donutTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">تفکیک مخارج</span>
+                  <span className="text-[10px] text-muted-foreground">{t.donutDesc}</span>
                 </div>
-                {categoryDonut && <CategoryDonutChart data={categoryDonut} />}
+                {categoryDonut && <CategoryDonutChart data={categoryDonut} lang={lang} />}
               </div>
             </div>
 
@@ -615,13 +657,13 @@ export default function App() {
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-accent" />
-                  <span>تقویم حرارتی خرج‌کرد خورشیدی (Jalali Heatmap)</span>
+                  <span>{t.heatmapTitle}</span>
                 </h4>
                 <span className="text-[10px] text-muted-foreground font-mono">
-                  ماه‌های متغیر ۳۱ / ۳۰ روزه خورشیدی
+                  {t.heatmapDesc}
                 </span>
               </div>
-              {heatmapData && <JalaliHeatmapChart data={heatmapData} />}
+              {heatmapData && <JalaliHeatmapChart data={heatmapData} lang={lang} />}
             </div>
 
             {/* Grid 3: Cumulative Burn vs Runway & Outliers Watchdog */}
@@ -631,11 +673,11 @@ export default function App() {
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <Flame className="w-4 h-4 text-accent" />
-                    <span>مخارج تجمعی در برابر خط بودجه (Cumulative Burn)</span>
+                    <span>{t.burnTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">پیش‌بینی تا پایان ماه</span>
+                  <span className="text-[10px] text-muted-foreground">{t.burnDesc}</span>
                 </div>
-                {cumulativeBurnData && <CumulativeBurnChart data={cumulativeBurnData} />}
+                {cumulativeBurnData && <CumulativeBurnChart data={cumulativeBurnData} lang={lang} />}
               </div>
 
               {/* Chart 4: Top Outliers Detection */}
@@ -643,11 +685,11 @@ export default function App() {
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-rose-400" />
-                    <span>دیده‌بان هزینه‌های درشت و ناهنجار (Top Outliers)</span>
+                    <span>{t.outliersTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">جهش‌های آماری بالای ۲.۵ برابر میانه</span>
+                  <span className="text-[10px] text-muted-foreground">{t.outliersDesc}</span>
                 </div>
-                <OutliersWatchdog outliers={outliers} />
+                <OutliersWatchdog outliers={outliers} lang={lang} />
               </div>
             </div>
           </div>
@@ -658,68 +700,68 @@ export default function App() {
           <div className="space-y-4 animate-fade-in">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
+                <Search className={`w-4 h-4 text-muted-foreground absolute ${lang === 'fa' ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2`} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="جستجو در شرح تراکنش‌ها..."
-                  className="w-full bg-card border border-border focus:border-accent rounded-lg py-2 pr-9 pl-3 text-xs text-foreground focus:outline-none"
+                  placeholder={t.searchPlaceholder}
+                  className={`w-full bg-card border border-border focus:border-accent rounded-lg py-2 ${lang === 'fa' ? 'pr-9 pl-3' : 'pl-9 pr-3'} text-xs text-foreground focus:outline-none`}
                 />
               </div>
 
               <button
                 onClick={() => setIsQuickEntryOpen(true)}
-                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center justify-center gap-1.5"
+                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center justify-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
-                <span>ثبت تراکنش جدید [N]</span>
+                <span>{t.quickEntryBtn} [N]</span>
               </button>
             </div>
 
             <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-right">
+                <table className={`w-full text-xs ${lang === 'fa' ? 'text-right' : 'text-left'}`}>
                   <thead className="bg-secondary/40 text-muted-foreground border-b border-border/60">
                     <tr>
-                      <th className="p-3.5 font-semibold">تاریخ جلالی</th>
-                      <th className="p-3.5 font-semibold">شرح تراکنش</th>
-                      <th className="p-3.5 font-semibold">دسته‌بندی</th>
-                      <th className="p-3.5 font-semibold">منبع ثبت</th>
-                      <th className="p-3.5 font-semibold">مبلغ به کیلوتومان</th>
-                      <th className="p-3.5 font-semibold text-center">عملیات</th>
+                      <th className="p-3.5 font-semibold">{t.dateLabel}</th>
+                      <th className="p-3.5 font-semibold">{t.noteField}</th>
+                      <th className="p-3.5 font-semibold">{t.categoryLabel}</th>
+                      <th className="p-3.5 font-semibold">{t.sourceLabel}</th>
+                      <th className="p-3.5 font-semibold">{t.amountLabel}</th>
+                      <th className="p-3.5 font-semibold text-center">{t.actionsLabel}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/40 font-sans">
                     {filteredTransactions.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                          هیچ تراکنشی مطابق با جستجو یافت نشد.
+                          {t.noTransactionsSearch}
                         </td>
                       </tr>
                     ) : (
                       filteredTransactions.map((tx) => (
                         <tr key={tx.id} className="hover:bg-secondary/20 transition-colors">
                           <td className="p-3.5 font-mono text-muted-foreground">
-                            {toPersianDigits(tx.jalali_date)}
+                            {formatDigits(tx.jalali_date, lang)}
                           </td>
                           <td className="p-3.5 font-semibold text-foreground">{tx.description}</td>
                           <td className="p-3.5">
                             <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[11px]">
-                              {tx.category_name || 'متفرقه'}
+                              {tx.category_name || 'General'}
                             </span>
                           </td>
                           <td className="p-3.5 text-muted-foreground text-[11px]">
-                            {tx.source === 'SMS_PARSER' ? 'پیامک خودکار' : 'ورود دستی'}
+                            {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}
                           </td>
                           <td className="p-3.5 font-mono font-bold text-foreground">
-                            {toPersianDigits(tx.amount_formatted)}
+                            {formatKToman(tx.amount_ktoman, false, true, lang)}
                           </td>
                           <td className="p-3.5 text-center">
                             <button
                               onClick={() => handleDeleteTransaction(tx.id)}
-                              className="text-muted-foreground hover:text-destructive p-1 rounded cursor-pointer"
-                              title="حذف سند"
+                              className="text-muted-foreground hover:text-destructive p-1 rounded cursor-pointer transition-colors"
+                              title={t.deleteTxTooltip}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -740,25 +782,25 @@ export default function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base text-foreground">
-                  کارت‌ها و حساب‌های بانکی متصل به لجر
+                  {t.accountsSectionTitle}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  تراز لحظه‌ای دارایی‌ها بر مبنای دفتر کل دوطرفه
+                  {t.accountsSectionDesc}
                 </p>
               </div>
 
               <button
                 onClick={() => setIsAddAccountOpen(true)}
-                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5"
+                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
-                <span>افزودن کارت یا حساب</span>
+                <span>{t.addAccountBtn}</span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {accounts.map((acc) => (
-                <BankCardItem key={acc.id} account={acc} />
+                <BankCardItem key={acc.id} account={acc} lang={lang} />
               ))}
             </div>
           </div>
@@ -770,25 +812,25 @@ export default function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base text-foreground">
-                  دفتر قرض و طلب (Debts & Loans Book)
+                  {t.debtsSectionTitle}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  مدیریت مطالبات و بدهی‌ها با اتصال مستقیم به گردش حساب‌ها و تسویه اتمیک
+                  {t.debtsSectionDesc}
                 </p>
               </div>
 
               <button
                 onClick={() => setIsQuickEntryOpen(true)}
-                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5"
+                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
-                <span>ثبت قرض یا طلب جدید</span>
+                <span>{t.addDebtBtn}</span>
               </button>
             </div>
 
             {debts.length === 0 ? (
               <div className="p-12 text-center text-muted-foreground text-xs rounded-2xl border border-dashed border-border/80">
-                هیچ قرض یا طلبی ثبت نشده است.
+                {t.noDebts}
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -797,6 +839,7 @@ export default function App() {
                     key={d.id}
                     debt={d}
                     onOpenSettle={(target) => setSettleDebtTarget(target)}
+                    lang={lang}
                   />
                 ))}
               </div>
@@ -810,41 +853,41 @@ export default function App() {
             <div className="card p-6 space-y-4">
               <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                 <Flame className="w-5 h-5 text-accent" />
-                <span>محاسبات نرخ سوخت بودجه در تقویم خورشیدی</span>
+                <span>{t.budgetHeaderTitle}</span>
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                فرمول‌های هوش مالی فین‌فلو با توجه به تعداد دقیق روزهای ماه‌های خورشیدی (۳۱ روز نیمه اول، ۳۰ روز نیمه دوم، ۲۹/۳۰ روز اسفند) سرعت سوخت نقدینگی و روز احتمالی اتمام بودجه را محاسبه و هشدار می‌دهند.
+                {t.budgetHeaderDesc}
               </p>
 
               {budgetRunway && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   <div className="bg-secondary/40 p-3 rounded-xl border border-border/60">
-                    <span className="text-[10px] text-muted-foreground block">سقف بودجه ماهانه</span>
+                    <span className="text-[10px] text-muted-foreground block">{t.monthlyBudgetCeiling}</span>
                     <span className="font-mono font-bold text-sm text-foreground">
-                      {formatKToman(budgetRunway.total_budget_ktoman, false, true)}
+                      {formatKToman(budgetRunway.total_budget_ktoman, false, true, lang)}
                     </span>
                   </div>
 
                   <div className="bg-secondary/40 p-3 rounded-xl border border-border/60">
-                    <span className="text-[10px] text-muted-foreground block">مخارج تا امروز</span>
+                    <span className="text-[10px] text-muted-foreground block">{t.spentSoFar}</span>
                     <span className="font-mono font-bold text-sm text-rose-400">
-                      {formatKToman(budgetRunway.spent_ktoman, false, true)}
+                      {formatKToman(budgetRunway.spent_ktoman, false, true, lang)}
                     </span>
                   </div>
 
                   <div className="bg-secondary/40 p-3 rounded-xl border border-border/60">
-                    <span className="text-[10px] text-muted-foreground block">سهمیه خرج روزانه مجاز</span>
+                    <span className="text-[10px] text-muted-foreground block">{t.dailyRunwayAllowance}</span>
                     <span className="font-mono font-bold text-sm text-emerald-400">
-                      {formatKToman(budgetRunway.daily_runway_ktoman, false, true)}
+                      {formatKToman(budgetRunway.daily_runway_ktoman, false, true, lang)}
                     </span>
                   </div>
 
                   <div className="bg-secondary/40 p-3 rounded-xl border border-border/60">
-                    <span className="text-[10px] text-muted-foreground block">تخمین روز اتمام بودجه</span>
+                    <span className="text-[10px] text-muted-foreground block">{t.budgetExhaustionEstimate}</span>
                     <span className="font-mono font-bold text-sm text-foreground">
                       {budgetRunway.days_to_exhaustion
-                        ? `روز ${toPersianDigits(budgetRunway.days_to_exhaustion)} ماه`
-                        : 'امن (بدون کسری)'}
+                        ? `${t.dayOfMonth.replace('{day}', formatDigits(budgetRunway.days_to_exhaustion, lang))}`
+                        : t.safeNoDeficit}
                     </span>
                   </div>
                 </div>
@@ -859,20 +902,22 @@ export default function App() {
         isOpen={isQuickEntryOpen}
         onClose={() => setIsQuickEntryOpen(false)}
         onSuccess={() => {
-          showToast('تراکنش با موفقیت در لجر دوطرفه ثبت شد.');
+          showToast(t.txCreatedSuccess);
           fetchData();
         }}
         accounts={accounts}
         categories={categories}
+        lang={lang}
       />
 
       <AddAccountModal
         isOpen={isAddAccountOpen}
         onClose={() => setIsAddAccountOpen(false)}
         onSuccess={() => {
-          showToast('حساب بانکی جدید با موفقیت اضافه شد.');
+          showToast(t.accountCreatedSuccess);
           fetchData();
         }}
+        lang={lang}
       />
 
       <SettleModal
@@ -880,15 +925,16 @@ export default function App() {
         isOpen={settleDebtTarget !== null}
         onClose={() => setSettleDebtTarget(null)}
         onSuccess={() => {
-          showToast('تسویه حساب در دفتر کل ثبت شد.');
+          showToast(t.debtSettledSuccess);
           fetchData();
         }}
         accounts={accounts}
+        lang={lang}
       />
 
       {/* Luxury Footer */}
       <footer className="border-t border-border/60 py-4 px-6 text-center text-xs text-muted-foreground">
-        FinFlow Persian Financial Platform — $10M Product Class Architecture • هسته لجر دوطرفه و تقویم بومی خورشیدی
+        {t.footerText}
       </footer>
     </div>
   );

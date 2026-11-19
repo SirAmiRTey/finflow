@@ -1,70 +1,88 @@
 import React from 'react';
 import ReactECharts from 'echarts-for-react';
 import { CategoryDonutDTO } from '../lib/api';
-import { toPersianDigits } from '../lib/currency';
+import { formatDigits } from '../lib/currency';
+import { Language, translations } from '../lib/i18n';
 
 interface CategoryDonutChartProps {
   data: CategoryDonutDTO;
+  lang?: Language;
 }
 
-export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ data }) => {
+export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ data, lang = 'en' }) => {
+  const t = translations[lang];
+
   if (!data || !data.series || data.series.length === 0) {
     return (
       <div className="h-64 flex flex-col items-center justify-center text-muted-foreground text-xs gap-1">
-        <p>هنوز هزینه‌ای در دسته‌بندی‌ها ثبت نشده است.</p>
+        <p>{t.noDonutData}</p>
       </div>
     );
   }
+
+  const totalDisplay = lang === 'fa'
+    ? data.total_formatted
+    : `${data.total_ktoman.toLocaleString('en-US')} k-Toman`;
 
   const option = {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'item',
-      backgroundColor: '#0E1223',
+      backgroundColor: '#0F172A',
       borderColor: '#334155',
-      textStyle: { color: '#F8FAFC', fontFamily: 'Vazirmatn, sans-serif' },
+      textStyle: {
+        color: '#F8FAFC',
+        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+      },
       formatter: (p: any) => {
-        return `<div dir="rtl">
+        const dir = lang === 'fa' ? 'rtl' : 'ltr';
+        const unit = lang === 'fa' ? 'ک.ت' : 'k-Toman';
+        return `<div dir="${dir}">
           <b>${p.name}</b><br/>
-          مبلغ: <span style="color:#22C55E;font-weight:bold">${toPersianDigits(p.value)} ک.ت</span><br/>
-          سهم: <b>${toPersianDigits(p.percent.toFixed(1))}٪</b>
+          ${t.donutAmount}: <span style="color:#818CF8;font-weight:bold">${formatDigits(p.value.toLocaleString('en-US'), lang)} ${unit}</span><br/>
+          ${t.donutShare}: <b>${formatDigits(p.percent.toFixed(1), lang)}%</b>
         </div>`;
       },
     },
     legend: {
       orient: 'vertical',
-      right: '2%',
+      right: lang === 'fa' ? '2%' : 'auto',
+      left: lang === 'en' ? '68%' : 'auto',
       top: 'center',
-      textStyle: { color: '#F8FAFC', fontFamily: 'Vazirmatn, sans-serif', fontSize: 12 },
+      textStyle: {
+        color: '#F8FAFC',
+        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontSize: 11,
+      },
       formatter: (name: string) => name,
     },
     series: [
       {
-        name: 'دسته‌بندی مخارج',
+        name: t.donutTitle,
         type: 'pie',
         radius: ['52%', '78%'],
-        center: ['35%', '50%'],
+        center: [lang === 'fa' ? '35%' : '35%', '50%'],
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 8,
-          borderColor: '#020617',
+          borderColor: '#030712',
           borderWidth: 3,
         },
         label: {
           show: true,
           position: 'center',
-          formatter: () => `{total|${toPersianDigits(data.total_formatted)}}\n{sub|مجموع مخارج ماه}`,
+          formatter: () => `{total|${totalDisplay}}\n{sub|${t.totalMonthExpense}}`,
           rich: {
             total: {
-              fontSize: 18,
+              fontSize: 16,
               fontWeight: 'bold',
               color: '#F8FAFC',
-              fontFamily: 'Vazirmatn, sans-serif',
+              fontFamily: 'monospace',
             },
             sub: {
-              fontSize: 11,
+              fontSize: 10,
               color: '#94A3B8',
-              fontFamily: 'Vazirmatn, sans-serif',
+              fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
               padding: [4, 0, 0, 0],
             },
           },

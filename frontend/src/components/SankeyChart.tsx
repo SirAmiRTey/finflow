@@ -1,31 +1,35 @@
 import React from 'react';
 import ReactECharts from 'echarts-for-react';
 import { SankeyDTO } from '../lib/api';
-import { toPersianDigits } from '../lib/currency';
+import { formatDigits } from '../lib/currency';
+import { Language, translations } from '../lib/i18n';
 
 interface SankeyChartProps {
   data: SankeyDTO;
+  lang?: Language;
 }
 
-export const SankeyChart: React.FC<SankeyChartProps> = ({ data }) => {
+export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) => {
+  const t = translations[lang];
+
   if (!data || data.nodes.length === 0 || data.links.length === 0) {
     return (
       <div className="h-72 flex flex-col items-center justify-center text-muted-foreground text-xs gap-2">
-        <p>داده‌های جریان نقدینگی (درآمد به حساب‌ها به هزینه‌ها) برای این ماه کافی نیست.</p>
+        <p>{t.noSankeyData}</p>
         <span className="text-[11px] text-muted-foreground/70">
-          با ثبت چند تراکنش، نمودار سانکی جریان وجوه را نمایش خواهد داد.
+          {t.noSankeyDataSub}
         </span>
       </div>
     );
   }
 
-  // Color mapping based on node type/depth
+  // Modern Electric Indigo / Neo-Cyan / Mint / Rose color mapping
   const coloredNodes = data.nodes.map((node) => {
-    let itemColor = '#38BDF8'; // Tier 2: Accounts (Sky)
+    let itemColor = '#06B6D4'; // Tier 2: Accounts (Neo-Cyan)
     if (node.depth === 0) {
-      itemColor = '#22C55E'; // Tier 1: Income (Emerald)
+      itemColor = '#6366F1'; // Tier 1: Income / Inflows (Electric Indigo)
     } else if (node.depth === 2) {
-      itemColor = '#F97316'; // Tier 3: Expenses (Orange)
+      itemColor = '#F43F5E'; // Tier 3: Expenses (Rose Outflow)
     }
     return {
       name: node.name,
@@ -41,18 +45,19 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data }) => {
     tooltip: {
       trigger: 'item',
       triggerOn: 'mousemove',
-      backgroundColor: '#0E1223',
+      backgroundColor: '#0F172A',
       borderColor: '#334155',
       textStyle: {
         color: '#F8FAFC',
-        fontFamily: 'Vazirmatn, sans-serif',
+        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
       },
       formatter: (params: any) => {
-        const valFormatted = `${toPersianDigits(params.value.toLocaleString('en-US'))} ک.ت`;
+        const valFormatted = `${formatDigits(params.value.toLocaleString('en-US'), lang)} ${lang === 'fa' ? 'ک.ت' : 'k-Toman'}`;
+        const dir = lang === 'fa' ? 'rtl' : 'ltr';
         if (params.dataType === 'edge') {
-          return `<div dir="rtl"><b>${params.data.source}</b> ➔ <b>${params.data.target}</b><br/>مبلغ جریان: <span style="color:#22C55E;font-weight:bold">${valFormatted}</span></div>`;
+          return `<div dir="${dir}"><b>${params.data.source}</b> ➔ <b>${params.data.target}</b><br/>${t.sankeyFlowAmount}: <span style="color:#818CF8;font-weight:bold">${valFormatted}</span></div>`;
         }
-        return `<div dir="rtl"><b>${params.name}</b><br/>حجم: <span style="color:#22C55E;font-weight:bold">${valFormatted}</span></div>`;
+        return `<div dir="${dir}"><b>${params.name}</b><br/>${t.sankeyVolume}: <span style="color:#818CF8;font-weight:bold">${valFormatted}</span></div>`;
       },
     },
     series: [
@@ -60,7 +65,7 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data }) => {
         type: 'sankey',
         layout: 'none',
         emphasis: { focus: 'adjacency' },
-        nodeAlign: 'right',
+        nodeAlign: lang === 'fa' ? 'right' : 'left',
         nodeWidth: 16,
         nodeGap: 14,
         lineStyle: {
@@ -69,9 +74,9 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data }) => {
           opacity: 0.35,
         },
         label: {
-          position: 'left',
+          position: lang === 'fa' ? 'left' : 'right',
           color: '#F8FAFC',
-          fontFamily: 'Vazirmatn, sans-serif',
+          fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
           fontSize: 12,
         },
         data: coloredNodes,

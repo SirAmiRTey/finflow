@@ -6,10 +6,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: '#020617',
+        background: '#030712',
         foreground: '#F8FAFC',
         primary: {
-          DEFAULT: '#0F172A',
+          DEFAULT: '#0B0F19',
           foreground: '#FFFFFF',
         },
         secondary: {
@@ -17,36 +17,39 @@ const config: Config = {
           foreground: '#FFFFFF',
         },
         accent: {
-          DEFAULT: '#22C55E',
-          foreground: '#0F172A',
+          DEFAULT: '#6366F1',
+          hover: '#4F46E5',
+          light: '#818CF8',
+          foreground: '#FFFFFF',
         },
         card: {
-          DEFAULT: '#0E1223',
+          DEFAULT: '#0F172A',
           foreground: '#F8FAFC',
         },
         muted: {
-          DEFAULT: '#1A1E2F',
+          DEFAULT: '#1E293B',
           foreground: '#94A3B8',
         },
         border: '#334155',
-        ring: '#22C55E',
+        ring: '#6366F1',
         status: {
-          profit: '#22C55E',
-          expense: '#EF4444',
+          profit: '#10B981',
+          expense: '#F43F5E',
           warning: '#F59E0B',
-          info: '#3B82F6',
+          info: '#06B6D4',
         },
       },
       fontFamily: {
-        sans: ['Vazirmatn', 'Fira Sans', 'system-ui', 'sans-serif'],
+        sans: ['Fira Sans', 'Vazirmatn', 'system-ui', 'sans-serif'],
         mono: ['Fira Code', 'monospace'],
-        heading: ['Fira Code', 'Vazirmatn', 'sans-serif'],
+        heading: ['Fira Code', 'Fira Sans', 'Vazirmatn', 'sans-serif'],
       },
       boxShadow: {
         'sm': 'var(--shadow-sm)',
         'md': 'var(--shadow-md)',
         'lg': 'var(--shadow-lg)',
         'xl': 'var(--shadow-xl)',
+        'glow': '0 0 20px rgba(99, 102, 241, 0.35)',
       },
       spacing: {
         'xs': 'var(--space-xs)',

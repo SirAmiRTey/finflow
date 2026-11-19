@@ -1,51 +1,59 @@
 import React from 'react';
 import { JalaliHeatmapDTO } from '../lib/api';
-import { toPersianDigits } from '../lib/currency';
+import { formatDigits } from '../lib/currency';
+import { Language, translations } from '../lib/i18n';
 
 interface JalaliHeatmapChartProps {
   data: JalaliHeatmapDTO;
+  lang?: Language;
 }
 
-export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data }) => {
+export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, lang = 'en' }) => {
+  const t = translations[lang];
+
   if (!data || !data.daily_data) {
-    return <div className="text-xs text-muted-foreground">اطلاعات تقویم بارگذاری نشد.</div>;
+    return <div className="text-xs text-muted-foreground">{t.noBurnData}</div>;
   }
 
   const maxSpend = Math.max(...data.daily_data.map((d) => d.amount_ktoman), 100);
 
   const getHeatmapColor = (amount: number) => {
-    if (amount === 0) return 'bg-muted/40 border-border/50 text-muted-foreground';
+    if (amount === 0) return 'bg-muted/30 border-border/40 text-muted-foreground';
     const ratio = amount / maxSpend;
-    if (ratio < 0.25) return 'bg-emerald-950/60 border-emerald-800 text-emerald-400';
-    if (ratio < 0.5) return 'bg-emerald-800/80 border-emerald-600 text-emerald-200';
-    if (ratio < 0.75) return 'bg-amber-800/80 border-amber-500 text-amber-200';
-    return 'bg-rose-900/90 border-rose-500 text-rose-200 shadow-sm';
+    if (ratio < 0.25) return 'bg-indigo-950/60 border-indigo-800 text-indigo-300';
+    if (ratio < 0.5) return 'bg-indigo-800/80 border-indigo-600 text-indigo-100 shadow-sm';
+    if (ratio < 0.75) return 'bg-amber-900/80 border-amber-600 text-amber-100 shadow-sm';
+    return 'bg-rose-900/90 border-rose-500 text-rose-100 shadow-glow';
   };
+
+  const unit = lang === 'fa' ? 'ک.ت' : 'k-Toman';
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-11 gap-2">
         {data.daily_data.map((item) => {
           const colorClass = getHeatmapColor(item.amount_ktoman);
+          const title = `${t.dayLabel} ${item.day}: ${item.amount_ktoman} ${unit} (${item.count} ${t.txCount})`;
+
           return (
             <div
               key={item.day}
               className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all hover:scale-105 cursor-pointer ${colorClass}`}
-              title={`روز ${item.day}: ${item.amount_ktoman} ک.ت (${item.count} تراکنش)`}
+              title={title}
             >
               <div className="flex items-center justify-between text-[11px] font-bold">
-                <span>روز {toPersianDigits(item.day)}</span>
+                <span>{t.dayLabel} {formatDigits(item.day, lang)}</span>
                 {item.count > 0 && (
-                  <span className="text-[9px] px-1 rounded-full bg-black/40">
-                    {toPersianDigits(item.count)}
+                  <span className="text-[9px] px-1 rounded-full bg-black/40 font-mono">
+                    {formatDigits(item.count, lang)}
                   </span>
                 )}
               </div>
               <div className="mt-2 text-left">
                 <span className="text-xs font-mono font-bold block">
-                  {item.amount_ktoman > 0 ? `${toPersianDigits(item.amount_ktoman)}` : '۰'}
+                  {item.amount_ktoman > 0 ? formatDigits(item.amount_ktoman, lang) : formatDigits(0, lang)}
                 </span>
-                <span className="text-[9px] opacity-75">ک.ت</span>
+                <span className="text-[9px] opacity-75">{unit}</span>
               </div>
             </div>
           );
@@ -54,15 +62,15 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data }) 
 
       {/* Legend */}
       <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
-        <span>شدت خرج‌کرد روزهای ماه جلالی ({toPersianDigits(data.days_in_month)} روز)</span>
+        <span>{t.heatmapLegend.replace('{days}', formatDigits(data.days_in_month, lang))}</span>
         <div className="flex items-center gap-1.5 text-[10px]">
-          <span>کمتر</span>
+          <span>{t.heatmapLess}</span>
           <div className="w-3.5 h-3.5 rounded bg-muted/40 border border-border" />
-          <div className="w-3.5 h-3.5 rounded bg-emerald-950/60 border border-emerald-800" />
-          <div className="w-3.5 h-3.5 rounded bg-emerald-800/80 border border-emerald-600" />
-          <div className="w-3.5 h-3.5 rounded bg-amber-800/80 border border-amber-500" />
+          <div className="w-3.5 h-3.5 rounded bg-indigo-950/60 border border-indigo-800" />
+          <div className="w-3.5 h-3.5 rounded bg-indigo-800/80 border border-indigo-600" />
+          <div className="w-3.5 h-3.5 rounded bg-amber-900/80 border border-amber-600" />
           <div className="w-3.5 h-3.5 rounded bg-rose-900/90 border border-rose-500" />
-          <span>بیشتر</span>
+          <span>{t.heatmapMore}</span>
         </div>
       </div>
     </div>

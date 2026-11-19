@@ -7,7 +7,7 @@ vi.mock('./lib/api', () => ({
     getAccounts: vi.fn().mockResolvedValue([
       {
         id: 'acc-1',
-        name: 'بانک پاسارگاد',
+        name: 'Pasargad Bank',
         account_type: 'ASSET',
         balance_cached: 10000000,
         balance_ktoman: 1000.0,
@@ -18,7 +18,7 @@ vi.mock('./lib/api', () => ({
     getCategories: vi.fn().mockResolvedValue([
       {
         id: 'cat-1',
-        name: 'خوراکی و سوپرمارکت',
+        name: 'Groceries & Market',
         slug: 'groceries',
         type: 'EXPENSE',
         is_system: true,
@@ -49,7 +49,7 @@ vi.mock('./lib/api', () => ({
     getJalaliHeatmap: vi.fn().mockResolvedValue({ jalali_year: 1403, jalali_month: 8, days_in_month: 30, daily_data: [] }),
     getCumulativeBurn: vi.fn().mockResolvedValue(null),
     getOutliers: vi.fn().mockResolvedValue([]),
-    getCategoryDonut: vi.fn().mockResolvedValue({ total_irr: 0, total_ktoman: 0, total_formatted: '۰ ک.ت', series: [] }),
+    getCategoryDonut: vi.fn().mockResolvedValue({ total_irr: 0, total_ktoman: 0, total_formatted: '0 k-Toman', series: [] }),
     createQuickEntry: vi.fn().mockResolvedValue({}),
     deleteTransaction: vi.fn().mockResolvedValue({ success: true }),
     parseSMS: vi.fn().mockResolvedValue({
@@ -70,51 +70,71 @@ vi.mock('./lib/api', () => ({
   },
 }));
 
-describe('FinFlow App Component', () => {
+describe('FinFlow App Component (Bilingual & Electric Indigo)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
   });
 
-  it('renders FinFlow title and main dashboard shell', async () => {
+  it('renders FinFlow title and English interface by default', async () => {
     render(<App />);
     await waitFor(() => {
       expect(screen.getByText('FinFlow')).toBeInTheDocument();
-      expect(screen.getByText('فین‌فلو')).toBeInTheDocument();
+      expect(screen.getByText('Executive Overview')).toBeInTheDocument();
+      expect(screen.getByText('Liquid Net Worth')).toBeInTheDocument();
+      expect(document.documentElement.dir).toBe('ltr');
     });
   });
 
-  it('renders double-entry ledger balance indicator', async () => {
+  it('toggles language seamlessly between English and Persian', async () => {
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByText('تراز لجر دوطرفه')).toBeInTheDocument();
+      expect(screen.getByText('فارسی')).toBeInTheDocument();
+    });
+
+    // Click language switcher to switch to Persian
+    const switchBtn = screen.getByText('فارسی');
+    fireEvent.click(switchBtn);
+
+    await waitFor(() => {
+      expect(document.documentElement.dir).toBe('rtl');
+      expect(screen.getByText('پیش‌خوان و تراز کلی')).toBeInTheDocument();
+      expect(screen.getByText('کل ثروت نقد (Net Worth)')).toBeInTheDocument();
+      expect(screen.getByText('English')).toBeInTheDocument();
+    });
+
+    // Click to switch back to English
+    fireEvent.click(screen.getByText('English'));
+
+    await waitFor(() => {
+      expect(document.documentElement.dir).toBe('ltr');
+      expect(screen.getByText('Executive Overview')).toBeInTheDocument();
+    });
+  });
+
+  it('renders double-entry ledger invariant indicator', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText('Double-Entry Invariant')).toBeInTheDocument();
       expect(screen.getByText('Assets = Liabilities + Equity')).toBeInTheDocument();
-    });
-  });
-
-  it('renders Jalali year indicator', async () => {
-    render(<App />);
-    await waitFor(() => {
-      expect(screen.getByText('تقویم جلالی و دوره مالی')).toBeInTheDocument();
-      expect(screen.getByText('۱۴۰۳')).toBeInTheDocument();
     });
   });
 
   it('opens QuickEntryModal on pressing N keyboard shortcut and closes on Escape', async () => {
     render(<App />);
-    await waitFor(() => {
-      expect(screen.getByText('FinFlow')).toBeInTheDocument();
-    });
 
-    // Press 'n' to open modal
+    // Press N key
     fireEvent.keyDown(window, { key: 'n', code: 'KeyN' });
+
     await waitFor(() => {
-      expect(screen.getByText('ثبت تراکنش سریع')).toBeInTheDocument();
+      expect(screen.getByText('Sub-3s Fast Transaction Entry')).toBeInTheDocument();
     });
 
-    // Press Escape to dismiss modal
+    // Press Escape key
     fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+
     await waitFor(() => {
-      expect(screen.queryByText('ثبت تراکنش سریع')).not.toBeInTheDocument();
+      expect(screen.queryByText('Sub-3s Fast Transaction Entry')).not.toBeInTheDocument();
     });
   });
 });

@@ -3,22 +3,24 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: #0F172A;
+  --color-primary: #0B0F19;
   --color-on-primary: #FFFFFF;
   --color-secondary: #1E293B;
   --color-on-secondary: #FFFFFF;
-  --color-accent: #22C55E;
-  --color-on-accent: #0F172A;
-  --color-background: #020617;
+  --color-accent: #6366F1;
+  --color-accent-hover: #4F46E5;
+  --color-accent-light: #818CF8;
+  --color-on-accent: #FFFFFF;
+  --color-background: #030712;
   --color-foreground: #F8FAFC;
-  --color-card: #0E1223;
+  --color-card: #0F172A;
   --color-card-foreground: #F8FAFC;
-  --color-muted: #1A1E2F;
+  --color-muted: #1E293B;
   --color-muted-foreground: #94A3B8;
   --color-border: #334155;
-  --color-destructive: #EF4444;
-  --color-on-destructive: #000000;
-  --color-ring: #22C55E;
+  --color-destructive: #F43F5E;
+  --color-on-destructive: #FFFFFF;
+  --color-ring: #6366F1;
 
   --space-xs: 4px;
   --space-sm: 8px;
@@ -28,21 +30,29 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
-  --shadow-md: 0 4px 6px rgba(0,0,0,0.3);
-  --shadow-lg: 0 10px 15px rgba(0,0,0,0.4);
-  --shadow-xl: 0 20px 25px rgba(0,0,0,0.5);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.4);
+  --shadow-lg: 0 10px 15px rgba(0,0,0,0.5);
+  --shadow-xl: 0 20px 25px rgba(0,0,0,0.6);
 }
 
 body {
   margin: 0;
   background-color: var(--color-background);
   color: var(--color-foreground);
-  font-family: 'Vazirmatn', 'Fira Sans', system-ui, sans-serif;
-  direction: rtl;
+  font-family: 'Fira Sans', 'Vazirmatn', system-ui, sans-serif;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* LTR / RTL Direction Support */
+[dir="rtl"] body, body[dir="rtl"] {
+  font-family: 'Vazirmatn', 'Fira Sans', system-ui, sans-serif;
+}
+
+[dir="ltr"] body, body[dir="ltr"] {
+  font-family: 'Fira Sans', system-ui, sans-serif;
 }
 
 /* Scrollbar customization for dark theme */
@@ -52,7 +62,7 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #020617;
+  background: #030712;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -61,13 +71,13 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #475569;
 }
 
 /* Master Component Specifications */
 .btn-primary {
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+  color: #FFFFFF;
   padding: 10px 20px;
   border-radius: 8px;
   font-weight: 600;
@@ -77,16 +87,19 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .btn-primary:hover {
-  opacity: 0.9;
+  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
   transform: translateY(-1px);
 }
 
 .btn-secondary {
-  background-color: transparent;
-  color: var(--color-foreground);
+  background-color: #1E293B;
+  color: #F8FAFC;
   border: 1px solid var(--color-border);
   padding: 10px 20px;
   border-radius: 8px;
@@ -100,8 +113,8 @@ body {
 }
 
 .btn-secondary:hover {
-  border-color: var(--color-muted-foreground);
-  background-color: var(--color-muted);
+  border-color: #6366F1;
+  background-color: #27354E;
 }
 
 .card {
@@ -114,6 +127,6 @@ body {
 }
 
 .card:hover {
-  border-color: rgba(34, 197, 94, 0.4);
-  box-shadow: var(--shadow-lg);
+  border-color: rgba(99, 102, 241, 0.5);
+  box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.15);
 }

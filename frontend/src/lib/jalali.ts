@@ -1,7 +1,7 @@
 import jalaali from 'jalaali-js';
 import { toPersianDigits } from './currency';
 
-export const JALALI_MONTH_NAMES = [
+export const JALALI_MONTH_NAMES_FA = [
   'فروردین',
   'اردیبهشت',
   'خرداد',
@@ -15,6 +15,23 @@ export const JALALI_MONTH_NAMES = [
   'بهمن',
   'اسفند',
 ];
+
+export const JALALI_MONTH_NAMES_EN = [
+  'Farvardin',
+  'Ordibehesht',
+  'Khordad',
+  'Tir',
+  'Mordad',
+  'Shahrivar',
+  'Mehr',
+  'Aban',
+  'Azar',
+  'Dey',
+  'Bahman',
+  'Esfand',
+];
+
+export const JALALI_MONTH_NAMES = JALALI_MONTH_NAMES_FA;
 
 export function getCurrentJalali(): { year: number; month: number; day: number; formatted: string } {
   const now = new Date();
@@ -32,7 +49,12 @@ export function getDaysInJalaliMonth(year: number, month: number): number {
   return jalaali.jalaaliMonthLength(year, month);
 }
 
-export function formatJalaliMonthName(year: number, month: number): string {
-  const monthName = JALALI_MONTH_NAMES[month - 1] || '';
-  return `${monthName} ${toPersianDigits(year)}`;
+export function formatJalaliMonthName(year: number, month: number, lang: 'en' | 'fa' = 'en'): string {
+  if (lang === 'fa') {
+    const monthName = JALALI_MONTH_NAMES_FA[month - 1] || '';
+    return `${monthName} ${toPersianDigits(year)}`;
+  } else {
+    const monthName = JALALI_MONTH_NAMES_EN[month - 1] || '';
+    return `${monthName} ${year}`;
+  }
 }

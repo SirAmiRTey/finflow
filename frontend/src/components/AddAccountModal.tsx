@@ -1,20 +1,24 @@
 import React, { useState } from 'react';
 import { X, CreditCard, Plus, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '../lib/api';
+import { Language, translations } from '../lib/i18n';
 
 interface AddAccountModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  lang?: Language;
 }
 
 export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  lang = 'en',
 }) => {
   if (!isOpen) return null;
 
+  const t = translations[lang];
   const [name, setName] = useState<string>('');
   const [bankName, setBankName] = useState<string>('PASARGAD');
   const [cardNumber, setCardNumber] = useState<string>('');
@@ -26,7 +30,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('نام حساب یا کارت الزامی است.');
+      setError(t.accountNameRequired);
       return;
     }
 
@@ -51,7 +55,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || 'خطا در افزودن حساب.');
+      setError(err.message || 'Error adding account.');
     } finally {
       setLoading(false);
     }
@@ -63,7 +67,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
         <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30">
           <h3 className="font-bold text-base text-foreground flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-accent" />
-            <span>افزودن حساب یا کارت بانکی</span>
+            <span>{t.newAccountTitle}</span>
           </h3>
           <button
             onClick={onClose}
@@ -82,122 +86,117 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
           )}
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">نوع دارایی:</label>
+            <label className="text-xs font-semibold text-foreground">{t.assetTypeLabel}</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setSubtype('BANK')}
                 className={`py-2 text-xs font-bold rounded-lg border cursor-pointer ${
                   subtype === 'BANK'
-                    ? 'bg-accent/15 text-accent border-accent/40'
+                    ? 'bg-accent/15 text-accent border-accent/40 shadow-sm'
                     : 'bg-muted/40 text-muted-foreground border-border'
                 }`}
               >
-                کارت / حساب بانکی
+                {t.assetTypeBank}
               </button>
               <button
                 type="button"
                 onClick={() => setSubtype('CASH')}
                 className={`py-2 text-xs font-bold rounded-lg border cursor-pointer ${
                   subtype === 'CASH'
-                    ? 'bg-accent/15 text-accent border-accent/40'
+                    ? 'bg-accent/15 text-accent border-accent/40 shadow-sm'
                     : 'bg-muted/40 text-muted-foreground border-border'
                 }`}
               >
-                کیف پول نقد
+                {t.assetTypeCash}
               </button>
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">نام حساب یا کارت:</label>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">{t.accountName}:</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="مثال: پاسارگاد اصلی / بلو بانک"
-              className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs text-foreground focus:outline-none"
+              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+              placeholder={lang === 'fa' ? 'مثال: کارت اصلی، کیف نقدی گاوصندوق...' : 'e.g. Primary Debit, Safe Cash...'}
               required
             />
           </div>
 
           {subtype === 'BANK' && (
             <>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">بانک صادرکننده:</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">{t.bankName}:</label>
                 <select
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
-                  className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs text-foreground focus:outline-none cursor-pointer"
+                  className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
                 >
-                  <option value="PASARGAD">بانک پاسارگاد (ویپاد)</option>
-                  <option value="SAMAN">بانک سامان (بلو بانک)</option>
-                  <option value="MELLAT">بانک ملت</option>
-                  <option value="MELLI">بانک ملی ایران (بام)</option>
-                  <option value="TEJARAT">بانک تجارت</option>
-                  <option value="RESALAT">قرض‌الحسنه رسالت</option>
-                  <option value="SADERAT">بانک صادرات</option>
-                  <option value="PARSIAN">بانک پارسیان</option>
-                  <option value="SEPAH">بانک سپه</option>
+                  <option value="PASARGAD" className="bg-card text-foreground">{lang === 'fa' ? 'بانک پاسارگاد (Vpod)' : 'Pasargad Bank'}</option>
+                  <option value="SAMAN" className="bg-card text-foreground">{lang === 'fa' ? 'بلوبانک / بانک سامان' : 'Blu / Saman Bank'}</option>
+                  <option value="MELLAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک ملت' : 'Mellat Bank'}</option>
+                  <option value="MELLI" className="bg-card text-foreground">{lang === 'fa' ? 'بانک ملی ایران' : 'Bank Melli'}</option>
+                  <option value="TEJARAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک تجارت' : 'Tejarat Bank'}</option>
+                  <option value="SADERAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک صادرات' : 'Saderat Bank'}</option>
+                  <option value="SEPAH" className="bg-card text-foreground">{lang === 'fa' ? 'بانک سپه' : 'Sepah Bank'}</option>
+                  <option value="RESALAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک رسالت' : 'Resalat Bank'}</option>
+                  <option value="OTHER" className="bg-card text-foreground">{lang === 'fa' ? 'سایر بانک‌ها' : 'Other Bank'}</option>
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">شماره کارت ۱۶ رقمی (اختیاری):</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">{t.cardLast4} (۱۶ رقم یا ۴ رقم):</label>
                 <input
                   type="text"
+                  maxLength={19}
                   value={cardNumber}
                   onChange={(e) => setCardNumber(e.target.value)}
-                  placeholder="6104331234567890"
-                  maxLength={19}
-                  className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs font-mono text-foreground focus:outline-none direction-ltr text-right"
+                  className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs font-mono text-foreground focus:outline-none text-left dir-ltr"
+                  placeholder="5022 2910 1234 5678"
                 />
               </div>
             </>
           )}
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">موجودی اولیه به کیلوتومان (k-Toman):</label>
-            <div className="relative">
-              <input
-                type="number"
-                step="any"
-                value={initialBalanceKToman}
-                onChange={(e) => setInitialBalanceKToman(e.target.value)}
-                placeholder="0"
-                className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs font-mono font-bold text-foreground focus:outline-none"
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                ک.ت
-              </span>
-            </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">{t.initialBalance}:</label>
+            <input
+              type="number"
+              step="any"
+              value={initialBalanceKToman}
+              onChange={(e) => setInitialBalanceKToman(e.target.value)}
+              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-sm font-mono text-foreground focus:outline-none text-left dir-ltr"
+              placeholder="0"
+            />
+            <span className="text-[10px] text-muted-foreground block">{t.amountHelp}</span>
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-border/40">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-secondary text-xs py-2 px-4 cursor-pointer"
-              disabled={loading}
-            >
-              انصراف
-            </button>
+          <div className="pt-2 flex items-center gap-3">
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary text-xs py-2 px-5 cursor-pointer flex items-center gap-1.5"
+              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer shadow-glow flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>در حال افزودن...</span>
+                  <span>{t.recording}</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  <span>ایجاد حساب</span>
+                  <span>{t.saveAccountBtn}</span>
                 </>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-secondary text-xs py-2.5 px-4 cursor-pointer"
+            >
+              {t.cancelBtn}
             </button>
           </div>
         </form>
