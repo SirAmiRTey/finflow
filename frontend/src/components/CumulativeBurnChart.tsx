@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { CumulativeBurnDTO } from '../lib/api';
 import { formatDigits } from '../lib/currency';
@@ -11,6 +11,15 @@ interface CumulativeBurnChartProps {
 
 export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, lang = 'en' }) => {
   const t = translations[lang];
+  const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 640);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   if (!data || !data.days) {
     return <div className="text-xs text-muted-foreground">{t.noBurnData}</div>;
@@ -22,8 +31,8 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#0F172A',
-      borderColor: '#334155',
+      backgroundColor: '#0D1424',
+      borderColor: '#1E2B45',
       textStyle: {
         color: '#F8FAFC',
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
@@ -45,8 +54,9 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     legend: {
       data: [t.actualSpendLegend, t.idealSpendLegend, t.projectedSpendLegend],
       textStyle: {
-        color: '#94A3B8',
+        color: '#8B9BB4',
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontSize: isMobile ? 10 : 12,
       },
       top: 0,
       left: 'center',
@@ -55,24 +65,25 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
       left: '3%',
       right: '4%',
       bottom: '5%',
-      top: '15%',
+      top: isMobile ? '20%' : '15%',
       containLabel: true,
     },
     xAxis: {
       type: 'category',
       data: data.days.map((d) => `${t.dayLabel} ${d}`),
-      axisLine: { lineStyle: { color: '#334155' } },
+      axisLine: { lineStyle: { color: '#1E2B45' } },
       axisLabel: {
-        color: '#94A3B8',
+        color: '#8B9BB4',
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        interval: isMobile ? 4 : 2,
         formatter: (v: string) => formatDigits(v.replace(/[^0-9]/g, ''), lang),
       },
     },
     yAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#1E293B' } },
+      splitLine: { lineStyle: { color: '#141D30' } },
       axisLabel: {
-        color: '#94A3B8',
+        color: '#8B9BB4',
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
         formatter: (v: number) => `${formatDigits(v, lang)} ${unit}`,
       },
@@ -83,8 +94,8 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
         type: 'line',
         smooth: true,
         data: data.actual_spend,
-        lineStyle: { color: '#6366F1', width: 3 },
-        itemStyle: { color: '#6366F1' },
+        lineStyle: { color: '#00F0FF', width: 3 },
+        itemStyle: { color: '#00F0FF' },
         areaStyle: {
           color: {
             type: 'linear',
@@ -93,8 +104,8 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(99, 102, 241, 0.4)' },
-              { offset: 1, color: 'rgba(99, 102, 241, 0.0)' },
+              { offset: 0, color: 'rgba(0, 240, 255, 0.35)' },
+              { offset: 1, color: 'rgba(0, 240, 255, 0.0)' },
             ],
           },
         },
@@ -103,7 +114,7 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
         name: t.idealSpendLegend,
         type: 'line',
         data: data.ideal_spend,
-        lineStyle: { color: '#64748B', type: 'dashed', width: 2 },
+        lineStyle: { color: '#475569', type: 'dashed', width: 2 },
       },
       {
         name: t.projectedSpendLegend,
@@ -114,5 +125,5 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     ],
   };
 
-  return <ReactECharts option={option} style={{ height: '320px', width: '100%' }} />;
+  return <ReactECharts option={option} style={{ height: '300px', width: '100%' }} />;
 };

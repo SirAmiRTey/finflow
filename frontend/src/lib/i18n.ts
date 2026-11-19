@@ -196,6 +196,8 @@ export interface Translations {
   saveCategoryBtn: string;
   categoryCreatedSuccess: string;
   categoryNameRequired: string;
+  categoryDirectoryTitle: string;
+  categoryDirectoryDesc: string;
 
   // Debt Enhancements: Top-Up & Dual Receivables
   topupBtn: string;
@@ -431,6 +433,8 @@ export const translations: Record<Language, Translations> = {
     saveCategoryBtn: 'Create Category',
     categoryCreatedSuccess: 'New category created successfully!',
     categoryNameRequired: 'Category name is required.',
+    categoryDirectoryTitle: 'Category Directory & Visual Icons',
+    categoryDirectoryDesc: 'Manage custom categories, icon badges, and classification tokens',
 
     // Debt Enhancements: Top-Up & Dual Receivables
     topupBtn: 'Top-Up',
@@ -664,6 +668,8 @@ export const translations: Record<Language, Translations> = {
     saveCategoryBtn: 'ایجاد دسته‌بندی',
     categoryCreatedSuccess: 'دسته‌بندی جدید با موفقیت ایجاد شد!',
     categoryNameRequired: 'نام دسته‌بندی الزامی است.',
+    categoryDirectoryTitle: 'فهرست دسته‌بندی‌ها و آیکون‌ها',
+    categoryDirectoryDesc: 'مدیریت دسته‌بندی‌های اختصاصی، نشان‌های بصری و رنگ‌های طبقه‌بندی',
 
     // Debt Enhancements: Top-Up & Dual Receivables
     topupBtn: 'افزایش بدهی',

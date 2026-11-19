@@ -160,7 +160,7 @@ describe('FinFlow App Component (Bilingual & Electric Indigo)', () => {
     render(<App />);
 
     // Click Add Category button
-    const addCatBtn = screen.getByTitle('Create Custom Category');
+    const addCatBtn = screen.getAllByTitle('Create Custom Category')[0];
     fireEvent.click(addCatBtn);
 
     await waitFor(() => {

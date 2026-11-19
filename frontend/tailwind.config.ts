@@ -6,40 +6,42 @@ const config: Config = {
   theme: {
     extend: {
       screens: {
-        'xs': '480px',
+        'xs': '420px',
       },
       colors: {
-        background: '#030712',
+        background: '#06080F',
         foreground: '#F8FAFC',
         primary: {
-          DEFAULT: '#0B0F19',
+          DEFAULT: '#0B101D',
           foreground: '#FFFFFF',
         },
         secondary: {
-          DEFAULT: '#1E293B',
-          foreground: '#FFFFFF',
+          DEFAULT: '#141D30',
+          hover: '#1B2742',
+          foreground: '#F8FAFC',
         },
         accent: {
-          DEFAULT: '#6366F1',
-          hover: '#4F46E5',
-          light: '#818CF8',
-          foreground: '#FFFFFF',
+          DEFAULT: '#00F0FF',
+          hover: '#00D0DF',
+          light: '#38E1FF',
+          dark: '#0284C7',
+          foreground: '#030712',
         },
         card: {
-          DEFAULT: '#0F172A',
+          DEFAULT: '#0D1424',
           foreground: '#F8FAFC',
         },
         muted: {
-          DEFAULT: '#1E293B',
-          foreground: '#94A3B8',
+          DEFAULT: '#141D30',
+          foreground: '#8B9BB4',
         },
-        border: '#334155',
-        ring: '#6366F1',
+        border: '#1E2B45',
+        ring: '#00F0FF',
         status: {
           profit: '#10B981',
           expense: '#F43F5E',
           warning: '#F59E0B',
-          info: '#06B6D4',
+          info: '#00F0FF',
         },
       },
       fontFamily: {
@@ -52,7 +54,8 @@ const config: Config = {
         'md': 'var(--shadow-md)',
         'lg': 'var(--shadow-lg)',
         'xl': 'var(--shadow-xl)',
-        'glow': '0 0 20px rgba(99, 102, 241, 0.35)',
+        'glow': '0 0 25px rgba(0, 240, 255, 0.4)',
+        'glow-sm': '0 0 12px rgba(0, 240, 255, 0.25)',
       },
       spacing: {
         'xs': 'var(--space-xs)',

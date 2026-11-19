@@ -50,9 +50,9 @@ import { BankCardItem } from './components/BankCardItem';
 import { DebtItem } from './components/DebtItem';
 import { SettleModal } from './components/SettleModal';
 import { AddAccountModal } from './components/AddAccountModal';
-import { AddCategoryModal } from './components/AddCategoryModal';
 import { AddDebtModal } from './components/AddDebtModal';
 import { TopUpDebtModal } from './components/TopUpDebtModal';
+import { AddCategoryModal } from './components/AddCategoryModal';
 import { CategoryIcon } from './components/CategoryIcon';
 import { SankeyChart } from './components/SankeyChart';
 import { JalaliHeatmapChart } from './components/JalaliHeatmapChart';
@@ -90,10 +90,10 @@ export default function App() {
   // Modals state
   const [isQuickEntryOpen, setIsQuickEntryOpen] = useState<boolean>(false);
   const [isAddAccountOpen, setIsAddAccountOpen] = useState<boolean>(false);
-  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState<boolean>(false);
   const [isAddDebtOpen, setIsAddDebtOpen] = useState<boolean>(false);
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState<boolean>(false);
   const [settleDebtTarget, setSettleDebtTarget] = useState<DebtDTO | null>(null);
-  const [topUpDebtTarget, setTopUpDebtTarget] = useState<DebtDTO | null>(null);
+  const [topupDebtTarget, setTopupDebtTarget] = useState<DebtDTO | null>(null);
 
   // Data states
   const [accounts, setAccounts] = useState<AccountDTO[]>([]);
@@ -114,25 +114,22 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const paymentAccounts = useMemo(() => {
-    const liquid = accounts.filter(
-      (a) =>
-        a.account_type === 'ASSET' &&
-        ['bank', 'cash', 'savings', 'investment'].includes((a.subtype || '').toLowerCase())
-    );
-    if (liquid.length > 0) return liquid;
-    return accounts.filter(
-      (a) =>
-        !['expense_category', 'income_category', 'opening_balance', 'loan_receivable', 'loan_payable'].includes(
-          (a.subtype || '').toLowerCase()
-        ) && a.account_type === 'ASSET'
-    );
-  }, [accounts]);
-
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
   };
+
+  // Filter accounts for payments/cards (exclude internal category accounts and nominal ledger equity)
+  const paymentAccounts = useMemo(() => {
+    return accounts.filter((a) => {
+      const isAssetOrLiab = a.account_type === 'ASSET' || a.account_type === 'LIABILITY';
+      const isBankOrCash = a.subtype === 'BANK' || a.subtype === 'CASH' || !a.subtype;
+      const isNotCategory = !a.name.startsWith('حساب دسته‌بندی') && !a.name.startsWith('Category Account');
+      const isNotInitialBalance = !a.name.includes('موجودی اولیه') && !a.name.includes('Initial Balance');
+      const isNotLoanSubtype = a.subtype !== 'loan_receivable' && a.subtype !== 'loan_payable';
+      return isAssetOrLiab && isBankOrCash && isNotCategory && isNotInitialBalance && isNotLoanSubtype;
+    });
+  }, [accounts]);
 
   // Fetch all core data
   const fetchData = async () => {
@@ -223,58 +220,145 @@ export default function App() {
         </div>
       )}
 
-      {/* Top Navbar */}
-      <header className="border-b border-border/60 bg-card/80 backdrop-blur-md sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
-          {/* Logo & Brand */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accent shadow-glow flex-shrink-0">
-              <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold font-mono tracking-tight text-foreground">
-                  {t.brandName}
-                </h1>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent-light font-bold border border-accent/30 hidden xs:inline">
-                  {lang === 'fa' ? 'فین‌فلو' : 'v2.0 Indigo'}
-                </span>
+      {/* Top Navbar with Responsive Mobile Layout */}
+      <header className="border-b border-border/70 bg-card/90 backdrop-blur-md sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3.5">
+        <div className="max-w-7xl mx-auto space-y-2 sm:space-y-0">
+          {/* Desktop Single-Row & Mobile Top-Row */}
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
+            {/* Logo & Brand */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accent shadow-glow-sm flex-shrink-0">
+                <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
               </div>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground hidden sm:block">
-                {t.brandTagline}
-              </p>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg sm:text-xl font-bold font-mono tracking-tight text-foreground">
+                    {t.brandName}
+                  </h1>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-bold border border-accent/30 hidden xs:inline">
+                    {lang === 'fa' ? 'فین‌فلو' : 'v2.1 Cyber'}
+                  </span>
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground hidden sm:block">
+                  {t.brandTagline}
+                </p>
+              </div>
+            </div>
+
+            {/* Desktop Controls (Aligned on Desktop, Hidden on Mobile Row 1) */}
+            <div className="hidden sm:flex items-center gap-2 sm:gap-3">
+              {/* Add Category Button */}
+              <button
+                onClick={() => setIsAddCategoryOpen(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
+                title={t.newCategoryTitle}
+              >
+                <Tag className="w-3.5 h-3.5 text-accent" />
+                <span>{t.addCategoryBtn}</span>
+              </button>
+
+              {/* Language Switcher Button */}
+              <button
+                onClick={toggleLanguage}
+                className="px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
+                title="Toggle English / فارسی"
+              >
+                <Globe className="w-3.5 h-3.5 text-accent" />
+                <span>{t.languageSwitch}</span>
+              </button>
+
+              {/* Jalali Month Selector */}
+              <div className="flex items-center bg-secondary/60 border border-border rounded-lg px-2.5 py-1 text-xs text-muted-foreground">
+                <Calendar className="w-3.5 h-3.5 me-1.5 text-accent" />
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                  className="bg-transparent text-foreground font-semibold focus:outline-none cursor-pointer text-xs"
+                >
+                  {monthNames.map((name, idx) => (
+                    <option key={name} value={idx + 1} className="bg-card text-foreground">
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="bg-transparent text-foreground font-mono font-semibold focus:outline-none cursor-pointer ms-1 text-xs"
+                >
+                  <option value={1402} className="bg-card text-foreground">{formatDigits(1402, lang)}</option>
+                  <option value={1403} className="bg-card text-foreground">{formatDigits(1403, lang)}</option>
+                  <option value={1404} className="bg-card text-foreground">{formatDigits(1404, lang)}</option>
+                </select>
+              </div>
+
+              {/* Liquid Net Worth Badge */}
+              {balanceSheet && (
+                <div className="hidden xl:flex flex-col text-left px-3 py-1 bg-secondary/40 border border-border rounded-lg">
+                  <span className="text-[9px] text-muted-foreground">{t.liquidNetWorthBadge}</span>
+                  <span className="text-xs font-mono font-bold text-accent">
+                    {formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)}
+                  </span>
+                </div>
+              )}
+
+              {/* Quick Refresh */}
+              <button
+                onClick={fetchData}
+                title={t.refreshTooltip}
+                className="p-2 rounded-lg bg-secondary/50 border border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-colors"
+              >
+                <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+
+              {/* Primary Action Button */}
+              <button
+                type="button"
+                onClick={() => setIsQuickEntryOpen(true)}
+                className="btn-primary text-xs py-2 px-3.5 cursor-pointer shadow-glow whitespace-nowrap"
+                title={t.pressNShortcut}
+              >
+                <Sparkles className="w-4 h-4" />
+                <span className="font-bold">{t.quickEntryBtn}</span>
+                <span className="font-mono text-[11px] opacity-80">[N]</span>
+              </button>
+            </div>
+
+            {/* Mobile Row 1 Controls (Compact) */}
+            <div className="flex sm:hidden items-center gap-1.5">
+              <button
+                onClick={() => setIsAddCategoryOpen(true)}
+                className="p-2 rounded-lg bg-secondary/80 border border-border text-foreground hover:border-accent/40"
+                title={t.newCategoryTitle}
+              >
+                <Tag className="w-3.5 h-3.5 text-accent" />
+              </button>
+              <button
+                onClick={toggleLanguage}
+                className="px-2 py-1.5 rounded-lg bg-secondary/80 border border-border text-xs font-semibold text-foreground flex items-center gap-1 hover:border-accent/40"
+              >
+                <Globe className="w-3.5 h-3.5 text-accent" />
+                <span>{lang === 'fa' ? 'EN' : 'فا'}</span>
+              </button>
+              <button
+                onClick={fetchData}
+                title={t.refreshTooltip}
+                className="p-2 rounded-lg bg-secondary/50 border border-border text-muted-foreground"
+              >
+                <RotateCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              </button>
             </div>
           </div>
 
-          {/* Controls: Month Selector, Net Worth, Category, Language Switcher, Action */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
-            {/* Add Category Button */}
-            <button
-              onClick={() => setIsAddCategoryOpen(true)}
-              className="px-2 sm:px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
-              title={t.newCategoryTitle}
-            >
-              <Tag className="w-3.5 h-3.5 text-accent" />
-              <span className="hidden sm:inline">{t.addCategoryBtn}</span>
-            </button>
-
-            {/* Language Switcher Button */}
-            <button
-              onClick={toggleLanguage}
-              className="px-2 sm:px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
-              title="Toggle English / فارسی"
-            >
-              <Globe className="w-3.5 h-3.5 text-accent" />
-              <span>{t.languageSwitch}</span>
-            </button>
-
+          {/* Mobile Row 2: Month Picker & Fast Action */}
+          <div className="flex sm:hidden items-center justify-between gap-2 pt-1 border-t border-border/40">
             {/* Jalali Month Selector */}
-            <div className="flex items-center bg-secondary/60 border border-border rounded-lg px-2 sm:px-2.5 py-1 text-xs text-muted-foreground">
-              <Calendar className="w-3.5 h-3.5 me-1 sm:me-1.5 text-accent" />
+            <div className="flex items-center bg-secondary/60 border border-border rounded-lg px-2 py-1 text-xs text-muted-foreground flex-1">
+              <Calendar className="w-3 h-3 me-1 text-accent flex-shrink-0" />
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="bg-transparent text-foreground font-semibold focus:outline-none cursor-pointer text-xs"
+                className="bg-transparent text-foreground font-semibold focus:outline-none cursor-pointer text-xs w-full"
               >
                 {monthNames.map((name, idx) => (
                   <option key={name} value={idx + 1} className="bg-card text-foreground">
@@ -293,50 +377,29 @@ export default function App() {
               </select>
             </div>
 
-            {/* Liquid Net Worth Badge */}
-            {balanceSheet && (
-              <div className="hidden xl:flex flex-col text-left px-3 py-1 bg-secondary/40 border border-border rounded-lg">
-                <span className="text-[9px] text-muted-foreground">{t.liquidNetWorthBadge}</span>
-                <span className="text-xs font-mono font-bold text-accent-light">
-                  {formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)}
-                </span>
-              </div>
-            )}
-
-            {/* Quick Refresh */}
-            <button
-              onClick={fetchData}
-              title={t.refreshTooltip}
-              className="p-1.5 sm:p-2 rounded-lg bg-secondary/50 border border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-colors"
-            >
-              <RotateCw className={`w-3.5 sm:w-4 h-3.5 sm:h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-
-            {/* Primary Action Button */}
+            {/* Fast Action CTA */}
             <button
               type="button"
               onClick={() => setIsQuickEntryOpen(true)}
-              className="btn-primary text-xs py-1.5 sm:py-2 px-2.5 sm:px-3.5 cursor-pointer shadow-glow whitespace-nowrap"
-              title={t.pressNShortcut}
+              className="btn-primary text-xs py-1.5 px-3 shadow-glow flex-shrink-0"
             >
-              <Sparkles className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
+              <Sparkles className="w-3.5 h-3.5" />
               <span className="font-bold">{t.quickEntryBtn}</span>
-              <span className="hidden sm:inline font-mono text-[11px] opacity-80">[N]</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
-        {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-1.5 border-b border-border/50 pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-4 px-4 sm:mx-0 sm:px-0">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6">
+        {/* Navigation Tabs Bar with Smooth Touch Scroll */}
+        <div className="flex items-center gap-1.5 border-b border-border/50 pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-3 px-3 sm:mx-0 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'overview'
-                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
@@ -349,7 +412,7 @@ export default function App() {
             onClick={() => setActiveTab('analytics')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'analytics'
-                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
@@ -362,7 +425,7 @@ export default function App() {
             onClick={() => setActiveTab('transactions')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'transactions'
-                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
@@ -375,7 +438,7 @@ export default function App() {
             onClick={() => setActiveTab('accounts')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'accounts'
-                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
@@ -388,7 +451,7 @@ export default function App() {
             onClick={() => setActiveTab('debts')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'debts'
-                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
@@ -401,7 +464,7 @@ export default function App() {
             onClick={() => setActiveTab('budgets')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'budgets'
-                ? 'bg-accent/15 text-accent-light border border-accent/40 shadow-sm'
+                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
             }`}
           >
@@ -412,19 +475,19 @@ export default function App() {
 
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
-          <div className="space-y-6 animate-fade-in">
+          <div className="space-y-5 sm:space-y-6 animate-fade-in">
             {/* Top KPI Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {/* KPI 1: Net Worth */}
-              <div className="card p-5 space-y-2">
+              <div className="card p-4 sm:p-5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">{t.liquidNetWorth}</span>
-                  <div className="w-7 h-7 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
                     <Wallet className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <div className="text-2xl font-bold font-mono text-foreground">
+                  <div className="text-2xl font-bold font-mono text-accent">
                     {balanceSheet
                       ? formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)
                       : formatKToman(0, false, true, lang)}
@@ -436,7 +499,7 @@ export default function App() {
               </div>
 
               {/* KPI 2: Monthly Inflow */}
-              <div className="card p-5 space-y-2">
+              <div className="card p-4 sm:p-5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">{t.monthlyInflow}</span>
                   <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
@@ -454,7 +517,7 @@ export default function App() {
               </div>
 
               {/* KPI 3: Monthly Outflow */}
-              <div className="card p-5 space-y-2">
+              <div className="card p-4 sm:p-5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">{t.monthlyOutflow}</span>
                   <div className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
@@ -472,15 +535,15 @@ export default function App() {
               </div>
 
               {/* KPI 4: Double-Entry Ledger Status */}
-              <div className="card p-5 space-y-2">
+              <div className="card p-4 sm:p-5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">{t.ledgerIntegrity}</span>
-                  <div className="w-7 h-7 rounded-lg bg-accent/15 text-accent-light flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <div className="text-2xl font-bold font-mono text-accent-light flex items-center gap-1.5">
+                  <div className="text-2xl font-bold font-mono text-accent flex items-center gap-1.5">
                     <span>{formatDigits('100%', lang)}</span>
                     <span className="text-xs text-muted-foreground">{t.balanced}</span>
                   </div>
@@ -492,7 +555,7 @@ export default function App() {
             </div>
 
             {/* Quick Runway & Budget Alert Bar */}
-            <div className="card p-5 bg-gradient-to-r from-card via-card to-accent/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="card p-4 sm:p-5 bg-gradient-to-r from-card via-card to-accent/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-accent" />
@@ -502,7 +565,7 @@ export default function App() {
                       ({formatJalaliMonthName(selectedYear, selectedMonth, lang)})
                     </span>
                   </h3>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-accent/15 text-accent-light font-bold font-mono border border-accent/30">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-accent/15 text-accent font-bold font-mono border border-accent/30">
                     {formatDigits(selectedYear, lang)}
                   </span>
                 </div>
@@ -534,7 +597,7 @@ export default function App() {
             </div>
 
             {/* Cards Overview & Recent Transactions */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
               {/* Registered Accounts Mini List */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -544,14 +607,14 @@ export default function App() {
                   </h3>
                   <button
                     onClick={() => setIsAddAccountOpen(true)}
-                    className="text-xs text-accent-light hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs text-accent hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{t.addCard}</span>
                   </button>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5 sm:space-y-3">
                   {paymentAccounts.slice(0, 3).map((acc) => (
                     <div
                       key={acc.id}
@@ -585,7 +648,7 @@ export default function App() {
                   </h3>
                   <button
                     onClick={() => setActiveTab('transactions')}
-                    className="text-xs text-accent-light hover:underline cursor-pointer"
+                    className="text-xs text-accent hover:underline cursor-pointer"
                   >
                     {t.viewAll} ({formatDigits(transactions.length, lang)})
                   </button>
@@ -601,24 +664,23 @@ export default function App() {
                       {transactions.slice(0, 6).map((tx) => (
                         <div
                           key={tx.id}
-                          className="p-3.5 flex items-center justify-between hover:bg-secondary/30 transition-colors gap-3"
+                          className="p-3 sm:p-3.5 flex items-center justify-between hover:bg-secondary/30 transition-colors gap-2"
                         >
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <span className="text-[11px] font-mono text-muted-foreground flex-shrink-0">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                            <span className="text-[10px] sm:text-[11px] font-mono text-muted-foreground flex-shrink-0">
                               {formatDigits(tx.jalali_date, lang)}
                             </span>
                             <div className="min-w-0 flex-1">
                               <span className="text-xs font-semibold text-foreground block truncate">
                                 {tx.description}
                               </span>
-                              <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pt-0.5 truncate">
-                                <CategoryIcon icon={tx.category_icon || 'tag'} className="w-3 h-3 text-accent flex-shrink-0" />
-                                <span className="truncate">{tx.category_name || 'General'} • {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}</span>
-                              </div>
+                              <span className="text-[10px] text-muted-foreground truncate block">
+                                {tx.category_name || 'General'} • {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}
+                              </span>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2.5 flex-shrink-0">
+                          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
                             <span className="text-xs font-mono font-bold text-foreground">
                               {formatKToman(tx.amount_ktoman, false, true, lang)}
                             </span>
@@ -642,11 +704,11 @@ export default function App() {
 
         {/* TAB 2: ANALYTICS SUITE (5 CHARTS) */}
         {activeTab === 'analytics' && (
-          <div className="space-y-6 animate-fade-in">
+          <div className="space-y-5 sm:space-y-6 animate-fade-in">
             {/* Header info */}
-            <div className="card p-5 flex items-center justify-between bg-gradient-to-r from-card via-card to-accent/5">
+            <div className="card p-4 sm:p-5 flex items-center justify-between bg-gradient-to-r from-card via-card to-accent/5">
               <div>
-                <h3 className="font-bold text-base text-foreground">
+                <h3 className="font-bold text-sm sm:text-base text-foreground">
                   {t.tabAnalytics}
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -655,46 +717,46 @@ export default function App() {
                     : 'Atomic IRR ledger precision, k-Toman presentation & official Solar Hijri calendar'}
                 </p>
               </div>
-              <span className="text-xs bg-accent/15 text-accent-light px-3 py-1 rounded-full font-mono border border-accent/30 font-bold">
+              <span className="text-xs bg-accent/15 text-accent px-3 py-1 rounded-full font-mono border border-accent/30 font-bold">
                 {formatJalaliMonthName(selectedYear, selectedMonth, lang)}
               </span>
             </div>
 
             {/* Grid 1: Sankey Flow & Category Donut */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
               {/* Chart 1: Sankey Flow */}
-              <div className="card p-5 space-y-3">
+              <div className="card p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <Activity className="w-4 h-4 text-accent" />
                     <span>{t.sankeyTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">{t.sankeyDesc}</span>
+                  <span className="text-[10px] text-muted-foreground hidden sm:inline">{t.sankeyDesc}</span>
                 </div>
                 {sankeyData && <SankeyChart data={sankeyData} lang={lang} />}
               </div>
 
               {/* Chart 5: Category Donut */}
-              <div className="card p-5 space-y-3">
+              <div className="card p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <PieChart className="w-4 h-4 text-accent" />
                     <span>{t.donutTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">{t.donutDesc}</span>
+                  <span className="text-[10px] text-muted-foreground hidden sm:inline">{t.donutDesc}</span>
                 </div>
                 {categoryDonut && <CategoryDonutChart data={categoryDonut} lang={lang} />}
               </div>
             </div>
 
             {/* Grid 2: Jalali Calendar Heatmap */}
-            <div className="card p-5 space-y-3">
+            <div className="card p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-accent" />
                   <span>{t.heatmapTitle}</span>
                 </h4>
-                <span className="text-[10px] text-muted-foreground font-mono">
+                <span className="text-[10px] text-muted-foreground font-mono hidden sm:inline">
                   {t.heatmapDesc}
                 </span>
               </div>
@@ -702,27 +764,27 @@ export default function App() {
             </div>
 
             {/* Grid 3: Cumulative Burn vs Runway & Outliers Watchdog */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
               {/* Chart 3: Cumulative Burn vs Runway */}
-              <div className="card p-5 space-y-3">
+              <div className="card p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <Flame className="w-4 h-4 text-accent" />
                     <span>{t.burnTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">{t.burnDesc}</span>
+                  <span className="text-[10px] text-muted-foreground hidden sm:inline">{t.burnDesc}</span>
                 </div>
                 {cumulativeBurnData && <CumulativeBurnChart data={cumulativeBurnData} lang={lang} />}
               </div>
 
               {/* Chart 4: Top Outliers Detection */}
-              <div className="card p-5 space-y-3">
+              <div className="card p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-rose-400" />
                     <span>{t.outliersTitle}</span>
                   </h4>
-                  <span className="text-[10px] text-muted-foreground">{t.outliersDesc}</span>
+                  <span className="text-[10px] text-muted-foreground hidden sm:inline">{t.outliersDesc}</span>
                 </div>
                 <OutliersWatchdog outliers={outliers} lang={lang} />
               </div>
@@ -750,53 +812,54 @@ export default function App() {
                 className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center justify-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
-                <span>{t.quickEntryBtn}</span>
-                <span className="hidden sm:inline font-mono text-[11px] opacity-80">[N]</span>
+                <span>{t.quickEntryBtn} [N]</span>
               </button>
             </div>
 
-            <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-sm">
-              {/* Mobile Card Feed (visible on xs/sm screens) */}
-              <div className="block sm:hidden divide-y divide-border/40 font-sans">
-                {filteredTransactions.length === 0 ? (
-                  <div className="p-8 text-center text-muted-foreground text-xs">
-                    {t.noTransactionsSearch}
-                  </div>
-                ) : (
-                  filteredTransactions.map((tx) => (
-                    <div key={tx.id} className="p-3.5 space-y-2 hover:bg-secondary/20 transition-colors">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-xs text-foreground truncate">{tx.description}</span>
-                        <span className="font-mono font-bold text-xs text-foreground flex-shrink-0">
+            {/* Mobile Card Feed View */}
+            <div className="block sm:hidden space-y-2.5">
+              {filteredTransactions.length === 0 ? (
+                <div className="card p-6 text-center text-muted-foreground text-xs">
+                  {t.noTransactionsSearch}
+                </div>
+              ) : (
+                filteredTransactions.map((tx) => (
+                  <div key={tx.id} className="card p-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-bold text-foreground block truncate">
+                          {tx.description}
+                        </span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[10px]">
+                            {tx.category_name || 'General'}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground font-mono">
+                            {formatDigits(tx.jalali_date, lang)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <span className="text-xs font-mono font-bold text-accent block">
                           {formatKToman(tx.amount_ktoman, false, true, lang)}
                         </span>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[10px]">
-                            <CategoryIcon icon={tx.category_icon || 'tag'} className="w-3 h-3 text-accent flex-shrink-0" />
-                            <span className="truncate max-w-[100px]">{tx.category_name || 'General'}</span>
-                          </span>
-                          <span className="font-mono">{formatDigits(tx.jalali_date, lang)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px]">{tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}</span>
-                          <button
-                            onClick={() => handleDeleteTransaction(tx.id)}
-                            className="text-muted-foreground hover:text-destructive p-1 rounded transition-colors cursor-pointer"
-                            title={t.deleteTxTooltip}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        <button
+                          onClick={() => handleDeleteTransaction(tx.id)}
+                          className="text-muted-foreground hover:text-destructive p-1 rounded mt-1"
+                          title={t.deleteTxTooltip}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
-                  ))
-                )}
-              </div>
+                  </div>
+                ))
+              )}
+            </div>
 
-              {/* Desktop/Tablet Table View */}
-              <div className="hidden sm:block overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden sm:block bg-card border border-border/80 rounded-xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
                 <table className={`w-full text-xs ${lang === 'fa' ? 'text-right' : 'text-left'}`}>
                   <thead className="bg-secondary/40 text-muted-foreground border-b border-border/60">
                     <tr>
@@ -823,9 +886,8 @@ export default function App() {
                           </td>
                           <td className="p-3.5 font-semibold text-foreground">{tx.description}</td>
                           <td className="p-3.5">
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[11px]">
-                              <CategoryIcon icon={tx.category_icon || 'tag'} className="w-3 h-3 text-accent" />
-                              <span>{tx.category_name || 'General'}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[11px]">
+                              {tx.category_name || 'General'}
                             </span>
                           </td>
                           <td className="p-3.5 text-muted-foreground text-[11px]">
@@ -855,10 +917,10 @@ export default function App() {
 
         {/* TAB 4: ACCOUNTS & CARDS */}
         {activeTab === 'accounts' && (
-          <div className="space-y-6 animate-fade-in">
+          <div className="space-y-5 sm:space-y-6 animate-fade-in">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-base text-foreground">
+                <h3 className="font-bold text-sm sm:text-base text-foreground">
                   {t.accountsSectionTitle}
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -868,14 +930,14 @@ export default function App() {
 
               <button
                 onClick={() => setIsAddAccountOpen(true)}
-                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
+                className="btn-primary text-xs py-2 px-3 sm:px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t.addAccountBtn}</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {paymentAccounts.map((acc) => (
                 <BankCardItem key={acc.id} account={acc} lang={lang} />
               ))}
@@ -885,10 +947,10 @@ export default function App() {
 
         {/* TAB 5: DEBTS & LOANS */}
         {activeTab === 'debts' && (
-          <div className="space-y-6 animate-fade-in">
+          <div className="space-y-5 sm:space-y-6 animate-fade-in">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-base text-foreground">
+                <h3 className="font-bold text-sm sm:text-base text-foreground">
                   {t.debtsSectionTitle}
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -898,7 +960,7 @@ export default function App() {
 
               <button
                 onClick={() => setIsAddDebtOpen(true)}
-                className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
+                className="btn-primary text-xs py-2 px-3 sm:px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t.addDebtBtn}</span>
@@ -906,17 +968,17 @@ export default function App() {
             </div>
 
             {debts.length === 0 ? (
-              <div className="p-12 text-center text-muted-foreground text-xs rounded-2xl border border-dashed border-border/80">
+              <div className="p-8 sm:p-12 text-center text-muted-foreground text-xs rounded-2xl border border-dashed border-border/80">
                 {t.noDebts}
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                 {debts.map((d) => (
                   <DebtItem
                     key={d.id}
                     debt={d}
                     onOpenSettle={(target) => setSettleDebtTarget(target)}
-                    onOpenTopUp={(target) => setTopUpDebtTarget(target)}
+                    onOpenTopUp={(target) => setTopupDebtTarget(target)}
                     lang={lang}
                   />
                 ))}
@@ -925,11 +987,11 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 6: BUDGETS & BURN RUNWAY */}
+        {/* TAB 6: BUDGETS & BURN RUNWAY + CATEGORY DIRECTORY */}
         {activeTab === 'budgets' && (
-          <div className="space-y-6 animate-fade-in">
-            <div className="card p-6 space-y-4">
-              <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+          <div className="space-y-5 sm:space-y-6 animate-fade-in">
+            <div className="card p-4 sm:p-6 space-y-4">
+              <h3 className="font-bold text-sm sm:text-base text-foreground flex items-center gap-2">
                 <Flame className="w-5 h-5 text-accent" />
                 <span>{t.budgetHeaderTitle}</span>
               </h3>
@@ -938,7 +1000,7 @@ export default function App() {
               </p>
 
               {budgetRunway && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-2">
                   <div className="bg-secondary/40 p-3 rounded-xl border border-border/60">
                     <span className="text-[10px] text-muted-foreground block">{t.monthlyBudgetCeiling}</span>
                     <span className="font-mono font-bold text-sm text-foreground">
@@ -972,59 +1034,48 @@ export default function App() {
               )}
             </div>
 
-            {/* Category Directory & Visual Icons Directory */}
-            <div className="card p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-4">
+            {/* Category Directory & Visual Icons Section */}
+            <div className="card p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+                  <h3 className="font-bold text-sm sm:text-base text-foreground flex items-center gap-2">
                     <Tag className="w-5 h-5 text-accent" />
-                    <span>{lang === 'fa' ? 'راهنمای دسته‌بندی‌ها و کتابخانه آیکون‌ها' : 'Category Directory & Visual Icons'}</span>
+                    <span>{t.categoryDirectoryTitle}</span>
                   </h3>
-                  <p className="text-xs text-muted-foreground pt-1">
-                    {lang === 'fa'
-                      ? 'مدیریت و مشاهده تمامی دسته‌بندی‌های هزینه و درآمد با اسامی استاندارد انگلیسی و آیکون‌های اختصاصی'
-                      : 'View and manage all expense and income categories with English names and dedicated icons.'}
+                  <p className="text-xs text-muted-foreground">
+                    {t.categoryDirectoryDesc}
                   </p>
                 </div>
+
                 <button
-                  type="button"
                   onClick={() => setIsAddCategoryOpen(true)}
-                  className="btn-primary text-xs py-2 px-3.5 cursor-pointer shadow-glow flex items-center gap-1.5 self-start sm:self-auto"
+                  className="btn-primary text-xs py-1.5 px-3 cursor-pointer flex items-center gap-1.5 shadow-glow"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5" />
                   <span>{t.addCategoryBtn}</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-2">
                 {categories.map((cat) => (
                   <div
                     key={cat.id}
-                    className="p-3.5 rounded-xl bg-secondary/30 border border-border/60 hover:border-accent/40 transition-all flex items-center justify-between group"
+                    className="p-3 rounded-xl bg-secondary/40 border border-border/80 hover:border-accent/40 transition-all flex items-center gap-2.5"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm flex-shrink-0"
-                        style={{ backgroundColor: cat.color || '#6366F1' }}
-                      >
-                        <CategoryIcon icon={cat.icon || 'tag'} className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-xs font-bold text-foreground block truncate">{cat.name}</span>
-                        <span className="text-[10px] text-muted-foreground font-mono block truncate">
-                          /{cat.slug}
-                        </span>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-[9px] px-2 py-0.5 rounded-full font-bold border flex-shrink-0 ${
-                        cat.type === 'INCOME'
-                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                          : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                      }`}
+                    <div
+                      className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: `${cat.color || '#00F0FF'}20`, color: cat.color || '#00F0FF' }}
                     >
-                      {cat.type === 'INCOME' ? t.typeIncome : t.typeExpense}
-                    </span>
+                      <CategoryIcon icon={cat.icon || 'tag'} className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="text-xs font-bold text-foreground block truncate">
+                        {cat.name}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground block truncate">
+                        {cat.type === 'INCOME' ? t.typeIncome : t.typeExpense}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1041,7 +1092,6 @@ export default function App() {
           showToast(t.txCreatedSuccess);
           fetchData();
         }}
-        onOpenAddCategory={() => setIsAddCategoryOpen(true)}
         accounts={paymentAccounts}
         categories={categories}
         lang={lang}
@@ -1052,16 +1102,6 @@ export default function App() {
         onClose={() => setIsAddAccountOpen(false)}
         onSuccess={() => {
           showToast(t.accountCreatedSuccess);
-          fetchData();
-        }}
-        lang={lang}
-      />
-
-      <AddCategoryModal
-        isOpen={isAddCategoryOpen}
-        onClose={() => setIsAddCategoryOpen(false)}
-        onSuccess={() => {
-          showToast(t.categoryCreatedSuccess);
           fetchData();
         }}
         lang={lang}
@@ -1080,14 +1120,24 @@ export default function App() {
       />
 
       <TopUpDebtModal
-        debt={topUpDebtTarget}
-        isOpen={topUpDebtTarget !== null}
-        onClose={() => setTopUpDebtTarget(null)}
+        debt={topupDebtTarget}
+        isOpen={topupDebtTarget !== null}
+        onClose={() => setTopupDebtTarget(null)}
         onSuccess={() => {
           showToast(t.topupSuccess);
           fetchData();
         }}
         accounts={paymentAccounts}
+        lang={lang}
+      />
+
+      <AddCategoryModal
+        isOpen={isAddCategoryOpen}
+        onClose={() => setIsAddCategoryOpen(false)}
+        onSuccess={() => {
+          showToast(t.categoryCreatedSuccess);
+          fetchData();
+        }}
         lang={lang}
       />
 
