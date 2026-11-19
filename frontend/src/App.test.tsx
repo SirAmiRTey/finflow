@@ -43,7 +43,23 @@ vi.mock('./lib/api', () => ({
       is_balanced: true,
       discrepancy_irr: 0,
     }),
-    getDebts: vi.fn().mockResolvedValue([]),
+    getDebts: vi.fn().mockResolvedValue([
+      {
+        id: 'debt-1',
+        contact_name: 'Amirali',
+        type: 'RECEIVABLE',
+        origin_type: 'CASH_OUTFLOW',
+        total_amount_irr: 10000000,
+        total_amount_ktoman: 1000.0,
+        total_amount_formatted: '۱,۰۰۰ ک.ت',
+        remaining_amount_irr: 10000000,
+        remaining_amount_ktoman: 1000.0,
+        remaining_amount_formatted: '۱,۰۰۰ ک.ت',
+        account_id: 'acc-1',
+        status: 'ACTIVE',
+        settlements: [],
+      },
+    ]),
     getBudgetRunway: vi.fn().mockResolvedValue(null),
     getSankey: vi.fn().mockResolvedValue({ nodes: [], links: [] }),
     getJalaliHeatmap: vi.fn().mockResolvedValue({ jalali_year: 1403, jalali_month: 8, days_in_month: 30, daily_data: [] }),
@@ -64,9 +80,11 @@ vi.mock('./lib/api', () => ({
     }),
     parseAndCreateSMS: vi.fn().mockResolvedValue({}),
     verifyLedger: vi.fn().mockResolvedValue({ is_valid: true, total_transactions_verified: 0, message: 'OK' }),
-    createDebt: vi.fn().mockResolvedValue({}),
+    createDebt: vi.fn().mockResolvedValue({ id: 'debt-1', contact_name: 'Amirali' }),
+    topupDebt: vi.fn().mockResolvedValue({ id: 'debt-1', total_amount_ktoman: 1500 }),
     settleDebt: vi.fn().mockResolvedValue({}),
     createAccount: vi.fn().mockResolvedValue({}),
+    createCategory: vi.fn().mockResolvedValue({ id: 'cat-2', name: 'Software', slug: 'software', type: 'EXPENSE' }),
   },
 }));
 
@@ -135,6 +153,65 @@ describe('FinFlow App Component (Bilingual & Electric Indigo)', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('Sub-3s Fast Transaction Entry')).not.toBeInTheDocument();
+    });
+  });
+
+  it('opens AddCategoryModal and renders visual icon picker', async () => {
+    render(<App />);
+
+    // Click Add Category button
+    const addCatBtn = screen.getByTitle('Create Custom Category');
+    fireEvent.click(addCatBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Create Custom Category')).toBeInTheDocument();
+      expect(screen.getByText('Category Name (English):')).toBeInTheDocument();
+      expect(screen.getByText('Select Visual Icon:')).toBeInTheDocument();
+      expect(screen.getByText('Color Accent Token:')).toBeInTheDocument();
+    });
+  });
+
+  it('navigates to Debts tab, displays debt with origin badge, and opens Top-Up modal', async () => {
+    render(<App />);
+
+    // Switch to Debts tab
+    const debtsTab = screen.getByText(/Debts & Loans Ledger/i);
+    fireEvent.click(debtsTab);
+
+    await waitFor(() => {
+      expect(screen.getByText('Amirali')).toBeInTheDocument();
+      expect(screen.getByText('Direct Outflow')).toBeInTheDocument();
+    });
+
+    // Click Top-Up button
+    const topupBtn = screen.getByTitle('Top-Up Loan / Debt Balance');
+    fireEvent.click(topupBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Top-Up Debt with Amirali')).toBeInTheDocument();
+      expect(screen.getByText('Additional Amount (k-Toman):')).toBeInTheDocument();
+    });
+  });
+
+  it('opens AddDebtModal with dual receivable origin toggles', async () => {
+    render(<App />);
+
+    // Switch to Debts tab
+    const debtsTab = screen.getByText(/Debts & Loans Ledger/i);
+    fireEvent.click(debtsTab);
+
+    await waitFor(() => {
+      expect(screen.getByText('New Debt / Loan')).toBeInTheDocument();
+    });
+
+    // Click Create Debt button
+    const addDebtBtn = screen.getByText('New Debt / Loan');
+    fireEvent.click(addDebtBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Create New Debt or Loan')).toBeInTheDocument();
+      expect(screen.getByText('Direct Outflow / Reimbursable')).toBeInTheDocument();
+      expect(screen.getByText('Service Rendered / Income Accrual')).toBeInTheDocument();
     });
   });
 });

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, CheckCircle, Loader2, AlertCircle, Briefcase } from 'lucide-react';
 import { api, DebtDTO, AccountDTO } from '../lib/api';
 import { formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
@@ -33,6 +33,12 @@ export const SettleModal: React.FC<SettleModalProps> = ({
   const [notes, setNotes] = useState<string>(lang === 'fa' ? 'تسویه حساب' : 'Settlement');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!bankAccountId && accounts.length > 0) {
+      setBankAccountId(accounts[0].id);
+    }
+  }, [accounts, bankAccountId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,11 +74,12 @@ export const SettleModal: React.FC<SettleModalProps> = ({
   };
 
   const isReceivable = debt.type === 'RECEIVABLE';
+  const isServiceIncome = isReceivable && debt.origin_type === 'SERVICE_INCOME';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md bg-card border border-border/80 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none">
+        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
           <h3 className="font-bold text-base text-foreground">
             {lang === 'fa'
               ? `تسویه ${isReceivable ? 'طلب از' : 'بدهی به'} ${debt.contact_name}`
@@ -86,11 +93,25 @@ export const SettleModal: React.FC<SettleModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
           {error && (
             <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {isServiceIncome && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1">
+              <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
+                <Briefcase className="w-4 h-4 flex-shrink-0" />
+                <span>{t.serviceIncomeBadge}</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                {lang === 'fa'
+                  ? `این مبلغ خودکار به عنوان درآمد در دسته «${debt.income_category_name || 'درآمد'}» شناسایی شده و به حساب بانکی انتخابی واریز می‌شود.`
+                  : `This amount will be automatically recorded as income revenue under '${debt.income_category_name || 'Income'}' and deposited into the selected bank account.`}
+              </p>
             </div>
           )}
 

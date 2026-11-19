@@ -185,6 +185,45 @@ export interface Translations {
   assetTypeCash: string;
   accountNameRequired: string;
 
+  // Category Management & Icons
+  addCategoryBtn: string;
+  newCategoryTitle: string;
+  categoryName: string;
+  categorySlug: string;
+  categoryType: string;
+  selectIcon: string;
+  selectColor: string;
+  saveCategoryBtn: string;
+  categoryCreatedSuccess: string;
+  categoryNameRequired: string;
+
+  // Debt Enhancements: Top-Up & Dual Receivables
+  topupBtn: string;
+  topupModalTitle: string;
+  additionalAmount: string;
+  fundingSource: string;
+  topupSuccess: string;
+  topupSubmitBtn: string;
+  newTotalRemaining: string;
+  newDebtTitle: string;
+  debtTypeLabel: string;
+  receivableOption: string;
+  payableOption: string;
+  originTypeLabel: string;
+  originCashOutflow: string;
+  originCashOutflowDesc: string;
+  originServiceIncome: string;
+  originServiceIncomeDesc: string;
+  incomeCategoryLabel: string;
+  contactNameLabel: string;
+  contactPhoneLabel: string;
+  debtAmountLabel: string;
+  sourceAccountLabel: string;
+  saveDebtBtn: string;
+  debtCreatedSuccess: string;
+  serviceIncomeBadge: string;
+  directOutflowBadge: string;
+
   // Toast notices
   txCreatedSuccess: string;
   debtSettledSuccess: string;
@@ -381,6 +420,45 @@ export const translations: Record<Language, Translations> = {
     assetTypeCash: 'Cash Wallet',
     accountNameRequired: 'Account or card name is required.',
 
+    // Category Management & Icons
+    addCategoryBtn: 'Add Category',
+    newCategoryTitle: 'Create Custom Category',
+    categoryName: 'Category Name (English)',
+    categorySlug: 'Unique Slug / Identifier',
+    categoryType: 'Classification Type',
+    selectIcon: 'Select Visual Icon',
+    selectColor: 'Color Accent Token',
+    saveCategoryBtn: 'Create Category',
+    categoryCreatedSuccess: 'New category created successfully!',
+    categoryNameRequired: 'Category name is required.',
+
+    // Debt Enhancements: Top-Up & Dual Receivables
+    topupBtn: 'Top-Up',
+    topupModalTitle: 'Top-Up Loan / Debt Balance',
+    additionalAmount: 'Additional Amount (k-Toman)',
+    fundingSource: 'Funding Bank Account',
+    topupSuccess: 'Debt successfully topped up with atomic ledger posting!',
+    topupSubmitBtn: 'Confirm Top-Up',
+    newTotalRemaining: 'New Remaining Balance',
+    newDebtTitle: 'Create New Debt or Loan',
+    debtTypeLabel: 'Debt Type',
+    receivableOption: 'Receivable (Money Owed to You)',
+    payableOption: 'Payable (Money You Owe)',
+    originTypeLabel: 'Receivable Mode',
+    originCashOutflow: 'Direct Outflow / Reimbursable',
+    originCashOutflowDesc: 'You paid from your bank card on their behalf. Card is debited now.',
+    originServiceIncome: 'Service Rendered / Income Accrual',
+    originServiceIncomeDesc: 'Work or service done. No bank card deduction now; automatically posts to Income when settled.',
+    incomeCategoryLabel: 'Target Income Category',
+    contactNameLabel: 'Contact / Person Name',
+    contactPhoneLabel: 'Contact Phone (Optional)',
+    debtAmountLabel: 'Principal Amount (k-Toman)',
+    sourceAccountLabel: 'Bank Card Account',
+    saveDebtBtn: 'Create Debt Record',
+    debtCreatedSuccess: 'Debt record created successfully!',
+    serviceIncomeBadge: 'Service Accrual',
+    directOutflowBadge: 'Direct Outflow',
+
     // Toast notices
     txCreatedSuccess: 'Transaction successfully posted with atomic double-entry balance!',
     debtSettledSuccess: 'Debt settlement executed! Bank card balance updated atomically.',
@@ -574,6 +652,45 @@ export const translations: Record<Language, Translations> = {
     assetTypeBank: 'کارت / حساب بانکی',
     assetTypeCash: 'کیف پول نقد',
     accountNameRequired: 'نام حساب یا کارت الزامی است.',
+
+    // Category Management & Icons
+    addCategoryBtn: 'افزودن دسته‌بندی',
+    newCategoryTitle: 'ایجاد دسته‌بندی دلخواه',
+    categoryName: 'نام دسته‌بندی (انگلیسی)',
+    categorySlug: 'شناسه یکتا (Slug)',
+    categoryType: 'نوع دسته‌بندی',
+    selectIcon: 'انتخاب آیکون گرافیکی',
+    selectColor: 'انتخاب رنگ دسته‌بندی',
+    saveCategoryBtn: 'ایجاد دسته‌بندی',
+    categoryCreatedSuccess: 'دسته‌بندی جدید با موفقیت ایجاد شد!',
+    categoryNameRequired: 'نام دسته‌بندی الزامی است.',
+
+    // Debt Enhancements: Top-Up & Dual Receivables
+    topupBtn: 'افزایش بدهی',
+    topupModalTitle: 'افزایش مبلغ بدهی / طلب',
+    additionalAmount: 'مبلغ اضافه (کیلوتومان)',
+    fundingSource: 'حساب بانکی پرداخت / دریافت',
+    topupSuccess: 'مبلغ بدهی با موفقیت افزایش یافت و تراکنش بانکی ثبت شد!',
+    topupSubmitBtn: 'ثبت افزایش مبلغ',
+    newTotalRemaining: 'مانده کل جدید بدهی',
+    newDebtTitle: 'ثبت بدهی یا طلب جدید',
+    debtTypeLabel: 'نوع طلب یا بدهی',
+    receivableOption: 'طلب (دیگران به من بدهکارند)',
+    payableOption: 'بدهی (من به دیگران بدهکارم)',
+    originTypeLabel: 'ماهیت ایجاد طلب',
+    originCashOutflow: 'خرید از حساب بانکی (پرداخت مستقیم)',
+    originCashOutflowDesc: 'برای او خریدی انجام داده‌اید و اکنون از حساب شما کسر می‌شود.',
+    originServiceIncome: 'انجام کار و خدمات (درآمد معوق)',
+    originServiceIncomeDesc: 'کاری برای او انجام داده‌اید؛ اکنون پولی از حسابتان کم نمی‌شود ولی پس از وصول، خودکار درآمد ثبت می‌شود.',
+    incomeCategoryLabel: 'دسته‌بندی درآمد مرتبط',
+    contactNameLabel: 'نام شخص یا طرف حساب',
+    contactPhoneLabel: 'شماره تماس (اختیاری)',
+    debtAmountLabel: 'مبلغ اولیه (کیلوتومان)',
+    sourceAccountLabel: 'کارت بانکی مبدا',
+    saveDebtBtn: 'ثبت قطعی طلب / بدهی',
+    debtCreatedSuccess: 'طلب یا بدهی با موفقیت ثبت شد!',
+    serviceIncomeBadge: 'درآمد خدمات',
+    directOutflowBadge: 'کسر مستقیم',
 
     // Toast notices
     txCreatedSuccess: 'تراکنش با تراز اتمیک دوطرفه ثبت شد!',

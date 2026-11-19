@@ -1,0 +1,322 @@
+import React, { useState } from 'react';
+import { X, HandCoins, Plus, Loader2, AlertCircle, ArrowDownLeft, ArrowUpRight, HelpCircle } from 'lucide-react';
+import { api, AccountDTO, CategoryDTO } from '../lib/api';
+import { formatKToman } from '../lib/currency';
+import { Language, translations } from '../lib/i18n';
+
+interface AddDebtModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+  accounts: AccountDTO[];
+  categories: CategoryDTO[];
+  lang?: Language;
+}
+
+export const AddDebtModal: React.FC<AddDebtModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  accounts,
+  categories,
+  lang = 'en',
+}) => {
+  if (!isOpen) return null;
+
+  const t = translations[lang];
+  const [debtType, setDebtType] = useState<'RECEIVABLE' | 'PAYABLE'>('RECEIVABLE');
+  const [originType, setOriginType] = useState<'CASH_OUTFLOW' | 'SERVICE_INCOME'>('CASH_OUTFLOW');
+  const [contactName, setContactName] = useState<string>('');
+  const [contactPhone, setContactPhone] = useState<string>('');
+  const [amountKToman, setAmountKToman] = useState<string>('');
+  const [bankAccountId, setBankAccountId] = useState<string>(accounts[0]?.id || '');
+  
+  // Income categories for service income accrual
+  const incomeCategories = categories.filter((c) => c.type === 'INCOME');
+  const [incomeCategoryId, setIncomeCategoryId] = useState<string>(
+    incomeCategories[0]?.id || categories[0]?.id || ''
+  );
+  
+  React.useEffect(() => {
+    if (!incomeCategoryId && incomeCategories.length > 0) {
+      setIncomeCategoryId(incomeCategories[0].id);
+    }
+  }, [incomeCategories, incomeCategoryId]);
+
+  React.useEffect(() => {
+    if (!bankAccountId && accounts.length > 0) {
+      setBankAccountId(accounts[0].id);
+    }
+  }, [accounts, bankAccountId]);
+
+  const [notes, setNotes] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isReceivable = debtType === 'RECEIVABLE';
+  const isServiceIncome = isReceivable && originType === 'SERVICE_INCOME';
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim()) {
+      setError(lang === 'fa' ? 'نام طرف حساب الزامی است.' : 'Contact name is required.');
+      return;
+    }
+
+    const amt = parseFloat(amountKToman);
+    if (!amt || amt <= 0) {
+      setError(lang === 'fa' ? 'مبلغ باید عددی مثبت باشد.' : 'Amount must be a positive number.');
+      return;
+    }
+
+    if (!isServiceIncome && !bankAccountId) {
+      setError(t.selectAccountError);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      await api.createDebt({
+        contact_name: contactName.trim(),
+        contact_phone: contactPhone.trim() || undefined,
+        type: debtType,
+        origin_type: isReceivable ? originType : 'CASH_OUTFLOW',
+        amount_ktoman: amt,
+        bank_account_id: isServiceIncome ? undefined : (bankAccountId || undefined),
+        income_category_id: isServiceIncome ? (incomeCategoryId || undefined) : undefined,
+        notes: notes.trim() || undefined,
+      });
+
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      setError(err.message || 'Error creating debt.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-lg bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
+          <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+            <HandCoins className="w-5 h-5 text-accent" />
+            <span>{t.newDebtTitle}</span>
+          </h3>
+          <button
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
+          {error && (
+            <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Debt Classification: Receivable vs Payable */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">{t.debtTypeLabel}</label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setDebtType('RECEIVABLE')}
+                className={`py-2 px-3 text-xs font-bold rounded-lg border cursor-pointer flex items-center justify-center gap-1.5 transition-all ${
+                  isReceivable
+                    ? 'bg-accent/15 text-accent-light border-accent/40 shadow-sm'
+                    : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted/60'
+                }`}
+              >
+                <ArrowDownLeft className="w-4 h-4" />
+                <span>{t.receivableOption}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDebtType('PAYABLE')}
+                className={`py-2 px-3 text-xs font-bold rounded-lg border cursor-pointer flex items-center justify-center gap-1.5 transition-all ${
+                  debtType === 'PAYABLE'
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/40 shadow-sm'
+                    : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted/60'
+                }`}
+              >
+                <ArrowUpRight className="w-4 h-4" />
+                <span>{t.payableOption}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Dual Origin Toggle (Only for Receivables) */}
+          {isReceivable && (
+            <div className="p-3.5 rounded-xl bg-secondary/35 border border-border/60 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <HelpCircle className="w-4 h-4 text-accent" />
+                <span>{t.originTypeLabel}</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOriginType('CASH_OUTFLOW')}
+                  className={`p-2.5 rounded-lg border text-start cursor-pointer transition-all ${
+                    originType === 'CASH_OUTFLOW'
+                      ? 'bg-accent/15 border-accent/60 text-foreground ring-1 ring-accent'
+                      : 'bg-secondary/40 border-border text-muted-foreground hover:bg-secondary/70'
+                  }`}
+                >
+                  <span className="text-xs font-bold block text-foreground">
+                    {t.originCashOutflow}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground block pt-0.5 leading-tight">
+                    {t.originCashOutflowDesc}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOriginType('SERVICE_INCOME')}
+                  className={`p-2.5 rounded-lg border text-start cursor-pointer transition-all ${
+                    originType === 'SERVICE_INCOME'
+                      ? 'bg-emerald-500/15 border-emerald-500/60 text-foreground ring-1 ring-emerald-500'
+                      : 'bg-secondary/40 border-border text-muted-foreground hover:bg-secondary/70'
+                  }`}
+                >
+                  <span className="text-xs font-bold block text-emerald-400">
+                    {t.originServiceIncome}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground block pt-0.5 leading-tight">
+                    {t.originServiceIncomeDesc}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Contact Details */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">{t.contactNameLabel}:</label>
+              <input
+                type="text"
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                placeholder={lang === 'fa' ? 'مثال: امیرعلی، رضا کریمی...' : 'e.g. Amirali, Reza...'}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">{t.contactPhoneLabel}:</label>
+              <input
+                type="text"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs font-mono text-foreground focus:outline-none"
+                placeholder="0912..."
+              />
+            </div>
+          </div>
+
+          {/* Principal Amount */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">{t.debtAmountLabel}:</label>
+            <input
+              type="number"
+              step="any"
+              value={amountKToman}
+              onChange={(e) => setAmountKToman(e.target.value)}
+              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-sm font-mono text-foreground focus:outline-none"
+              placeholder="0"
+              required
+            />
+            <span className="text-[10px] text-muted-foreground block">{t.amountHelp}</span>
+          </div>
+
+          {/* Mode-specific account/category selector */}
+          {isServiceIncome ? (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">{t.incomeCategoryLabel}:</label>
+              <select
+                value={incomeCategoryId}
+                onChange={(e) => setIncomeCategoryId(e.target.value)}
+                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                required
+              >
+                {incomeCategories.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-card text-foreground">
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">{t.sourceAccountLabel}:</label>
+              <select
+                value={bankAccountId}
+                onChange={(e) => setBankAccountId(e.target.value)}
+                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                required
+              >
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id} className="bg-card text-foreground">
+                    {acc.name} ({formatKToman(acc.balance_ktoman, false, true, lang)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Notes */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">{t.noteField}:</label>
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+              placeholder={lang === 'fa' ? 'توضیحات و بابت...' : 'Description, project details...'}
+            />
+          </div>
+
+          {/* Submit Actions */}
+          <div className="pt-2 flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer shadow-glow flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{t.recording}</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4" />
+                  <span>{t.saveDebtBtn}</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-secondary text-xs py-2.5 px-4 cursor-pointer"
+            >
+              {t.cancelBtn}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

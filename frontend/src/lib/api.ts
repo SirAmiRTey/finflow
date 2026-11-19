@@ -37,6 +37,8 @@ export interface TransactionDTO {
   status: string;
   category_id?: string;
   category_name?: string;
+  category_icon?: string;
+  category_color?: string;
   amount_irr: number;
   amount_ktoman: number;
   amount_formatted: string;
@@ -98,6 +100,9 @@ export interface DebtDTO {
   contact_name: string;
   contact_phone?: string;
   type: 'RECEIVABLE' | 'PAYABLE';
+  origin_type?: 'CASH_OUTFLOW' | 'SERVICE_INCOME';
+  income_category_id?: string;
+  income_category_name?: string;
   total_amount_irr: number;
   total_amount_ktoman: number;
   total_amount_formatted: string;
@@ -214,6 +219,14 @@ export const api = {
 
   // Categories
   getCategories: () => request<CategoryDTO[]>('/categories/'),
+  createCategory: (data: {
+    name: string;
+    slug: string;
+    type: string;
+    parent_id?: string;
+    icon?: string;
+    color?: string;
+  }) => request<CategoryDTO>('/categories/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Transactions
   getTransactions: (params?: { year?: number; month?: number; limit?: number }) => {
@@ -254,11 +267,19 @@ export const api = {
     contact_name: string;
     type: 'RECEIVABLE' | 'PAYABLE';
     amount_ktoman: number;
-    bank_account_id: string;
+    bank_account_id?: string;
+    origin_type?: 'CASH_OUTFLOW' | 'SERVICE_INCOME';
+    income_category_id?: string;
     due_date?: string;
     contact_phone?: string;
     notes?: string;
   }) => request<DebtDTO>('/debts/', { method: 'POST', body: JSON.stringify(data) }),
+
+  topupDebt: (debtId: string, data: {
+    additional_amount_ktoman: number;
+    bank_account_id?: string;
+    notes?: string;
+  }) => request<DebtDTO>(`/debts/${debtId}/topup`, { method: 'POST', body: JSON.stringify(data) }),
 
   settleDebt: (debtId: string, data: { amount_ktoman: number; bank_account_id: string; notes?: string }) =>
     request<any>(`/debts/${debtId}/settle`, { method: 'POST', body: JSON.stringify(data) }),

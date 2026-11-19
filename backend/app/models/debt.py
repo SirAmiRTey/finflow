@@ -16,6 +16,8 @@ class DebtLoan(Base):
     total_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)  # in IRR
     remaining_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)  # in IRR
     account_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False)
+    origin_type: Mapped[str] = mapped_column(String(30), default="CASH_OUTFLOW", nullable=False)  # CASH_OUTFLOW, SERVICE_INCOME
+    income_category_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     jalali_due_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="ACTIVE", nullable=False)  # ACTIVE, SETTLED, OVERDUE
@@ -36,6 +38,7 @@ class DebtLoan(Base):
     user = relationship("User", back_populates="debts")
     account = relationship("Account", back_populates="debts")
     settlements = relationship("DebtSettlement", back_populates="debt", cascade="all, delete-orphan")
+    income_category = relationship("Category")
 
     __table_args__ = (
         CheckConstraint("total_amount > 0", name="chk_debt_total_positive"),

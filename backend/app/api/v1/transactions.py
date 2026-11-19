@@ -55,6 +55,8 @@ def serialize_transaction(tx: Transaction) -> TransactionRead:
         status=tx.status,
         category_id=tx.category_id,
         category_name=tx.category.name if tx.category else None,
+        category_icon=tx.category.icon if tx.category else None,
+        category_color=tx.category.color if tx.category else None,
         amount_irr=total_amount,
         amount_ktoman=rials_to_ktoman(total_amount),
         amount_formatted=format_ktoman(total_amount),

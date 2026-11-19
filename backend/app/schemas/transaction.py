@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, time, datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from backend.app.services.currency import rials_to_ktoman, format_ktoman
 
 
@@ -32,6 +32,13 @@ class TransactionCreate(BaseModel):
     entries: List[LedgerEntryInput] = Field(min_length=2)
     reference_number: Optional[str] = None
 
+    @field_validator("category_id", mode="before")
+    @classmethod
+    def sanitize_category_id(cls, v):
+        if v == "" or v is None:
+            return None
+        return v
+
 
 class QuickEntryCreate(BaseModel):
     """
@@ -46,6 +53,13 @@ class QuickEntryCreate(BaseModel):
     description: str
     date: Optional[str] = None  # Jalali date "1403/08/25" or Gregorian "2024-11-15"
     raw_sms: Optional[str] = None
+
+    @field_validator("category_id", "to_account_id", mode="before")
+    @classmethod
+    def sanitize_optional_uuids(cls, v):
+        if v == "" or v is None:
+            return None
+        return v
 
 
 class TransactionRead(BaseModel):
@@ -63,6 +77,8 @@ class TransactionRead(BaseModel):
     status: str
     category_id: Optional[uuid.UUID] = None
     category_name: Optional[str] = None
+    category_icon: Optional[str] = None
+    category_color: Optional[str] = None
     amount_irr: Optional[int] = None
     amount_ktoman: Optional[float] = None
     amount_formatted: Optional[str] = None

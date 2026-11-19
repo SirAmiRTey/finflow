@@ -6,25 +6,33 @@ from backend.app.models.account import Account
 from backend.app.models.user import User
 
 DEFAULT_CATEGORIES = [
-    {"name": "خوراکی و سوپرمارکت", "slug": "groceries", "type": "EXPENSE", "icon": "shopping-cart", "color": "#22C55E"},
-    {"name": "رستوران و کافه", "slug": "dining", "type": "EXPENSE", "icon": "utensils", "color": "#F97316"},
-    {"name": "حمل و نقل", "slug": "transport", "type": "EXPENSE", "icon": "car", "color": "#38BDF8"},
-    {"name": "قبوض و اینترنت", "slug": "bills", "type": "EXPENSE", "icon": "receipt", "color": "#A855F7"},
-    {"name": "سلامت و درمان", "slug": "health", "type": "EXPENSE", "icon": "heart-pulse", "color": "#EF4444"},
-    {"name": "خرید و پوشاک", "slug": "shopping", "type": "EXPENSE", "icon": "bag", "color": "#EC4899"},
-    {"name": "حقوق و دستمزد", "slug": "salary", "type": "INCOME", "icon": "briefcase", "color": "#10B981"},
-    {"name": "سود سرمایه‌گذاری", "slug": "investment", "type": "INCOME", "icon": "trending-up", "color": "#06B6D4"},
-    {"name": "کارمزد بانکی", "slug": "bank_fee", "type": "EXPENSE", "icon": "landmark", "color": "#64748B"},
-    {"name": "متفرقه", "slug": "other", "type": "EXPENSE", "icon": "more-horizontal", "color": "#94A3B8"},
+    {"name": "Groceries & Supermarket", "slug": "groceries", "type": "EXPENSE", "icon": "shopping-cart", "color": "#6366F1"},
+    {"name": "Dining & Cafes", "slug": "dining", "type": "EXPENSE", "icon": "utensils", "color": "#F97316"},
+    {"name": "Transport & Commute", "slug": "transport", "type": "EXPENSE", "icon": "car", "color": "#06B6D4"},
+    {"name": "Housing & Rent", "slug": "housing", "type": "EXPENSE", "icon": "home", "color": "#8B5CF6"},
+    {"name": "Bills & Utilities", "slug": "bills", "type": "EXPENSE", "icon": "receipt", "color": "#3B82F6"},
+    {"name": "Healthcare & Medical", "slug": "health", "type": "EXPENSE", "icon": "heart-pulse", "color": "#EC4899"},
+    {"name": "Shopping & Fashion", "slug": "shopping", "type": "EXPENSE", "icon": "shopping-bag", "color": "#F43F5E"},
+    {"name": "Salary & Wages", "slug": "salary", "type": "INCOME", "icon": "briefcase", "color": "#10B981"},
+    {"name": "Freelance & Consulting", "slug": "freelance", "type": "INCOME", "icon": "laptop", "color": "#10B981"},
+    {"name": "Investments & Returns", "slug": "investment", "type": "INCOME", "icon": "trending-up", "color": "#06B6D4"},
+    {"name": "Bank Fees & Charges", "slug": "bank_fee", "type": "EXPENSE", "icon": "landmark", "color": "#64748B"},
+    {"name": "General & Other", "slug": "other", "type": "EXPENSE", "icon": "layers", "color": "#94A3B8"},
 ]
 
 
 async def seed_user_defaults(db: AsyncSession, user: User):
-    """Seeds default categories and accounts for a user if they don't already exist."""
-    # Check if user has categories
+    """Seeds default categories and accounts for a user if they don't already exist, or updates them to English."""
+    # Check and sync user categories
     cat_res = await db.execute(select(Category).where(Category.user_id == user.id))
-    if not cat_res.scalars().first():
-        for cat_def in DEFAULT_CATEGORIES:
+    existing_cats = {c.slug: c for c in cat_res.scalars().all()}
+    for cat_def in DEFAULT_CATEGORIES:
+        if cat_def["slug"] in existing_cats:
+            cat = existing_cats[cat_def["slug"]]
+            cat.name = cat_def["name"]
+            cat.icon = cat_def["icon"]
+            cat.color = cat_def["color"]
+        else:
             cat = Category(
                 user_id=user.id,
                 name=cat_def["name"],

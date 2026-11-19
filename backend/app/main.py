@@ -18,6 +18,8 @@ async def lifespan(app: FastAPI):
             from sqlalchemy import text
             await conn.execute(text("CREATE SCHEMA IF NOT EXISTS finflow;"))
             await conn.execute(text("SET search_path TO finflow;"))
+            await conn.execute(text("ALTER TABLE debts_loans ADD COLUMN IF NOT EXISTS origin_type VARCHAR(30) DEFAULT 'CASH_OUTFLOW' NOT NULL;"))
+            await conn.execute(text("ALTER TABLE debts_loans ADD COLUMN IF NOT EXISTS income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL;"))
         await conn.run_sync(Base.metadata.create_all)
 
     # Seed default user and demo data if database is empty
@@ -34,6 +36,9 @@ async def lifespan(app: FastAPI):
             )
             session.add(demo_user)
             await session.flush()
+            await seed_user_defaults(session, demo_user)
+            await session.commit()
+        else:
             await seed_user_defaults(session, demo_user)
             await session.commit()
 

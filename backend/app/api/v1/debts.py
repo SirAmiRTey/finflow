@@ -7,7 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.database import get_db
 from backend.app.models.user import User
 from backend.app.models.debt import DebtLoan, DebtSettlement
-from backend.app.schemas.debt import DebtCreate, DebtSettleRequest, DebtRead, DebtSettlementRead
+from backend.app.schemas.debt import (
+    DebtCreate,
+    DebtTopUpRequest,
+    DebtSettleRequest,
+    DebtRead,
+    DebtSettlementRead,
+)
 from backend.app.api.v1.deps import get_current_user
 from backend.app.services.debt_service import DebtService
 from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman
@@ -21,7 +27,8 @@ async def list_debts(
     db: AsyncSession = Depends(get_db)
 ):
     q = select(DebtLoan).options(
-        selectinload(DebtLoan.settlements)
+        selectinload(DebtLoan.settlements),
+        selectinload(DebtLoan.income_category)
     ).where(
         DebtLoan.user_id == current_user.id
     ).order_by(DebtLoan.created_at.desc())
@@ -45,13 +52,48 @@ async def create_debt(
             debt_type=debt_in.type,
             total_amount_irr=amount_irr,
             bank_account_id=debt_in.bank_account_id,
+            origin_type=debt_in.origin_type,
+            income_category_id=debt_in.income_category_id,
             due_date=debt_in.due_date,
             contact_phone=debt_in.contact_phone,
             notes=debt_in.notes
         )
         await db.commit()
 
-        q = select(DebtLoan).options(selectinload(DebtLoan.settlements)).where(DebtLoan.id == debt.id)
+        q = select(DebtLoan).options(
+            selectinload(DebtLoan.settlements),
+            selectinload(DebtLoan.income_category)
+        ).where(DebtLoan.id == debt.id)
+        res = await db.execute(q)
+        return DebtRead.from_orm_model(res.scalar_one())
+    except ValueError as e:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.post("/{debt_id}/topup", response_model=DebtRead, status_code=status.HTTP_200_OK)
+async def topup_debt(
+    debt_id: uuid.UUID,
+    topup_in: DebtTopUpRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    amount_irr = ktoman_to_rials(topup_in.additional_amount_ktoman)
+    try:
+        debt = await DebtService.topup_debt(
+            session=db,
+            user_id=current_user.id,
+            debt_id=debt_id,
+            additional_amount_irr=amount_irr,
+            bank_account_id=topup_in.bank_account_id,
+            notes=topup_in.notes
+        )
+        await db.commit()
+
+        q = select(DebtLoan).options(
+            selectinload(DebtLoan.settlements),
+            selectinload(DebtLoan.income_category)
+        ).where(DebtLoan.id == debt.id)
         res = await db.execute(q)
         return DebtRead.from_orm_model(res.scalar_one())
     except ValueError as e:

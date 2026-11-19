@@ -10,6 +10,7 @@ import {
   CheckCircle,
   AlertCircle,
   Loader2,
+  Plus,
 } from 'lucide-react';
 import { api, AccountDTO, CategoryDTO, ParsedSMSDTO } from '../lib/api';
 import { getCurrentJalali } from '../lib/jalali';
@@ -23,6 +24,7 @@ interface QuickEntryModalProps {
   accounts: AccountDTO[];
   categories: CategoryDTO[];
   lang?: Language;
+  onOpenAddCategory?: () => void;
 }
 
 export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
@@ -32,6 +34,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
   accounts,
   categories,
   lang = 'en',
+  onOpenAddCategory,
 }) => {
   const t = translations[lang];
   const [mode, setMode] = useState<'manual' | 'sms'>('manual');
@@ -202,9 +205,9 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
   const currentRials = parseFloat(amountKToman) ? kTomanToRials(parseFloat(amountKToman)) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
       <div
-        className="w-full max-w-xl bg-card border border-border/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-xl bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -464,10 +467,22 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                    <Tag className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span>{t.categoryField}</span>
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-foreground flex items-center gap-1">
+                      <Tag className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>{t.categoryField}</span>
+                    </label>
+                    {onOpenAddCategory && (
+                      <button
+                        type="button"
+                        onClick={onOpenAddCategory}
+                        className="text-[11px] text-accent hover:text-accent-light flex items-center gap-0.5 cursor-pointer font-medium"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{t.addCategoryBtn}</span>
+                      </button>
+                    )}
+                  </div>
                   <select
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}

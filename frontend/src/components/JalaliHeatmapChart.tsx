@@ -30,7 +30,7 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, la
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-11 gap-2">
+      <div className="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-11 gap-1.5 sm:gap-2">
         {data.daily_data.map((item) => {
           const colorClass = getHeatmapColor(item.amount_ktoman);
           const title = `${t.dayLabel} ${item.day}: ${item.amount_ktoman} ${unit} (${item.count} ${t.txCount})`;
@@ -38,22 +38,22 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, la
           return (
             <div
               key={item.day}
-              className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all hover:scale-105 cursor-pointer ${colorClass}`}
+              className={`p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl border flex flex-col justify-between transition-all hover:scale-105 cursor-pointer ${colorClass}`}
               title={title}
             >
-              <div className="flex items-center justify-between text-[11px] font-bold">
-                <span>{t.dayLabel} {formatDigits(item.day, lang)}</span>
+              <div className="flex items-center justify-between text-[9px] sm:text-[11px] font-bold">
+                <span>{formatDigits(item.day, lang)}</span>
                 {item.count > 0 && (
-                  <span className="text-[9px] px-1 rounded-full bg-black/40 font-mono">
+                  <span className="text-[8px] sm:text-[9px] px-1 rounded-full bg-black/40 font-mono">
                     {formatDigits(item.count, lang)}
                   </span>
                 )}
               </div>
-              <div className="mt-2 text-left">
-                <span className="text-xs font-mono font-bold block">
+              <div className="mt-1 sm:mt-2 text-start">
+                <span className="text-[10px] sm:text-xs font-mono font-bold block truncate">
                   {item.amount_ktoman > 0 ? formatDigits(item.amount_ktoman, lang) : formatDigits(0, lang)}
                 </span>
-                <span className="text-[9px] opacity-75">{unit}</span>
+                <span className="text-[8px] sm:text-[9px] opacity-75">{unit}</span>
               </div>
             </div>
           );

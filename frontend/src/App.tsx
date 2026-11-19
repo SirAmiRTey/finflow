@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Wallet,
   ArrowUpRight,
@@ -21,6 +21,7 @@ import {
   AlertTriangle,
   RotateCw,
   Globe,
+  Tag,
 } from 'lucide-react';
 import {
   api,
@@ -49,6 +50,10 @@ import { BankCardItem } from './components/BankCardItem';
 import { DebtItem } from './components/DebtItem';
 import { SettleModal } from './components/SettleModal';
 import { AddAccountModal } from './components/AddAccountModal';
+import { AddCategoryModal } from './components/AddCategoryModal';
+import { AddDebtModal } from './components/AddDebtModal';
+import { TopUpDebtModal } from './components/TopUpDebtModal';
+import { CategoryIcon } from './components/CategoryIcon';
 import { SankeyChart } from './components/SankeyChart';
 import { JalaliHeatmapChart } from './components/JalaliHeatmapChart';
 import { CumulativeBurnChart } from './components/CumulativeBurnChart';
@@ -85,7 +90,10 @@ export default function App() {
   // Modals state
   const [isQuickEntryOpen, setIsQuickEntryOpen] = useState<boolean>(false);
   const [isAddAccountOpen, setIsAddAccountOpen] = useState<boolean>(false);
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState<boolean>(false);
+  const [isAddDebtOpen, setIsAddDebtOpen] = useState<boolean>(false);
   const [settleDebtTarget, setSettleDebtTarget] = useState<DebtDTO | null>(null);
+  const [topUpDebtTarget, setTopUpDebtTarget] = useState<DebtDTO | null>(null);
 
   // Data states
   const [accounts, setAccounts] = useState<AccountDTO[]>([]);
@@ -105,6 +113,21 @@ export default function App() {
   const [loading, setLoading] = useState<boolean>(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const paymentAccounts = useMemo(() => {
+    const liquid = accounts.filter(
+      (a) =>
+        a.account_type === 'ASSET' &&
+        ['bank', 'cash', 'savings', 'investment'].includes((a.subtype || '').toLowerCase())
+    );
+    if (liquid.length > 0) return liquid;
+    return accounts.filter(
+      (a) =>
+        !['expense_category', 'income_category', 'opening_balance', 'loan_receivable', 'loan_payable'].includes(
+          (a.subtype || '').toLowerCase()
+        ) && a.account_type === 'ASSET'
+    );
+  }, [accounts]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -201,34 +224,44 @@ export default function App() {
       )}
 
       {/* Top Navbar */}
-      <header className="border-b border-border/60 bg-card/75 backdrop-blur-md sticky top-0 z-40 px-6 py-3.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <header className="border-b border-border/60 bg-card/80 backdrop-blur-md sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3.5">
+        <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
           {/* Logo & Brand */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accent shadow-glow">
-              <Layers className="w-5 h-5 text-accent" />
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accent shadow-glow flex-shrink-0">
+              <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold font-mono tracking-tight text-foreground">
+                <h1 className="text-lg sm:text-xl font-bold font-mono tracking-tight text-foreground">
                   {t.brandName}
                 </h1>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent-light font-bold border border-accent/30">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent-light font-bold border border-accent/30 hidden xs:inline">
                   {lang === 'fa' ? 'فین‌فلو' : 'v2.0 Indigo'}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground hidden sm:block">
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground hidden sm:block">
                 {t.brandTagline}
               </p>
             </div>
           </div>
 
-          {/* Controls: Month Selector, Net Worth, Language Switcher, Action */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Controls: Month Selector, Net Worth, Category, Language Switcher, Action */}
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
+            {/* Add Category Button */}
+            <button
+              onClick={() => setIsAddCategoryOpen(true)}
+              className="px-2 sm:px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
+              title={t.newCategoryTitle}
+            >
+              <Tag className="w-3.5 h-3.5 text-accent" />
+              <span className="hidden sm:inline">{t.addCategoryBtn}</span>
+            </button>
+
             {/* Language Switcher Button */}
             <button
               onClick={toggleLanguage}
-              className="px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
+              className="px-2 sm:px-2.5 py-1.5 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer transition-all hover:border-accent/40"
               title="Toggle English / فارسی"
             >
               <Globe className="w-3.5 h-3.5 text-accent" />
@@ -236,12 +269,12 @@ export default function App() {
             </button>
 
             {/* Jalali Month Selector */}
-            <div className="flex items-center bg-secondary/60 border border-border rounded-lg px-2.5 py-1 text-xs text-muted-foreground">
-              <Calendar className="w-3.5 h-3.5 me-1.5 text-accent" />
+            <div className="flex items-center bg-secondary/60 border border-border rounded-lg px-2 sm:px-2.5 py-1 text-xs text-muted-foreground">
+              <Calendar className="w-3.5 h-3.5 me-1 sm:me-1.5 text-accent" />
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="bg-transparent text-foreground font-semibold focus:outline-none cursor-pointer"
+                className="bg-transparent text-foreground font-semibold focus:outline-none cursor-pointer text-xs"
               >
                 {monthNames.map((name, idx) => (
                   <option key={name} value={idx + 1} className="bg-card text-foreground">
@@ -252,7 +285,7 @@ export default function App() {
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
-                className="bg-transparent text-foreground font-mono font-semibold focus:outline-none cursor-pointer ms-1"
+                className="bg-transparent text-foreground font-mono font-semibold focus:outline-none cursor-pointer ms-1 text-xs"
               >
                 <option value={1402} className="bg-card text-foreground">{formatDigits(1402, lang)}</option>
                 <option value={1403} className="bg-card text-foreground">{formatDigits(1403, lang)}</option>
@@ -262,7 +295,7 @@ export default function App() {
 
             {/* Liquid Net Worth Badge */}
             {balanceSheet && (
-              <div className="hidden lg:flex flex-col text-left px-3 py-1 bg-secondary/40 border border-border rounded-lg">
+              <div className="hidden xl:flex flex-col text-left px-3 py-1 bg-secondary/40 border border-border rounded-lg">
                 <span className="text-[9px] text-muted-foreground">{t.liquidNetWorthBadge}</span>
                 <span className="text-xs font-mono font-bold text-accent-light">
                   {formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)}
@@ -274,20 +307,21 @@ export default function App() {
             <button
               onClick={fetchData}
               title={t.refreshTooltip}
-              className="p-2 rounded-lg bg-secondary/50 border border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-colors"
+              className="p-1.5 sm:p-2 rounded-lg bg-secondary/50 border border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-colors"
             >
-              <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <RotateCw className={`w-3.5 sm:w-4 h-3.5 sm:h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
 
             {/* Primary Action Button */}
             <button
               type="button"
               onClick={() => setIsQuickEntryOpen(true)}
-              className="btn-primary text-xs py-2 px-3.5 cursor-pointer shadow-glow"
+              className="btn-primary text-xs py-1.5 sm:py-2 px-2.5 sm:px-3.5 cursor-pointer shadow-glow whitespace-nowrap"
               title={t.pressNShortcut}
             >
-              <Sparkles className="w-4 h-4" />
-              <span className="font-bold">{t.quickEntryBtn} [N]</span>
+              <Sparkles className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
+              <span className="font-bold">{t.quickEntryBtn}</span>
+              <span className="hidden sm:inline font-mono text-[11px] opacity-80">[N]</span>
             </button>
           </div>
         </div>
@@ -296,7 +330,7 @@ export default function App() {
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-1.5 border-b border-border/50 pb-2 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1.5 border-b border-border/50 pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-4 px-4 sm:mx-0 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
@@ -346,7 +380,7 @@ export default function App() {
             }`}
           >
             <CreditCard className="w-4 h-4" />
-            <span>{t.tabAccounts} ({formatDigits(accounts.length, lang)})</span>
+            <span>{t.tabAccounts} ({formatDigits(paymentAccounts.length, lang)})</span>
           </button>
 
           <button
@@ -518,7 +552,7 @@ export default function App() {
                 </div>
 
                 <div className="space-y-3">
-                  {accounts.slice(0, 3).map((acc) => (
+                  {paymentAccounts.slice(0, 3).map((acc) => (
                     <div
                       key={acc.id}
                       className="p-3.5 rounded-xl bg-card border border-border/80 flex items-center justify-between hover:border-accent/30 transition-colors"
@@ -567,23 +601,24 @@ export default function App() {
                       {transactions.slice(0, 6).map((tx) => (
                         <div
                           key={tx.id}
-                          className="p-3.5 flex items-center justify-between hover:bg-secondary/30 transition-colors"
+                          className="p-3.5 flex items-center justify-between hover:bg-secondary/30 transition-colors gap-3"
                         >
-                          <div className="flex items-center gap-3">
-                            <span className="text-[11px] font-mono text-muted-foreground">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <span className="text-[11px] font-mono text-muted-foreground flex-shrink-0">
                               {formatDigits(tx.jalali_date, lang)}
                             </span>
-                            <div>
-                              <span className="text-xs font-semibold text-foreground block">
+                            <div className="min-w-0 flex-1">
+                              <span className="text-xs font-semibold text-foreground block truncate">
                                 {tx.description}
                               </span>
-                              <span className="text-[10px] text-muted-foreground">
-                                {tx.category_name || 'General'} • {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}
-                              </span>
+                              <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pt-0.5 truncate">
+                                <CategoryIcon icon={tx.category_icon || 'tag'} className="w-3 h-3 text-accent flex-shrink-0" />
+                                <span className="truncate">{tx.category_name || 'General'} • {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}</span>
+                              </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2.5 flex-shrink-0">
                             <span className="text-xs font-mono font-bold text-foreground">
                               {formatKToman(tx.amount_ktoman, false, true, lang)}
                             </span>
@@ -715,12 +750,53 @@ export default function App() {
                 className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center justify-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
-                <span>{t.quickEntryBtn} [N]</span>
+                <span>{t.quickEntryBtn}</span>
+                <span className="hidden sm:inline font-mono text-[11px] opacity-80">[N]</span>
               </button>
             </div>
 
             <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
+              {/* Mobile Card Feed (visible on xs/sm screens) */}
+              <div className="block sm:hidden divide-y divide-border/40 font-sans">
+                {filteredTransactions.length === 0 ? (
+                  <div className="p-8 text-center text-muted-foreground text-xs">
+                    {t.noTransactionsSearch}
+                  </div>
+                ) : (
+                  filteredTransactions.map((tx) => (
+                    <div key={tx.id} className="p-3.5 space-y-2 hover:bg-secondary/20 transition-colors">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-xs text-foreground truncate">{tx.description}</span>
+                        <span className="font-mono font-bold text-xs text-foreground flex-shrink-0">
+                          {formatKToman(tx.amount_ktoman, false, true, lang)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[10px]">
+                            <CategoryIcon icon={tx.category_icon || 'tag'} className="w-3 h-3 text-accent flex-shrink-0" />
+                            <span className="truncate max-w-[100px]">{tx.category_name || 'General'}</span>
+                          </span>
+                          <span className="font-mono">{formatDigits(tx.jalali_date, lang)}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px]">{tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}</span>
+                          <button
+                            onClick={() => handleDeleteTransaction(tx.id)}
+                            className="text-muted-foreground hover:text-destructive p-1 rounded transition-colors cursor-pointer"
+                            title={t.deleteTxTooltip}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop/Tablet Table View */}
+              <div className="hidden sm:block overflow-x-auto">
                 <table className={`w-full text-xs ${lang === 'fa' ? 'text-right' : 'text-left'}`}>
                   <thead className="bg-secondary/40 text-muted-foreground border-b border-border/60">
                     <tr>
@@ -747,8 +823,9 @@ export default function App() {
                           </td>
                           <td className="p-3.5 font-semibold text-foreground">{tx.description}</td>
                           <td className="p-3.5">
-                            <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[11px]">
-                              {tx.category_name || 'General'}
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[11px]">
+                              <CategoryIcon icon={tx.category_icon || 'tag'} className="w-3 h-3 text-accent" />
+                              <span>{tx.category_name || 'General'}</span>
                             </span>
                           </td>
                           <td className="p-3.5 text-muted-foreground text-[11px]">
@@ -799,7 +876,7 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {accounts.map((acc) => (
+              {paymentAccounts.map((acc) => (
                 <BankCardItem key={acc.id} account={acc} lang={lang} />
               ))}
             </div>
@@ -820,7 +897,7 @@ export default function App() {
               </div>
 
               <button
-                onClick={() => setIsQuickEntryOpen(true)}
+                onClick={() => setIsAddDebtOpen(true)}
                 className="btn-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
               >
                 <Plus className="w-4 h-4" />
@@ -839,6 +916,7 @@ export default function App() {
                     key={d.id}
                     debt={d}
                     onOpenSettle={(target) => setSettleDebtTarget(target)}
+                    onOpenTopUp={(target) => setTopUpDebtTarget(target)}
                     lang={lang}
                   />
                 ))}
@@ -893,6 +971,64 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {/* Category Directory & Visual Icons Directory */}
+            <div className="card p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-4">
+                <div>
+                  <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+                    <Tag className="w-5 h-5 text-accent" />
+                    <span>{lang === 'fa' ? 'راهنمای دسته‌بندی‌ها و کتابخانه آیکون‌ها' : 'Category Directory & Visual Icons'}</span>
+                  </h3>
+                  <p className="text-xs text-muted-foreground pt-1">
+                    {lang === 'fa'
+                      ? 'مدیریت و مشاهده تمامی دسته‌بندی‌های هزینه و درآمد با اسامی استاندارد انگلیسی و آیکون‌های اختصاصی'
+                      : 'View and manage all expense and income categories with English names and dedicated icons.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddCategoryOpen(true)}
+                  className="btn-primary text-xs py-2 px-3.5 cursor-pointer shadow-glow flex items-center gap-1.5 self-start sm:self-auto"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t.addCategoryBtn}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {categories.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="p-3.5 rounded-xl bg-secondary/30 border border-border/60 hover:border-accent/40 transition-all flex items-center justify-between group"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm flex-shrink-0"
+                        style={{ backgroundColor: cat.color || '#6366F1' }}
+                      >
+                        <CategoryIcon icon={cat.icon || 'tag'} className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-foreground block truncate">{cat.name}</span>
+                        <span className="text-[10px] text-muted-foreground font-mono block truncate">
+                          /{cat.slug}
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-[9px] px-2 py-0.5 rounded-full font-bold border flex-shrink-0 ${
+                        cat.type === 'INCOME'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                          : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                      }`}
+                    >
+                      {cat.type === 'INCOME' ? t.typeIncome : t.typeExpense}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </main>
@@ -905,7 +1041,8 @@ export default function App() {
           showToast(t.txCreatedSuccess);
           fetchData();
         }}
-        accounts={accounts}
+        onOpenAddCategory={() => setIsAddCategoryOpen(true)}
+        accounts={paymentAccounts}
         categories={categories}
         lang={lang}
       />
@@ -920,6 +1057,40 @@ export default function App() {
         lang={lang}
       />
 
+      <AddCategoryModal
+        isOpen={isAddCategoryOpen}
+        onClose={() => setIsAddCategoryOpen(false)}
+        onSuccess={() => {
+          showToast(t.categoryCreatedSuccess);
+          fetchData();
+        }}
+        lang={lang}
+      />
+
+      <AddDebtModal
+        isOpen={isAddDebtOpen}
+        onClose={() => setIsAddDebtOpen(false)}
+        onSuccess={() => {
+          showToast(t.debtCreatedSuccess);
+          fetchData();
+        }}
+        accounts={paymentAccounts}
+        categories={categories}
+        lang={lang}
+      />
+
+      <TopUpDebtModal
+        debt={topUpDebtTarget}
+        isOpen={topUpDebtTarget !== null}
+        onClose={() => setTopUpDebtTarget(null)}
+        onSuccess={() => {
+          showToast(t.topupSuccess);
+          fetchData();
+        }}
+        accounts={paymentAccounts}
+        lang={lang}
+      />
+
       <SettleModal
         debt={settleDebtTarget}
         isOpen={settleDebtTarget !== null}
@@ -928,7 +1099,7 @@ export default function App() {
           showToast(t.debtSettledSuccess);
           fetchData();
         }}
-        accounts={accounts}
+        accounts={paymentAccounts}
         lang={lang}
       />
 

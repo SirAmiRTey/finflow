@@ -94,7 +94,27 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ data, la
         })),
       },
     ],
+    media: [
+      {
+        query: { maxWidth: 640 },
+        option: {
+          legend: {
+            orient: 'horizontal',
+            bottom: '0%',
+            left: 'center',
+            right: 'auto',
+            top: 'auto',
+          },
+          series: [
+            {
+              center: ['50%', '42%'],
+              radius: ['45%', '68%'],
+            },
+          ],
+        },
+      },
+    ],
   };
 
-  return <ReactECharts option={option} style={{ height: '300px', width: '100%' }} />;
+  return <ReactECharts option={option} style={{ height: '320px', width: '100%' }} notMerge={true} lazyUpdate={true} />;
 };
