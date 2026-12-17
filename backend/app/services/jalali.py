@@ -1,7 +1,10 @@
 from datetime import date, datetime
 from typing import Tuple
+from zoneinfo import ZoneInfo
 import jdatetime
 from backend.app.services.currency import to_ascii_digits
+
+TEHRAN_TZ = ZoneInfo("Asia/Tehran")
 
 JALALI_MONTH_NAMES = [
     "فروردین",
@@ -94,7 +97,11 @@ def get_jalali_month_range(year: int, month: int) -> Tuple[date, date]:
     return start_date, end_date
 
 
+def tehran_today() -> date:
+    """Returns today's Gregorian date in Asia/Tehran (+03:30)."""
+    return datetime.now(TEHRAN_TZ).date()
+
+
 def current_jalali() -> Tuple[int, int, int, str]:
-    """Returns today's Jalali (year, month, day, 'YYYY/MM/DD')."""
-    today = date.today()
-    return gregorian_to_jalali(today)
+    """Returns today's Jalali (year, month, day, 'YYYY/MM/DD') in Asia/Tehran."""
+    return gregorian_to_jalali(tehran_today())

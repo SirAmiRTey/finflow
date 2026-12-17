@@ -74,13 +74,14 @@ class AnalyticsService:
 
         inc_res = await session.execute(inc_query)
         for desc, acc_name, amt in inc_res.all():
+            amt_irr = int(amt or 0)
             inc_src = desc or "درآمد عمومی"
             add_node(inc_src, 0)
             add_node(acc_name, 1)
             links.append({
                 "source": inc_src,
                 "target": acc_name,
-                "value": rials_to_ktoman(amt)
+                "value": rials_to_ktoman(amt_irr)
             })
 
         # 2. Expense flows: Bank Account (Credit) -> Expense Category (Debit)
@@ -115,13 +116,14 @@ class AnalyticsService:
 
         exp_res = await session.execute(exp_query)
         for acc_name, cat_name, amt in exp_res.all():
+            amt_irr = int(amt or 0)
             target_cat = cat_name or "سایر مخارج"
             add_node(acc_name, 1)
             add_node(target_cat, 2)
             links.append({
                 "source": acc_name,
                 "target": target_cat,
-                "value": rials_to_ktoman(amt)
+                "value": rials_to_ktoman(amt_irr)
             })
 
         return {"nodes": nodes, "links": links}
@@ -163,8 +165,8 @@ class AnalyticsService:
         res = await session.execute(query)
         for j_day, sum_amt, count in res.all():
             if 1 <= j_day <= total_days:
-                day_totals[j_day]["amount_irr"] = sum_amt or 0
-                day_totals[j_day]["count"] = count or 0
+                day_totals[j_day]["amount_irr"] = int(sum_amt or 0)
+                day_totals[j_day]["count"] = int(count or 0)
 
         data = [
             {
@@ -205,7 +207,7 @@ class AnalyticsService:
                 Budget.jalali_month == jalali_month
             )
         )
-        budget_cap_irr = b_res.scalar() or 0
+        budget_cap_irr = int(b_res.scalar() or 0)
         budget_cap_ktoman = rials_to_ktoman(budget_cap_irr)
 
         # Daily expense
@@ -355,22 +357,23 @@ class AnalyticsService:
         res = await session.execute(q)
         rows = res.all()
 
-        total_irr = sum([r[3] for r in rows if r[3]])
+        total_irr = sum(int(r[3] or 0) for r in rows)
         total_ktoman = rials_to_ktoman(total_irr)
 
         series_data = []
         palette = ["#22C55E", "#38BDF8", "#F59E0B", "#EF4444", "#A855F7", "#EC4899", "#14B8A6", "#64748B"]
 
         for idx, (cat_id, cat_name, cat_color, amt) in enumerate(rows):
+            amt_irr = int(amt or 0)
             name = cat_name or "سایر"
             color = cat_color or palette[idx % len(palette)]
-            val_ktoman = rials_to_ktoman(amt)
-            pct = round((amt / max(1, total_irr)) * 100, 1)
+            val_ktoman = rials_to_ktoman(amt_irr)
+            pct = round((amt_irr / max(1, total_irr)) * 100, 1)
             series_data.append({
                 "category_id": str(cat_id) if cat_id else None,
                 "name": name,
                 "value": val_ktoman,
-                "amount_irr": amt,
+                "amount_irr": amt_irr,
                 "color": color,
                 "percentage": pct
             })

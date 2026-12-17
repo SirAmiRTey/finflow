@@ -9,8 +9,8 @@ from backend.app.models.account import Account
 from backend.app.schemas.account import AccountCreate, AccountUpdate, AccountRead
 from backend.app.api.v1.deps import get_current_user
 from backend.app.services.currency import ktoman_to_rials
+from backend.app.services.jalali import tehran_today
 from backend.app.services.ledger_engine import LedgerEngine
-from datetime import date
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -82,7 +82,7 @@ async def create_account(
         await LedgerEngine.post_transaction(
             session=db,
             user_id=current_user.id,
-            tx_date=date.today(),
+            tx_date=tehran_today(),
             description=f"موجودی اولیه {account.name}",
             entries_data=entries,
             source="MANUAL"

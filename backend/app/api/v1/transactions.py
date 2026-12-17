@@ -18,7 +18,7 @@ from backend.app.schemas.transaction import (
 from backend.app.api.v1.deps import get_current_user
 from backend.app.services.category_utils import get_accessible_category, get_or_create_fallback_category
 from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman, format_ktoman
-from backend.app.services.jalali import parse_jalali_date, gregorian_to_jalali, get_jalali_month_range
+from backend.app.services.jalali import parse_jalali_date, gregorian_to_jalali, get_jalali_month_range, tehran_today
 from backend.app.services.ledger_engine import LedgerEngine, FinancialLedgerImbalanceError
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -135,7 +135,7 @@ async def create_quick_entry(
         )
 
     # Resolve date
-    tx_date = date.today()
+    tx_date = tehran_today()
     if entry_in.date:
         try:
             _, _, _, tx_date = parse_jalali_date(entry_in.date)

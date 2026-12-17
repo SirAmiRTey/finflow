@@ -1,13 +1,12 @@
 import math
 from typing import Dict, Any, Optional
-from datetime import date
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.models.budget import Budget
 from backend.app.models.transaction import Transaction
 from backend.app.models.ledger import LedgerEntry
 from backend.app.models.account import Account
-from backend.app.services.jalali import days_in_jalali_month, gregorian_to_jalali, get_jalali_month_range
+from backend.app.services.jalali import days_in_jalali_month, current_jalali, get_jalali_month_range
 from backend.app.services.currency import rials_to_ktoman
 
 
@@ -27,9 +26,8 @@ class BudgetEngine:
         """
         total_days = days_in_jalali_month(jalali_year, jalali_month)
 
-        # Determine current day of month
-        today = date.today()
-        cur_year, cur_month, cur_day, _ = gregorian_to_jalali(today)
+        # Determine current day of month (Asia/Tehran local date)
+        cur_year, cur_month, cur_day, _ = current_jalali()
 
         if as_of_day is not None:
             day_of_month = min(max(1, as_of_day), total_days)
@@ -49,7 +47,7 @@ class BudgetEngine:
             Budget.jalali_month == jalali_month
         )
         b_res = await session.execute(b_query)
-        total_budget_irr = b_res.scalar() or 0
+        total_budget_irr = int(b_res.scalar() or 0)
 
         # 2. Cumulative spent in this month
         # We query transactions in this jalali year & month where ledger entry is on an EXPENSE account
@@ -70,7 +68,7 @@ class BudgetEngine:
             LedgerEntry.entry_type == "DEBIT"
         )
         tx_res = await session.execute(tx_query)
-        spent_irr = tx_res.scalar() or 0
+        spent_irr = int(tx_res.scalar() or 0)
 
         # Calculations
         remaining_budget_irr = total_budget_irr - spent_irr

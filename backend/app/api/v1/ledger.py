@@ -46,7 +46,7 @@ async def verify_ledger_integrity(
     for tx_id, etype, total in res.all():
         if tx_id not in tx_entries:
             tx_entries[tx_id] = {"DEBIT": 0, "CREDIT": 0}
-        tx_entries[tx_id][etype] = total
+        tx_entries[tx_id][etype] = int(total or 0)
 
     imbalanced = []
     for tx_id, amounts in tx_entries.items():

@@ -3,7 +3,7 @@ from typing import Optional, Dict, Any, List
 from datetime import time, date
 from pydantic import BaseModel
 from backend.app.services.currency import to_ascii_digits, rials_to_ktoman
-from backend.app.services.jalali import parse_jalali_date, current_jalali
+from backend.app.services.jalali import parse_jalali_date, current_jalali, tehran_today
 
 BANK_SIGNATURES: Dict[str, List[str]] = {
     "MELLAT": ["ملت", "بانک ملت", "mellat"],
@@ -323,10 +323,10 @@ def parse_bank_sms(raw_text: str) -> Optional[ParsedSMSResult]:
             j_date_str = f"{y:04d}/{m:02d}/{d:02d}"
         except Exception:
             y, m, d, j_date_str = current_jalali()
-            g_date = date.today()
+            g_date = tehran_today()
     else:
         y, m, d, j_date_str = current_jalali()
-        g_date = date.today()
+        g_date = tehran_today()
 
     time_match = re.search(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", normalized)
     tx_time_str = None

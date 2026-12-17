@@ -8,7 +8,7 @@ from backend.app.models.transaction import Transaction
 from backend.app.models.ledger import LedgerEntry
 from backend.app.models.category import Category
 from backend.app.services.currency import rials_to_ktoman, ktoman_to_rials
-from backend.app.services.jalali import gregorian_to_jalali, current_jalali
+from backend.app.services.jalali import gregorian_to_jalali, tehran_today
 
 
 class FinancialLedgerImbalanceError(ValueError):
@@ -186,7 +186,7 @@ class LedgerEngine:
         - CREDIT: Bank Account (-Asset)
         """
         if not tx_date:
-            tx_date = date.today()
+            tx_date = tehran_today()
 
         category_acc = await cls.get_or_create_category_account(session, user_id, category)
 
@@ -229,7 +229,7 @@ class LedgerEngine:
         - CREDIT: Category Income Account (+Income)
         """
         if not tx_date:
-            tx_date = date.today()
+            tx_date = tehran_today()
 
         category_acc = await cls.get_or_create_category_account(session, user_id, category)
 
@@ -269,7 +269,7 @@ class LedgerEngine:
         - CREDIT: Source Account (-Asset)
         """
         if not tx_date:
-            tx_date = date.today()
+            tx_date = tehran_today()
 
         entries = [
             {"account_id": to_account_id, "entry_type": "DEBIT", "amount": amount_irr, "notes": "انتقال ورودی"},
@@ -298,7 +298,7 @@ class LedgerEngine:
         ).group_by(Account.account_type)
 
         result = await session.execute(query)
-        type_totals = {row[0].upper(): (row[1] or 0) for row in result.all()}
+        type_totals = {row[0].upper(): int(row[1] or 0) for row in result.all()}
 
         assets = type_totals.get("ASSET", 0)
         liabilities = type_totals.get("LIABILITY", 0)

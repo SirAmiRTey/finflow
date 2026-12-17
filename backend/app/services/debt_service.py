@@ -8,7 +8,7 @@ from backend.app.models.account import Account
 from backend.app.models.category import Category
 from backend.app.services.category_utils import accessible_category_clause, get_accessible_category
 from backend.app.services.ledger_engine import LedgerEngine
-from backend.app.services.jalali import gregorian_to_jalali
+from backend.app.services.jalali import gregorian_to_jalali, tehran_today
 
 
 class DebtService:
@@ -126,7 +126,7 @@ class DebtService:
         await session.flush()
 
         # Build initial double-entry journal if direct cash outflow/inflow
-        today = date.today()
+        today = tehran_today()
         if origin == "CASH_OUTFLOW":
             if dtype == "RECEIVABLE":
                 # Lent money: Debit Loan Asset, Credit Bank Card
@@ -179,7 +179,7 @@ class DebtService:
         if not debt:
             raise ValueError(f"Debt {debt_id} not found.")
 
-        today = date.today()
+        today = tehran_today()
 
         if debt.origin_type == "CASH_OUTFLOW":
             if not bank_account_id:
@@ -259,7 +259,7 @@ class DebtService:
                 f"Settlement amount ({settlement_amount_irr} IRR) exceeds remaining debt ({debt.remaining_amount} IRR)."
             )
 
-        tx_date = settlement_date or date.today()
+        tx_date = settlement_date or tehran_today()
         _, _, _, j_settle_date = gregorian_to_jalali(tx_date)
 
         category_id_to_post = None
