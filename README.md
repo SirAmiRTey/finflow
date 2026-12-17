@@ -1,6 +1,13 @@
-# FinFlow 💸
+# FinFlow (فین‌فلو) 💸
 
 > **FinFlow** is an executive-grade, self-hosted personal finance PWA designed for high-density visual analytics, atomic multi-account ledger management, and deep time-series insights powered by the Persian (Jalali) solar calendar.
+>
+> **Live Demo:** [finflow.noxt.ir](https://finflow.noxt.ir) · **Case Study:** [siramirtey.ir/projects/finflow](https://siramirtey.ir/projects/finflow)
+
+[![CI](https://github.com/SirAmiRTey/finflow/actions/workflows/ci.yml/badge.svg)](https://github.com/SirAmiRTey/finflow/actions/workflows/ci.yml)
+[![React](https://img.shields.io/badge/React-19.0-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
 
