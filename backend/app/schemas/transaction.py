@@ -16,6 +16,8 @@ class LedgerEntryRead(BaseModel):
     id: uuid.UUID
     account_id: uuid.UUID
     account_name: Optional[str] = None
+    account_type: Optional[str] = None
+    account_subtype: Optional[str] = None
     entry_type: str
     amount_irr: int
     amount_ktoman: float
@@ -55,6 +57,24 @@ class QuickEntryCreate(BaseModel):
     raw_sms: Optional[str] = None
 
     @field_validator("category_id", "to_account_id", mode="before")
+    @classmethod
+    def sanitize_optional_uuids(cls, v):
+        if v == "" or v is None:
+            return None
+        return v
+
+
+class TransactionUpdate(BaseModel):
+    """Atomic PATCH payload for editing posted EXPENSE, INCOME, or TRANSFER transactions."""
+    type: Optional[str] = None  # EXPENSE, INCOME, or TRANSFER
+    amount_ktoman: Optional[float] = Field(default=None, gt=0)
+    account_id: Optional[uuid.UUID] = None
+    to_account_id: Optional[uuid.UUID] = None
+    category_id: Optional[uuid.UUID] = None
+    description: Optional[str] = None
+    date: Optional[str] = None  # Jalali "1403/08/25" or Gregorian "2024-11-15"
+
+    @field_validator("category_id", "to_account_id", "account_id", mode="before")
     @classmethod
     def sanitize_optional_uuids(cls, v):
         if v == "" or v is None:

@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from backend.app.core.database import Base, get_db
 from backend.app.main import app
 from backend.app.models.user import User
-from backend.app.core.security import get_password_hash
+from backend.app.core.security import get_password_hash, create_access_token
 from backend.app.services.seed import seed_user_defaults
 from httpx import AsyncClient, ASGITransport
 
@@ -67,13 +67,26 @@ async def client(db_session: AsyncSession, test_user: User) -> AsyncGenerator[As
     async def override_get_db():
         yield db_session
 
-    from backend.app.api.v1.deps import get_current_user
+    app.dependency_overrides[get_db] = override_get_db
+    token = create_access_token(subject=str(test_user.id))
 
-    async def override_get_current_user():
-        return test_user
+    transport = ASGITransport(app=app)
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"Authorization": f"Bearer {token}"}
+    ) as ac:
+        yield ac
+
+    app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def unauth_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
+    async def override_get_db():
+        yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[get_current_user] = override_get_current_user
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:

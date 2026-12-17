@@ -12,35 +12,37 @@ from sqlalchemy import select
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize database tables
-    async with engine.begin() as conn:
-        if "postgresql" in settings.DATABASE_URL:
-            from sqlalchemy import text
-            await conn.execute(text("CREATE SCHEMA IF NOT EXISTS finflow;"))
-            await conn.execute(text("SET search_path TO finflow;"))
-            await conn.execute(text("ALTER TABLE debts_loans ADD COLUMN IF NOT EXISTS origin_type VARCHAR(30) DEFAULT 'CASH_OUTFLOW' NOT NULL;"))
-            await conn.execute(text("ALTER TABLE debts_loans ADD COLUMN IF NOT EXISTS income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL;"))
-        await conn.run_sync(Base.metadata.create_all)
+    # Initialize database tables only for SQLite or explicit test environment.
+    # Production PostgreSQL schemas are managed exclusively via Alembic migrations.
+    is_sqlite = "sqlite" in settings.DATABASE_URL
+    if is_sqlite or settings.ENVIRONMENT == "test":
+        async with engine.begin() as conn:
+            if "postgresql" in settings.DATABASE_URL:
+                from sqlalchemy import text
+                await conn.execute(text("CREATE SCHEMA IF NOT EXISTS finflow;"))
+                await conn.execute(text("SET search_path TO finflow, public;"))
+            await conn.run_sync(Base.metadata.create_all)
 
-    # Seed default user and demo data if database is empty
-    async with AsyncSessionLocal() as session:
-        user_res = await session.execute(select(User))
-        demo_user = user_res.scalars().first()
-        if not demo_user:
-            demo_user = User(
-                username="demo",
-                email="demo@finflow.ir",
-                hashed_password=get_password_hash("finflow123"),
-                full_name="کاربر نمونه FinFlow",
-                currency_preference="k-toman"
-            )
-            session.add(demo_user)
-            await session.flush()
-            await seed_user_defaults(session, demo_user)
-            await session.commit()
-        else:
-            await seed_user_defaults(session, demo_user)
-            await session.commit()
+    # Seed default demo user and demo data ONLY in non-production when explicitly enabled
+    if settings.ENVIRONMENT != "production" and settings.SEED_DEMO_DATA:
+        async with AsyncSessionLocal() as session:
+            user_res = await session.execute(select(User))
+            demo_user = user_res.scalars().first()
+            if not demo_user:
+                demo_user = User(
+                    username="demo",
+                    email="demo@finflow.ir",
+                    hashed_password=get_password_hash("finflow123"),
+                    full_name="کاربر نمونه FinFlow",
+                    currency_preference="k-toman"
+                )
+                session.add(demo_user)
+                await session.flush()
+                await seed_user_defaults(session, demo_user)
+                await session.commit()
+            else:
+                await seed_user_defaults(session, demo_user)
+                await session.commit()
 
     yield
     await engine.dispose()
@@ -49,7 +51,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="سیستم مدیریت مالی و حسابداری شخصی دوطرفه FinFlow (مخصوص ایران)",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan
 )
 

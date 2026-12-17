@@ -10,6 +10,11 @@ from backend.app.models.category import Category
 from backend.app.schemas.sms import SMSParseRequest, SMSParseResponse, SMSParseAndCreateRequest
 from backend.app.schemas.transaction import TransactionRead
 from backend.app.api.v1.deps import get_current_user
+from backend.app.services.category_utils import (
+    accessible_category_clause,
+    get_accessible_category,
+    get_or_create_fallback_category,
+)
 from backend.app.services.sms_parser import parse_bank_sms
 from backend.app.services.ledger_engine import LedgerEngine
 from backend.app.api.v1.transactions import serialize_transaction
@@ -74,14 +79,18 @@ async def parse_sms(
             matched_acc_id = acc.id
             matched_acc_name = acc.name
 
-    # Match category by slug
+    # Match category by slug (user's own or global system category)
     cat_id = None
-    cat_q = select(Category).where(
-        (Category.user_id == current_user.id) | (Category.is_system == True),
-        Category.slug == parsed.detected_category_slug
+    cat_q = (
+        select(Category)
+        .where(
+            accessible_category_clause(current_user.id),
+            Category.slug == parsed.detected_category_slug,
+        )
+        .order_by(Category.user_id.is_(None).asc())
     )
     cat_res = await db.execute(cat_q)
-    cat = cat_res.scalar_one_or_none()
+    cat = cat_res.scalars().first()
     if cat:
         cat_id = cat.id
 
@@ -172,21 +181,28 @@ async def parse_and_create_transaction(
     # Determine category
     category = None
     if payload.category_id:
-        c_res = await db.execute(select(Category).where(Category.id == payload.category_id))
-        category = c_res.scalar_one_or_none()
+        category = await get_accessible_category(db, current_user.id, payload.category_id)
+        if not category:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
 
     if not category:
         c_res = await db.execute(
-            select(Category).where(
-                (Category.user_id == current_user.id) | (Category.is_system == True),
-                Category.slug == parsed.detected_category_slug
+            select(Category)
+            .where(
+                accessible_category_clause(current_user.id),
+                Category.slug == parsed.detected_category_slug,
             )
+            .order_by(Category.user_id.is_(None).asc())
         )
-        category = c_res.scalar_one_or_none()
+        category = c_res.scalars().first()
 
     if not category:
-        c_res = await db.execute(select(Category).where(Category.slug == "other"))
-        category = c_res.scalar_one_or_none() or Category(name="متفرقه", slug="other", type="EXPENSE")
+        fallback_type = "INCOME" if parsed.transaction_type == "CREDIT" else "EXPENSE"
+        fallback_slug = "salary" if fallback_type == "INCOME" else "other"
+        fallback_name = "درآمد" if fallback_type == "INCOME" else "متفرقه"
+        category = await get_or_create_fallback_category(
+            db, current_user.id, fallback_slug, fallback_type, fallback_name
+        )
 
     description = payload.description or parsed.description or "ثبت هوشمند پیامک بانکی"
 

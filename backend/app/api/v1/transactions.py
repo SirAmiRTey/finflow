@@ -1,5 +1,5 @@
 import uuid
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import select
@@ -11,15 +11,65 @@ from backend.app.models.transaction import Transaction
 from backend.app.models.ledger import LedgerEntry
 from backend.app.models.category import Category
 from backend.app.models.account import Account
+from backend.app.models.debt import DebtSettlement
 from backend.app.schemas.transaction import (
-    TransactionCreate, QuickEntryCreate, TransactionRead, LedgerEntryRead
+    TransactionCreate, TransactionUpdate, QuickEntryCreate, TransactionRead, LedgerEntryRead
 )
 from backend.app.api.v1.deps import get_current_user
+from backend.app.services.category_utils import get_accessible_category, get_or_create_fallback_category
 from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman, format_ktoman
-from backend.app.services.jalali import parse_jalali_date, get_jalali_month_range
+from backend.app.services.jalali import parse_jalali_date, gregorian_to_jalali, get_jalali_month_range
 from backend.app.services.ledger_engine import LedgerEngine, FinancialLedgerImbalanceError
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
+
+_NON_EDITABLE_SUBTYPES = {"loan_receivable", "loan_payable"}
+
+
+def _is_structural_account(acc: Optional[Account]) -> bool:
+    if not acc:
+        return False
+    return acc.account_type.upper() == "EQUITY" or (acc.subtype or "").lower() in _NON_EDITABLE_SUBTYPES
+
+
+def _parse_optional_tx_date(date_str: str) -> date:
+    """Parses Jalali or ISO Gregorian date strings, raising HTTP 422 on invalid input."""
+    try:
+        _, _, _, tx_date = parse_jalali_date(date_str)
+        return tx_date
+    except Exception:
+        try:
+            return date.fromisoformat(date_str.strip())
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"فرمت تاریخ نامعتبر است: {date_str}"
+            )
+
+
+def _infer_editable_shape(
+    entries: List[LedgerEntry],
+) -> Tuple[Optional[str], Optional[uuid.UUID], Optional[uuid.UUID], int]:
+    """Infers (type, account_id, to_account_id, amount_irr) from standard 2-leg ledger entries."""
+    total_debit = sum(e.amount for e in entries if e.entry_type == "DEBIT")
+    debits = [e for e in entries if e.entry_type == "DEBIT"]
+    credits = [e for e in entries if e.entry_type == "CREDIT"]
+
+    if len(debits) != 1 or len(credits) != 1:
+        return None, None, None, total_debit
+
+    d_entry, c_entry = debits[0], credits[0]
+    d_type = d_entry.account.account_type.upper() if d_entry.account else ""
+    c_type = c_entry.account.account_type.upper() if c_entry.account else ""
+
+    if d_type == "EXPENSE":
+        return "EXPENSE", c_entry.account_id, None, total_debit
+    if c_type == "INCOME":
+        return "INCOME", d_entry.account_id, None, total_debit
+    if d_type == "ASSET" and c_type == "ASSET":
+        return "TRANSFER", c_entry.account_id, d_entry.account_id, total_debit
+
+    return None, None, None, total_debit
 
 
 def serialize_transaction(tx: Transaction) -> TransactionRead:
@@ -31,6 +81,8 @@ def serialize_transaction(tx: Transaction) -> TransactionRead:
                 id=e.id,
                 account_id=e.account_id,
                 account_name=e.account.name if e.account else None,
+                account_type=e.account.account_type if e.account else None,
+                account_subtype=e.account.subtype if e.account else None,
                 entry_type=e.entry_type,
                 amount_irr=e.amount,
                 amount_ktoman=rials_to_ktoman(e.amount),
@@ -114,12 +166,13 @@ async def create_quick_entry(
         elif entry_type == "INCOME":
             category = None
             if entry_in.category_id:
-                c_res = await db.execute(select(Category).where(Category.id == entry_in.category_id))
-                category = c_res.scalar_one_or_none()
+                category = await get_accessible_category(db, current_user.id, entry_in.category_id)
+                if not category:
+                    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
             if not category:
-                # Default income category
-                c_res = await db.execute(select(Category).where(Category.slug == "salary"))
-                category = c_res.scalar_one_or_none() or Category(name="درآمد", slug="salary", type="INCOME")
+                category = await get_or_create_fallback_category(
+                    db, current_user.id, "salary", "INCOME", "درآمد"
+                )
 
             tx = await LedgerEngine.create_quick_income(
                 session=db,
@@ -134,11 +187,13 @@ async def create_quick_entry(
         else:  # EXPENSE
             category = None
             if entry_in.category_id:
-                c_res = await db.execute(select(Category).where(Category.id == entry_in.category_id))
-                category = c_res.scalar_one_or_none()
+                category = await get_accessible_category(db, current_user.id, entry_in.category_id)
+                if not category:
+                    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
             if not category:
-                c_res = await db.execute(select(Category).where(Category.slug == "other"))
-                category = c_res.scalar_one_or_none() or Category(name="متفرقه", slug="other", type="EXPENSE")
+                category = await get_or_create_fallback_category(
+                    db, current_user.id, "other", "EXPENSE", "متفرقه"
+                )
 
             tx = await LedgerEngine.create_quick_expense(
                 session=db,
@@ -161,6 +216,9 @@ async def create_quick_entry(
         full_tx = (await db.execute(q)).scalar_one()
         return serialize_transaction(full_tx)
 
+    except HTTPException:
+        await db.rollback()
+        raise
     except FinancialLedgerImbalanceError as e:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
@@ -175,6 +233,11 @@ async def create_transaction(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    if tx_in.category_id:
+        cat = await get_accessible_category(db, current_user.id, tx_in.category_id)
+        if not cat:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
+
     entries_data = [
         {
             "account_id": e.account_id,
@@ -205,6 +268,9 @@ async def create_transaction(
         full_tx = (await db.execute(q)).scalar_one()
         return serialize_transaction(full_tx)
 
+    except HTTPException:
+        await db.rollback()
+        raise
     except FinancialLedgerImbalanceError as e:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
@@ -228,7 +294,10 @@ async def list_transactions(
     query = select(Transaction).options(
         selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
         selectinload(Transaction.category)
-    ).where(Transaction.user_id == current_user.id)
+    ).where(
+        Transaction.user_id == current_user.id,
+        Transaction.status != "VOIDED",
+    )
 
     if year and month:
         start_d, end_d = get_jalali_month_range(year, month)
@@ -240,7 +309,7 @@ async def list_transactions(
         query = query.where(Transaction.category_id == category_id)
 
     if account_id:
-        query = query.join(Transaction.ledger_entries).where(LedgerEntry.account_id == account_id)
+        query = query.join(Transaction.ledger_entries).where(LedgerEntry.account_id == account_id).distinct()
 
     if search:
         query = query.where(Transaction.description.ilike(f"%{search}%"))
@@ -249,6 +318,216 @@ async def list_transactions(
     res = await db.execute(query)
     txs = res.scalars().all()
     return [serialize_transaction(tx) for tx in txs]
+
+
+@router.patch("/{tx_id}", response_model=TransactionRead)
+async def update_transaction(
+    tx_id: uuid.UUID,
+    tx_in: TransactionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Atomically updates a posted EXPENSE, INCOME, or TRANSFER transaction:
+    locks the transaction and all affected old+new accounts in sorted UUID order,
+    reverses old ledger deltas, deletes old entries, and posts balanced new entries.
+    """
+    tx_res = await db.execute(
+        select(Transaction)
+        .where(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+        .with_for_update()
+    )
+    tx = tx_res.scalar_one_or_none()
+    if not tx:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="تراکنش مورد نظر یافت نشد.")
+
+    if tx.status == "VOIDED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="تراکنش باطل‌شده (VOIDED) قابل ویرایش نیست.",
+        )
+
+    settlement_id = (
+        await db.execute(select(DebtSettlement.id).where(DebtSettlement.transaction_id == tx.id))
+    ).scalar_one_or_none()
+    if settlement_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="تراکنش‌های تسویه بدهی/طلب قابل ویرایش نیستند.",
+        )
+
+    old_entries = (
+        await db.execute(
+            select(LedgerEntry)
+            .options(selectinload(LedgerEntry.account))
+            .where(LedgerEntry.transaction_id == tx.id)
+        )
+    ).scalars().all()
+
+    if any(_is_structural_account(e.account) for e in old_entries):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="تراکنش‌های ساختاری (سرمایه اولیه یا وام/بدهی) قابل ویرایش نیستند.",
+        )
+
+    cur_type, cur_account_id, cur_to_account_id, cur_amount_irr = _infer_editable_shape(old_entries)
+    fields_set = tx_in.model_fields_set
+
+    new_type = tx_in.type.upper() if ("type" in fields_set and tx_in.type) else cur_type
+    if new_type not in ("EXPENSE", "INCOME", "TRANSFER"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="این تراکنش با قالب قابل ویرایش استاندارد مطابقت ندارد.",
+        )
+
+    if "amount_ktoman" in fields_set and tx_in.amount_ktoman is not None:
+        new_amount_irr = ktoman_to_rials(tx_in.amount_ktoman)
+    else:
+        new_amount_irr = cur_amount_irr
+    if new_amount_irr <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="مبلغ تراکنش باید بزرگتر از صفر باشد.",
+        )
+
+    new_account_id = tx_in.account_id if ("account_id" in fields_set and tx_in.account_id is not None) else cur_account_id
+    if not new_account_id:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="حساب مبدا الزامی است.")
+
+    new_to_account_id = tx_in.to_account_id if "to_account_id" in fields_set else cur_to_account_id
+    new_description = tx_in.description if "description" in fields_set else tx.description
+
+    if "date" in fields_set and tx_in.date is not None:
+        tx_date = _parse_optional_tx_date(tx_in.date)
+        j_year, j_month, j_day, j_date_str = gregorian_to_jalali(tx_date)
+    else:
+        tx_date = tx.transaction_date
+        j_year, j_month, j_day, j_date_str = tx.jalali_year, tx.jalali_month, tx.jalali_day, tx.jalali_date
+
+    # Resolve target category & entries spec before locking all accounts
+    if new_type == "TRANSFER":
+        if not new_to_account_id:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="برای انتقال بین حساب‌ها، حساب مقصد الزامی است.",
+            )
+        if new_to_account_id == new_account_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="حساب مبدا و مقصد نمی‌توانند یکسان باشند.",
+            )
+        new_category_id = None
+        new_entries_spec = [
+            (new_to_account_id, "DEBIT", "انتقال ورودی"),
+            (new_account_id, "CREDIT", "انتقال خروجی"),
+        ]
+        selected_user_accounts = {new_account_id, new_to_account_id}
+        new_account_ids = {new_account_id, new_to_account_id}
+    else:
+        category: Optional[Category] = None
+        if "category_id" in fields_set and tx_in.category_id is not None:
+            category = await get_accessible_category(db, current_user.id, tx_in.category_id)
+            if not category:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
+            if category.type.upper() != new_type:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="نوع دسته‌بندی با نوع تراکنش مطابقت ندارد.",
+                )
+        elif tx.category_id and not ("category_id" in fields_set and tx_in.category_id is None):
+            existing_cat = await get_accessible_category(db, current_user.id, tx.category_id)
+            if existing_cat and existing_cat.type.upper() == new_type:
+                category = existing_cat
+
+        if not category:
+            if new_type == "INCOME":
+                category = await get_or_create_fallback_category(db, current_user.id, "salary", "INCOME", "درآمد")
+            else:
+                category = await get_or_create_fallback_category(db, current_user.id, "other", "EXPENSE", "متفرقه")
+
+        new_category_id = category.id
+        category_acc = await LedgerEngine.get_or_create_category_account(db, current_user.id, category)
+        if new_type == "EXPENSE":
+            new_entries_spec = [
+                (category_acc.id, "DEBIT", f"هزینه {category.name}"),
+                (new_account_id, "CREDIT", "برداشت از حساب"),
+            ]
+        else:
+            new_entries_spec = [
+                (new_account_id, "DEBIT", "واریز به حساب"),
+                (category_acc.id, "CREDIT", f"درآمد {category.name}"),
+            ]
+        selected_user_accounts = {new_account_id}
+        new_account_ids = {new_account_id, category_acc.id}
+
+    # Lock all affected old + new accounts in deterministic sorted UUID order
+    affected_ids = sorted({e.account_id for e in old_entries} | new_account_ids)
+    acc_res = await db.execute(
+        select(Account)
+        .where(Account.id.in_(affected_ids), Account.user_id == current_user.id)
+        .order_by(Account.id.asc())
+        .with_for_update()
+    )
+    accounts_map = {acc.id: acc for acc in acc_res.scalars().all()}
+
+    if not new_account_ids.issubset(accounts_map.keys()):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="حساب مورد نظر یافت نشد.")
+
+    for uid_check in selected_user_accounts:
+        if _is_structural_account(accounts_map[uid_check]):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="امکان ثبت تراکنش ویرایشی روی حساب‌های سرمایه یا وام وجود ندارد.",
+            )
+
+    # Reverse old balances and delete old entries
+    for old_entry in old_entries:
+        acc = accounts_map.get(old_entry.account_id)
+        if acc:
+            rev_type = "CREDIT" if old_entry.entry_type == "DEBIT" else "DEBIT"
+            acc.balance_cached += LedgerEngine.calculate_account_balance_delta(
+                acc.account_type, rev_type, old_entry.amount
+            )
+        await db.delete(old_entry)
+    await db.flush()
+
+    # Validate & insert balanced new entries
+    total_debit = sum(new_amount_irr for _, etype, _ in new_entries_spec if etype == "DEBIT")
+    total_credit = sum(new_amount_irr for _, etype, _ in new_entries_spec if etype == "CREDIT")
+    if total_debit != total_credit or total_debit <= 0:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="عدم توازن در سند حسابداری.")
+
+    for acc_id, etype, note in new_entries_spec:
+        acc = accounts_map[acc_id]
+        db.add(
+            LedgerEntry(
+                transaction_id=tx.id,
+                account_id=acc.id,
+                entry_type=etype,
+                amount=new_amount_irr,
+                notes=note,
+            )
+        )
+        acc.balance_cached += LedgerEngine.calculate_account_balance_delta(
+            acc.account_type, etype, new_amount_irr
+        )
+
+    tx.description = new_description
+    tx.category_id = new_category_id
+    tx.transaction_date = tx_date
+    tx.jalali_date = j_date_str
+    tx.jalali_year = j_year
+    tx.jalali_month = j_month
+    tx.jalali_day = j_day
+
+    await db.commit()
+
+    q = select(Transaction).options(
+        selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
+        selectinload(Transaction.category),
+    ).where(Transaction.id == tx.id)
+    full_tx = (await db.execute(q)).scalar_one()
+    return serialize_transaction(full_tx)
 
 
 @router.delete("/{tx_id}")

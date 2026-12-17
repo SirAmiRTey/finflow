@@ -10,6 +10,7 @@ from backend.app.models.category import Category
 from backend.app.schemas.budget import BudgetCreate, BudgetRead, BudgetRunwayResponse
 from backend.app.api.v1.deps import get_current_user
 from backend.app.services.budget_engine import BudgetEngine
+from backend.app.services.category_utils import get_accessible_category
 from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman, format_ktoman
 from backend.app.services.jalali import current_jalali
 
@@ -64,9 +65,8 @@ async def upsert_budget(
 ):
     amount_irr = ktoman_to_rials(budget_in.amount_ktoman)
 
-    # Check category
-    c_res = await db.execute(select(Category).where(Category.id == budget_in.category_id))
-    cat = c_res.scalar_one_or_none()
+    # Check category ownership / global system scope
+    cat = await get_accessible_category(db, current_user.id, budget_in.category_id)
     if not cat:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
 

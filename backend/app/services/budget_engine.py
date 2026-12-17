@@ -62,6 +62,7 @@ class BudgetEngine:
             Account, LedgerEntry.account_id == Account.id
         ).where(
             Transaction.user_id == user_id,
+            Transaction.status != "VOIDED",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date,
             Transaction.jalali_day <= day_of_month,

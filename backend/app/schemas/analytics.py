@@ -1,5 +1,7 @@
+import uuid
 from typing import List, Optional, Any
 from pydantic import BaseModel
+from backend.app.schemas.transaction import TransactionRead
 
 
 class SankeyNode(BaseModel):
@@ -53,6 +55,7 @@ class OutlierExpense(BaseModel):
 
 
 class CategoryDonutSlice(BaseModel):
+    category_id: Optional[str] = None
     name: str
     value: float
     amount_irr: int
@@ -65,3 +68,56 @@ class CategoryDonutResponse(BaseModel):
     total_ktoman: float
     total_formatted: str
     series: List[CategoryDonutSlice]
+
+
+class AnalyticsOverviewResponse(BaseModel):
+    jalali_year: int
+    jalali_month: int
+    period_label: str
+    income_irr: int
+    income_ktoman: float
+    expense_irr: int
+    expense_ktoman: float
+    net_savings_irr: int
+    net_savings_ktoman: float
+    transaction_count: int
+
+
+class CategoryDrillCategory(BaseModel):
+    id: uuid.UUID
+    name: str
+    slug: str
+    type: str
+    icon: Optional[str] = None
+    color: Optional[str] = None
+
+
+class CategoryDrillResponse(BaseModel):
+    jalali_year: int
+    jalali_month: int
+    period_label: str
+    category: CategoryDrillCategory
+    total_irr: int
+    total_ktoman: float
+    total_formatted: str
+    transaction_count: int
+    budget_cap_irr: Optional[int] = None
+    budget_cap_ktoman: Optional[float] = None
+    budget_percentage: Optional[float] = None
+    transactions: List[TransactionRead]
+
+
+class HeatmapDayResponse(BaseModel):
+    jalali_year: int
+    jalali_month: int
+    jalali_day: int
+    jalali_date: str
+    period_label: str
+    income_irr: int
+    income_ktoman: float
+    expense_irr: int
+    expense_ktoman: float
+    net_irr: int
+    net_ktoman: float
+    transaction_count: int
+    transactions: List[TransactionRead]

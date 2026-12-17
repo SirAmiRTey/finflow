@@ -8,6 +8,7 @@ from backend.app.models.user import User
 from backend.app.models.category import Category
 from backend.app.schemas.category import CategoryCreate, CategoryRead
 from backend.app.api.v1.deps import get_current_user
+from backend.app.services.category_utils import accessible_category_clause, get_accessible_category
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
@@ -18,7 +19,7 @@ async def list_categories(
     db: AsyncSession = Depends(get_db)
 ):
     query = select(Category).where(
-        (Category.user_id == current_user.id) | (Category.is_system == True)
+        accessible_category_clause(current_user.id)
     ).order_by(Category.created_at.asc())
     result = await db.execute(query)
     return result.scalars().all()
@@ -30,6 +31,11 @@ async def create_category(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    if cat_in.parent_id:
+        parent = await get_accessible_category(db, current_user.id, cat_in.parent_id)
+        if not parent:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی والد یافت نشد.")
+
     category = Category(
         user_id=current_user.id,
         name=cat_in.name,

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.models.debt import DebtLoan, DebtSettlement
 from backend.app.models.account import Account
 from backend.app.models.category import Category
+from backend.app.services.category_utils import accessible_category_clause, get_accessible_category
 from backend.app.services.ledger_engine import LedgerEngine
 from backend.app.services.jalali import gregorian_to_jalali
 
@@ -52,12 +53,16 @@ class DebtService:
         if origin == "SERVICE_INCOME":
             if dtype != "RECEIVABLE":
                 raise ValueError("SERVICE_INCOME origin is only valid for RECEIVABLE debts.")
-            if not income_category_id:
-                # Find default or first income category
+            if income_category_id:
+                inc_cat = await get_accessible_category(session, user_id, income_category_id)
+                if not inc_cat:
+                    raise ValueError("Invalid income_category_id for user.")
+            else:
+                # Find default or first accessible income category
                 cat_q = select(Category).where(
-                    (Category.user_id == user_id) | (Category.is_system == True),
+                    accessible_category_clause(user_id),
                     Category.type == "INCOME"
-                ).order_by(Category.is_system.desc())
+                ).order_by(Category.user_id.is_(None).asc())
                 cat_res = await session.execute(cat_q)
                 def_cat = cat_res.scalars().first()
                 if def_cat:
@@ -263,14 +268,13 @@ class DebtService:
             # Recognized Service Revenue on settlement
             inc_cat = None
             if debt.income_category_id:
-                cat_q = select(Category).where(Category.id == debt.income_category_id)
-                inc_cat = (await session.execute(cat_q)).scalar_one_or_none()
+                inc_cat = await get_accessible_category(session, user_id, debt.income_category_id)
 
             if not inc_cat:
                 cat_q = select(Category).where(
-                    (Category.user_id == user_id) | (Category.is_system == True),
+                    accessible_category_clause(user_id),
                     Category.type == "INCOME"
-                )
+                ).order_by(Category.user_id.is_(None).asc())
                 inc_cat = (await session.execute(cat_q)).scalars().first()
 
             if not inc_cat:

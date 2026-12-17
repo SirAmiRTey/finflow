@@ -32,6 +32,7 @@ async def seed_user_defaults(db: AsyncSession, user: User):
             cat.name = cat_def["name"]
             cat.icon = cat_def["icon"]
             cat.color = cat_def["color"]
+            cat.is_system = False
         else:
             cat = Category(
                 user_id=user.id,
@@ -40,7 +41,7 @@ async def seed_user_defaults(db: AsyncSession, user: User):
                 type=cat_def["type"],
                 icon=cat_def["icon"],
                 color=cat_def["color"],
-                is_system=True
+                is_system=False
             )
             db.add(cat)
 

@@ -1,14 +1,21 @@
 import statistics
+import uuid
 from typing import Dict, Any, List, Optional
 from sqlalchemy import select, func, and_
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.models.transaction import Transaction
 from backend.app.models.ledger import LedgerEntry
 from backend.app.models.account import Account
 from backend.app.models.category import Category
 from backend.app.models.budget import Budget
-from backend.app.services.jalali import days_in_jalali_month, get_jalali_month_range
+from backend.app.services.category_utils import get_accessible_category
+from backend.app.services.jalali import (
+    JALALI_MONTH_NAMES,
+    days_in_jalali_month,
+    get_jalali_month_range,
+    jalali_to_gregorian,
+)
 from backend.app.services.currency import rials_to_ktoman, format_ktoman
 
 
@@ -57,6 +64,7 @@ class AnalyticsService:
             acc_asset, and_(le_asset.account_id == acc_asset.id, acc_asset.account_type == "ASSET")
         ).where(
             Transaction.user_id == user_id,
+            Transaction.status != "VOIDED",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date
         ).group_by(
@@ -97,6 +105,7 @@ class AnalyticsService:
             Category, Transaction.category_id == Category.id
         ).where(
             Transaction.user_id == user_id,
+            Transaction.status != "VOIDED",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date
         ).group_by(
@@ -144,6 +153,7 @@ class AnalyticsService:
             Account, LedgerEntry.account_id == Account.id
         ).where(
             Transaction.user_id == user_id,
+            Transaction.status != "VOIDED",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date,
             Account.account_type == "EXPENSE",
@@ -271,6 +281,7 @@ class AnalyticsService:
             Category, Transaction.category_id == Category.id
         ).where(
             Transaction.user_id == user_id,
+            Transaction.status != "VOIDED",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date,
             Account.account_type == "EXPENSE",
@@ -322,6 +333,7 @@ class AnalyticsService:
         start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
 
         q = select(
+            Category.id,
             Category.name,
             Category.color,
             func.sum(LedgerEntry.amount)
@@ -333,27 +345,29 @@ class AnalyticsService:
             Category, Transaction.category_id == Category.id
         ).where(
             Transaction.user_id == user_id,
+            Transaction.status != "VOIDED",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date,
             Account.account_type == "EXPENSE",
             LedgerEntry.entry_type == "DEBIT"
-        ).group_by(Category.name, Category.color)
+        ).group_by(Category.id, Category.name, Category.color)
 
         res = await session.execute(q)
         rows = res.all()
 
-        total_irr = sum([r[2] for r in rows if r[2]])
+        total_irr = sum([r[3] for r in rows if r[3]])
         total_ktoman = rials_to_ktoman(total_irr)
 
         series_data = []
         palette = ["#22C55E", "#38BDF8", "#F59E0B", "#EF4444", "#A855F7", "#EC4899", "#14B8A6", "#64748B"]
 
-        for idx, (cat_name, cat_color, amt) in enumerate(rows):
+        for idx, (cat_id, cat_name, cat_color, amt) in enumerate(rows):
             name = cat_name or "سایر"
             color = cat_color or palette[idx % len(palette)]
             val_ktoman = rials_to_ktoman(amt)
             pct = round((amt / max(1, total_irr)) * 100, 1)
             series_data.append({
+                "category_id": str(cat_id) if cat_id else None,
                 "name": name,
                 "value": val_ktoman,
                 "amount_irr": amt,
@@ -366,4 +380,208 @@ class AnalyticsService:
             "total_ktoman": total_ktoman,
             "total_formatted": format_ktoman(total_irr),
             "series": series_data
+        }
+
+    @classmethod
+    async def get_monthly_overview(
+        cls,
+        session: AsyncSession,
+        user_id: Any,
+        jalali_year: int,
+        jalali_month: int,
+    ) -> Dict[str, Any]:
+        """Returns monthly income, expense, net savings, and posted transaction count for a Jalali month."""
+        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+        period_label = f"{JALALI_MONTH_NAMES[jalali_month - 1]} {jalali_year}"
+
+        inc_q = (
+            select(func.coalesce(func.sum(LedgerEntry.amount), 0))
+            .join(Transaction, LedgerEntry.transaction_id == Transaction.id)
+            .join(Account, LedgerEntry.account_id == Account.id)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.status != "VOIDED",
+                Transaction.transaction_date >= start_date,
+                Transaction.transaction_date <= end_date,
+                Account.account_type == "INCOME",
+                LedgerEntry.entry_type == "CREDIT",
+            )
+        )
+        income_irr = int((await session.execute(inc_q)).scalar() or 0)
+
+        exp_q = (
+            select(func.coalesce(func.sum(LedgerEntry.amount), 0))
+            .join(Transaction, LedgerEntry.transaction_id == Transaction.id)
+            .join(Account, LedgerEntry.account_id == Account.id)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.status != "VOIDED",
+                Transaction.transaction_date >= start_date,
+                Transaction.transaction_date <= end_date,
+                Account.account_type == "EXPENSE",
+                LedgerEntry.entry_type == "DEBIT",
+            )
+        )
+        expense_irr = int((await session.execute(exp_q)).scalar() or 0)
+
+        cnt_q = select(func.count(Transaction.id)).where(
+            Transaction.user_id == user_id,
+            Transaction.status != "VOIDED",
+            Transaction.transaction_date >= start_date,
+            Transaction.transaction_date <= end_date,
+        )
+        tx_count = int((await session.execute(cnt_q)).scalar() or 0)
+
+        net_savings_irr = income_irr - expense_irr
+        return {
+            "jalali_year": jalali_year,
+            "jalali_month": jalali_month,
+            "period_label": period_label,
+            "income_irr": income_irr,
+            "income_ktoman": rials_to_ktoman(income_irr),
+            "expense_irr": expense_irr,
+            "expense_ktoman": rials_to_ktoman(expense_irr),
+            "net_savings_irr": net_savings_irr,
+            "net_savings_ktoman": rials_to_ktoman(net_savings_irr),
+            "transaction_count": tx_count,
+        }
+
+    @classmethod
+    async def get_category_drill(
+        cls,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        category_id: uuid.UUID,
+        jalali_year: int,
+        jalali_month: int,
+    ) -> Optional[Dict[str, Any]]:
+        """Returns category info, monthly spend, budget cap & percentage, and transactions for the month."""
+        from backend.app.api.v1.transactions import serialize_transaction
+
+        category = await get_accessible_category(session, user_id, category_id)
+        if not category:
+            return None
+
+        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+        period_label = f"{JALALI_MONTH_NAMES[jalali_month - 1]} {jalali_year}"
+
+        tx_q = (
+            select(Transaction)
+            .options(
+                selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
+                selectinload(Transaction.category),
+            )
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.status != "VOIDED",
+                Transaction.category_id == category_id,
+                Transaction.transaction_date >= start_date,
+                Transaction.transaction_date <= end_date,
+            )
+            .order_by(Transaction.transaction_date.desc(), Transaction.created_at.desc())
+        )
+        txs = (await session.execute(tx_q)).scalars().all()
+        serialized = [serialize_transaction(tx) for tx in txs]
+        total_irr = sum((t.amount_irr or 0) for t in serialized)
+
+        b_res = await session.execute(
+            select(Budget).where(
+                Budget.user_id == user_id,
+                Budget.category_id == category_id,
+                Budget.jalali_year == jalali_year,
+                Budget.jalali_month == jalali_month,
+            )
+        )
+        budget = b_res.scalar_one_or_none()
+        if budget:
+            budget_cap_irr = int(budget.amount)
+            budget_cap_ktoman = rials_to_ktoman(budget_cap_irr)
+            budget_percentage = round((total_irr / budget_cap_irr) * 100, 1) if budget_cap_irr > 0 else 0.0
+        else:
+            budget_cap_irr = None
+            budget_cap_ktoman = None
+            budget_percentage = None
+
+        return {
+            "jalali_year": jalali_year,
+            "jalali_month": jalali_month,
+            "period_label": period_label,
+            "category": {
+                "id": category.id,
+                "name": category.name,
+                "slug": category.slug,
+                "type": category.type,
+                "icon": category.icon,
+                "color": category.color,
+            },
+            "total_irr": total_irr,
+            "total_ktoman": rials_to_ktoman(total_irr),
+            "total_formatted": format_ktoman(total_irr),
+            "transaction_count": len(serialized),
+            "budget_cap_irr": budget_cap_irr,
+            "budget_cap_ktoman": budget_cap_ktoman,
+            "budget_percentage": budget_percentage,
+            "transactions": serialized,
+        }
+
+    @classmethod
+    async def get_heatmap_day(
+        cls,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        jalali_year: int,
+        jalali_month: int,
+        jalali_day: int,
+    ) -> Dict[str, Any]:
+        """Returns Jalali date summary (income/expense/net) and chronological transactions for a specific day."""
+        from backend.app.api.v1.transactions import serialize_transaction
+
+        target_date = jalali_to_gregorian(jalali_year, jalali_month, jalali_day)
+        jalali_date = f"{jalali_year:04d}/{jalali_month:02d}/{jalali_day:02d}"
+        period_label = f"{jalali_day} {JALALI_MONTH_NAMES[jalali_month - 1]} {jalali_year}"
+
+        tx_q = (
+            select(Transaction)
+            .options(
+                selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
+                selectinload(Transaction.category),
+            )
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.status != "VOIDED",
+                Transaction.transaction_date == target_date,
+            )
+            .order_by(Transaction.transaction_time.asc().nulls_last(), Transaction.created_at.asc())
+        )
+        txs = (await session.execute(tx_q)).scalars().all()
+
+        income_irr = 0
+        expense_irr = 0
+        for tx in txs:
+            for entry in tx.ledger_entries:
+                if not entry.account:
+                    continue
+                acc_type = entry.account.account_type.upper()
+                if acc_type == "INCOME" and entry.entry_type == "CREDIT":
+                    income_irr += entry.amount
+                elif acc_type == "EXPENSE" and entry.entry_type == "DEBIT":
+                    expense_irr += entry.amount
+
+        net_irr = income_irr - expense_irr
+        serialized = [serialize_transaction(tx) for tx in txs]
+
+        return {
+            "jalali_year": jalali_year,
+            "jalali_month": jalali_month,
+            "jalali_day": jalali_day,
+            "jalali_date": jalali_date,
+            "period_label": period_label,
+            "income_irr": income_irr,
+            "income_ktoman": rials_to_ktoman(income_irr),
+            "expense_irr": expense_irr,
+            "expense_ktoman": rials_to_ktoman(expense_irr),
+            "net_irr": net_irr,
+            "net_ktoman": rials_to_ktoman(net_irr),
+            "transaction_count": len(serialized),
+            "transactions": serialized,
         }
