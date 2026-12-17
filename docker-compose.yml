@@ -32,12 +32,22 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-finflow}:${POSTGRES_PASSWORD:-secret}@finflow_postgres:5432/${POSTGRES_DB:-finflow_db}
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - SEED_DEMO_DATA=${SEED_DEMO_DATA:-false}
+      - ALLOW_DEMO_AUTH_FALLBACK=${ALLOW_DEMO_AUTH_FALLBACK:-false}
       - SECRET_KEY=${SECRET_KEY:-finflow-super-secret-key-change-in-production-min32chars}
       - API_V1_STR=${API_V1_STR:-/api/v1}
       - PROJECT_NAME=${PROJECT_NAME:-FinFlow}
+      - 'BACKEND_CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-["https://finflow.noxt.ir","http://localhost:3001","http://localhost:5173"]}'
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - finflow_network
 
@@ -50,7 +60,14 @@ services:
     ports:
       - "3001:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:80/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - finflow_network
 
