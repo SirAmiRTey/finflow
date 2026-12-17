@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, HandCoins, Plus, Loader2, AlertCircle, ArrowDownLeft, ArrowUpRight, HelpCircle } from 'lucide-react';
 import { api, AccountDTO, CategoryDTO } from '../lib/api';
 import { formatKToman } from '../lib/currency';
@@ -21,8 +21,6 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
   categories,
   lang = 'en',
 }) => {
-  if (!isOpen) return null;
-
   const t = translations[lang];
   const [debtType, setDebtType] = useState<'RECEIVABLE' | 'PAYABLE'>('RECEIVABLE');
   const [originType, setOriginType] = useState<'CASH_OUTFLOW' | 'SERVICE_INCOME'>('CASH_OUTFLOW');
@@ -30,28 +28,56 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
   const [contactPhone, setContactPhone] = useState<string>('');
   const [amountKToman, setAmountKToman] = useState<string>('');
   const [bankAccountId, setBankAccountId] = useState<string>(accounts[0]?.id || '');
-  
+
   // Income categories for service income accrual
-  const incomeCategories = categories.filter((c) => c.type === 'INCOME');
+  const incomeCategories = useMemo(
+    () => categories.filter((c) => c.type === 'INCOME'),
+    [categories]
+  );
   const [incomeCategoryId, setIncomeCategoryId] = useState<string>(
     incomeCategories[0]?.id || categories[0]?.id || ''
   );
-  
-  React.useEffect(() => {
+
+  const [notes, setNotes] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDebtType('RECEIVABLE');
+      setOriginType('CASH_OUTFLOW');
+      setContactName('');
+      setContactPhone('');
+      setAmountKToman('');
+      setNotes('');
+      setError(null);
+      setBankAccountId(accounts[0]?.id || '');
+      setIncomeCategoryId(incomeCategories[0]?.id || categories[0]?.id || '');
+    }
+  }, [isOpen, accounts, categories, incomeCategories]);
+
+  useEffect(() => {
     if (!incomeCategoryId && incomeCategories.length > 0) {
       setIncomeCategoryId(incomeCategories[0].id);
     }
   }, [incomeCategories, incomeCategoryId]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!bankAccountId && accounts.length > 0) {
       setBankAccountId(accounts[0].id);
     }
   }, [accounts, bankAccountId]);
 
-  const [notes, setNotes] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   const isReceivable = debtType === 'RECEIVABLE';
   const isServiceIncome = isReceivable && originType === 'SERVICE_INCOME';
@@ -98,8 +124,16 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
           <h3 className="font-bold text-base text-foreground flex items-center gap-2">

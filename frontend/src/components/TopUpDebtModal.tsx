@@ -21,8 +21,6 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
   accounts,
   lang = 'en',
 }) => {
-  if (!isOpen || !debt) return null;
-
   const t = translations[lang];
   const [additionalAmountKToman, setAdditionalAmountKToman] = useState<string>('');
   const [bankAccountId, setBankAccountId] = useState<string>(accounts[0]?.id || '');
@@ -31,16 +29,36 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isOpen && debt) {
+      setAdditionalAmountKToman('');
+      setBankAccountId(accounts[0]?.id || '');
+      setNotes('');
+      setError(null);
+    }
+  }, [isOpen, debt?.id, accounts]);
+
+  useEffect(() => {
     if (!bankAccountId && accounts.length > 0) {
       setBankAccountId(accounts[0].id);
     }
   }, [accounts, bankAccountId]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen || !debt) return null;
+
   const isCashOutflow = (debt.origin_type || 'CASH_OUTFLOW') === 'CASH_OUTFLOW';
 
   const additionalAmt = parseFloat(additionalAmountKToman) || 0;
-  const newTotal = debt.total_amount_ktoman + additionalAmt;
-  const newRemaining = debt.remaining_amount_ktoman + additionalAmt;
+  const newTotal = (debt?.total_amount_ktoman ?? 0) + additionalAmt;
+  const newRemaining = (debt?.remaining_amount_ktoman ?? 0) + additionalAmt;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,8 +91,16 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
           <h3 className="font-bold text-base text-foreground flex items-center gap-2">

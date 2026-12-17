@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, CreditCard, Plus, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '../lib/api';
 import { Language, translations } from '../lib/i18n';
@@ -16,8 +16,6 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   onSuccess,
   lang = 'en',
 }) => {
-  if (!isOpen) return null;
-
   const t = translations[lang];
   const [name, setName] = useState<string>('');
   const [bankName, setBankName] = useState<string>('PASARGAD');
@@ -26,6 +24,28 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   const [subtype, setSubtype] = useState<string>('BANK');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setName('');
+      setBankName('PASARGAD');
+      setCardNumber('');
+      setInitialBalanceKToman('0');
+      setSubtype('BANK');
+      setError(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,8 +82,16 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
           <h3 className="font-bold text-base text-foreground flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-accent" />

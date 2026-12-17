@@ -7,9 +7,14 @@ import { Language, translations } from '../lib/i18n';
 interface CategoryDonutChartProps {
   data: CategoryDonutDTO;
   lang?: Language;
+  onSelectCategory?: (categoryId: string, categoryName: string) => void;
 }
 
-export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ data, lang = 'en' }) => {
+export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
+  data,
+  lang = 'en',
+  onSelectCategory,
+}) => {
   const t = translations[lang];
   const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 640);
 
@@ -112,11 +117,29 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ data, la
         data: data.series.map((item) => ({
           name: item.name,
           value: item.value,
+          categoryId: item.category_id ?? null,
           itemStyle: { color: item.color },
         })),
       },
     ],
   };
 
-  return <ReactECharts option={option} style={{ height: isMobile ? '310px' : '300px', width: '100%' }} />;
+  const handleEvents = onSelectCategory
+    ? {
+        click: (params: { data?: { categoryId?: string | null; name?: string }; name?: string }) => {
+          const catId = params?.data?.categoryId;
+          if (catId) {
+            onSelectCategory(catId, params?.data?.name || params?.name || '');
+          }
+        },
+      }
+    : undefined;
+
+  return (
+    <ReactECharts
+      option={option}
+      onEvents={handleEvents}
+      style={{ height: isMobile ? '310px' : '300px', width: '100%' }}
+    />
+  );
 };

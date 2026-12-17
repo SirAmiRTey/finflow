@@ -29,6 +29,9 @@ import {
   Sparkles,
   Film,
   Folder,
+  CircleDollarSign,
+  Gamepad2,
+  Code,
 } from 'lucide-react';
 
 export const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -80,6 +83,11 @@ export const ICON_MAP: Record<string, React.ComponentType<{ className?: string }
   sparkles: Sparkles,
   film: Film,
   folder: Folder,
+  'circle-dollar-sign': CircleDollarSign,
+  circledollarsign: CircleDollarSign,
+  'gamepad-2': Gamepad2,
+  gamepad2: Gamepad2,
+  code: Code,
 };
 
 interface CategoryIconProps {

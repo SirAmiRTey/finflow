@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Tag, Plus, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '../lib/api';
 import { Language, translations } from '../lib/i18n';
@@ -40,6 +40,9 @@ const AVAILABLE_ICONS = [
   'sparkles',
   'film',
   'tag',
+  'circle-dollar-sign',
+  'gamepad-2',
+  'code',
 ];
 
 const AVAILABLE_COLORS = [
@@ -61,8 +64,6 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   onSuccess,
   lang = 'en',
 }) => {
-  if (!isOpen) return null;
-
   const t = translations[lang];
   const [name, setName] = useState<string>('');
   const [slug, setSlug] = useState<string>('');
@@ -71,6 +72,28 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   const [selectedColor, setSelectedColor] = useState<string>('#6366F1');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setName('');
+      setSlug('');
+      setType('EXPENSE');
+      setSelectedIcon('shopping-cart');
+      setSelectedColor('#6366F1');
+      setError(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -115,8 +138,16 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] sm:max-h-[85vh] flex flex-col overflow-hidden animate-slide-up sm:animate-none">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] sm:max-h-[85vh] flex flex-col overflow-hidden animate-slide-up sm:animate-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
           <h3 className="font-bold text-base text-foreground flex items-center gap-2">

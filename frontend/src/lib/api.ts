@@ -1,5 +1,35 @@
 const API_BASE = '/api/v1';
 
+export class ApiError extends Error {
+  status: number;
+  detail?: unknown;
+
+  constructor(message: string, status: number, detail?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.detail = detail;
+    Object.setPrototypeOf(this, ApiError.prototype);
+  }
+}
+
+export interface UserDTO {
+  id: string;
+  username: string;
+  email: string;
+  full_name?: string | null;
+  currency_preference: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuthResponseDTO {
+  access_token: string;
+  token_type: string;
+  user: UserDTO;
+}
+
 export interface AccountDTO {
   id: string;
   name: string;
@@ -26,13 +56,28 @@ export interface CategoryDTO {
   is_system: boolean;
 }
 
+export interface TransactionEntryDTO {
+  id: string;
+  account_id: string;
+  account_name?: string | null;
+  account_type?: string | null;
+  account_subtype?: string | null;
+  entry_type: 'DEBIT' | 'CREDIT';
+  amount_irr: number;
+  amount_ktoman: number;
+  notes?: string | null;
+}
+
 export interface TransactionDTO {
   id: string;
   jalali_date: string;
   jalali_year: number;
   jalali_month: number;
   jalali_day: number;
+  transaction_date?: string;
+  transaction_time?: string | null;
   description: string;
+  reference_number?: string | null;
   source: string;
   status: string;
   category_id?: string;
@@ -42,15 +87,18 @@ export interface TransactionDTO {
   amount_irr: number;
   amount_ktoman: number;
   amount_formatted: string;
-  entries: {
-    id: string;
-    account_id: string;
-    account_name?: string;
-    entry_type: 'DEBIT' | 'CREDIT';
-    amount_irr: number;
-    amount_ktoman: number;
-  }[];
+  entries: TransactionEntryDTO[];
   created_at: string;
+}
+
+export interface TransactionUpdatePayload {
+  type?: 'EXPENSE' | 'INCOME' | 'TRANSFER';
+  amount_ktoman?: number;
+  account_id?: string;
+  to_account_id?: string | null;
+  category_id?: string | null;
+  description?: string | null;
+  date?: string | null;
 }
 
 export interface ParsedSMSDTO {
@@ -122,6 +170,20 @@ export interface DebtDTO {
   }[];
 }
 
+export interface BudgetDTO {
+  id: string;
+  user_id: string;
+  category_id: string;
+  category_name?: string | null;
+  category_color?: string | null;
+  jalali_year: number;
+  jalali_month: number;
+  amount_irr: number;
+  amount_ktoman: number;
+  amount_formatted: string;
+  created_at: string;
+}
+
 export interface BudgetRunwayDTO {
   jalali_year: number;
   jalali_month: number;
@@ -181,28 +243,143 @@ export interface CategoryDonutDTO {
   total_irr: number;
   total_ktoman: number;
   total_formatted: string;
-  series: { name: string; value: number; amount_irr: number; color: string; percentage: number }[];
+  series: {
+    category_id?: string | null;
+    name: string;
+    value: number;
+    amount_irr: number;
+    color: string;
+    percentage: number;
+  }[];
+}
+
+export interface AnalyticsOverviewDTO {
+  jalali_year: number;
+  jalali_month: number;
+  period_label: string;
+  income_irr: number;
+  income_ktoman: number;
+  expense_irr: number;
+  expense_ktoman: number;
+  net_savings_irr: number;
+  net_savings_ktoman: number;
+  transaction_count: number;
+}
+
+export interface CategoryDrillDTO {
+  jalali_year: number;
+  jalali_month: number;
+  period_label: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+    type: string;
+    icon?: string | null;
+    color?: string | null;
+  };
+  total_irr: number;
+  total_ktoman: number;
+  total_formatted: string;
+  transaction_count: number;
+  budget_cap_irr?: number | null;
+  budget_cap_ktoman?: number | null;
+  budget_percentage?: number | null;
+  transactions: TransactionDTO[];
+}
+
+export interface HeatmapDayDTO {
+  jalali_year: number;
+  jalali_month: number;
+  jalali_day: number;
+  jalali_date: string;
+  period_label: string;
+  income_irr: number;
+  income_ktoman: number;
+  expense_irr: number;
+  expense_ktoman: number;
+  net_irr: number;
+  net_ktoman: number;
+  transaction_count: number;
+  transactions: TransactionDTO[];
+}
+
+function buildQuery(params: Record<string, string | number | undefined | null>): string {
+  const query = new URLSearchParams();
+  for (const [key, val] of Object.entries(params)) {
+    if (val !== undefined && val !== null && val !== '') {
+      query.set(key, String(val));
+    }
+  }
+  const qs = query.toString();
+  return qs ? `?${qs}` : '';
+}
+
+function extractErrorMessage(errorData: unknown, status: number): string {
+  if (errorData && typeof errorData === 'object' && 'detail' in errorData) {
+    const detail = (errorData as { detail?: unknown }).detail;
+    if (typeof detail === 'string' && detail.trim()) {
+      return detail;
+    }
+    if (Array.isArray(detail) && detail.length > 0) {
+      const messages = detail
+        .map((item) => (item && typeof item === 'object' && 'msg' in item ? String((item as { msg: unknown }).msg) : ''))
+        .filter(Boolean);
+      if (messages.length > 0) {
+        return messages.join(' ');
+      }
+    }
+  }
+  return status >= 500 ? 'خطا در ارتباط با سرور.' : `Request failed (${status})`;
 }
 
 // Fetch helper
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('finflow_token') : null;
+
   const response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   });
 
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('finflow:unauthorized'));
+    }
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || 'خطا در ارتباط با سرور.');
+    throw new ApiError(
+      extractErrorMessage(errorData, response.status),
+      response.status,
+      (errorData as { detail?: unknown })?.detail
+    );
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   return response.json();
 }
 
 export const api = {
+  // Auth
+  auth: {
+    login: (data: { identifier?: string; email?: string; username?: string; password: string }) =>
+      request<AuthResponseDTO>('/auth/login/json', { method: 'POST', body: JSON.stringify(data) }),
+    register: (data: {
+      email: string;
+      password: string;
+      full_name?: string;
+      username?: string;
+      currency_preference?: string;
+    }) => request<AuthResponseDTO>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+    me: () => request<UserDTO>('/auth/me'),
+  },
+
   // Accounts
   getAccounts: () => request<AccountDTO[]>('/accounts/'),
   createAccount: (data: {
@@ -229,13 +406,10 @@ export const api = {
   }) => request<CategoryDTO>('/categories/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Transactions
-  getTransactions: (params?: { year?: number; month?: number; limit?: number }) => {
-    const query = new URLSearchParams();
-    if (params?.year) query.set('year', String(params.year));
-    if (params?.month) query.set('month', String(params.month));
-    if (params?.limit) query.set('limit', String(params.limit));
-    return request<TransactionDTO[]>(`/transactions/?${query.toString()}`);
-  },
+  getTransactions: (params?: { year?: number; month?: number; limit?: number }) =>
+    request<TransactionDTO[]>(
+      `/transactions/${buildQuery({ year: params?.year, month: params?.month, limit: params?.limit })}`
+    ),
 
   createQuickEntry: (data: {
     amount_ktoman: number;
@@ -248,6 +422,9 @@ export const api = {
     raw_sms?: string;
   }) => request<TransactionDTO>('/transactions/quick-entry', { method: 'POST', body: JSON.stringify(data) }),
 
+  updateTransaction: (id: string, data: TransactionUpdatePayload) =>
+    request<TransactionDTO>(`/transactions/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
   deleteTransaction: (id: string) => request<{ success: boolean }>(`/transactions/${id}`, { method: 'DELETE' }),
 
   // SMS
@@ -259,7 +436,10 @@ export const api = {
 
   // Ledger
   getBalanceSheet: () => request<BalanceSheetDTO>('/ledger/balance-sheet'),
-  verifyLedger: () => request<{ is_valid: boolean; total_transactions_verified: number; message: string }>('/ledger/verify', { method: 'POST' }),
+  verifyLedger: () =>
+    request<{ is_valid: boolean; total_transactions_verified: number; message: string }>('/ledger/verify', {
+      method: 'POST',
+    }),
 
   // Debts
   getDebts: () => request<DebtDTO[]>('/debts/'),
@@ -275,54 +455,52 @@ export const api = {
     notes?: string;
   }) => request<DebtDTO>('/debts/', { method: 'POST', body: JSON.stringify(data) }),
 
-  topupDebt: (debtId: string, data: {
-    additional_amount_ktoman: number;
-    bank_account_id?: string;
-    notes?: string;
-  }) => request<DebtDTO>(`/debts/${debtId}/topup`, { method: 'POST', body: JSON.stringify(data) }),
+  topupDebt: (
+    debtId: string,
+    data: {
+      additional_amount_ktoman: number;
+      bank_account_id?: string;
+      notes?: string;
+    }
+  ) => request<DebtDTO>(`/debts/${debtId}/topup`, { method: 'POST', body: JSON.stringify(data) }),
 
   settleDebt: (debtId: string, data: { amount_ktoman: number; bank_account_id: string; notes?: string }) =>
-    request<any>(`/debts/${debtId}/settle`, { method: 'POST', body: JSON.stringify(data) }),
+    request<DebtDTO>(`/debts/${debtId}/settle`, { method: 'POST', body: JSON.stringify(data) }),
 
   // Budgets & Runway
-  getBudgetRunway: (year?: number, month?: number) => {
-    const query = new URLSearchParams();
-    if (year) query.set('year', String(year));
-    if (month) query.set('month', String(month));
-    return request<BudgetRunwayDTO>(`/budgets/runway?${query.toString()}`);
-  },
+  getBudgets: (year?: number, month?: number) =>
+    request<BudgetDTO[]>(`/budgets/${buildQuery({ year, month })}`),
+
+  getBudgetRunway: (year?: number, month?: number) =>
+    request<BudgetRunwayDTO>(`/budgets/runway${buildQuery({ year, month })}`),
+
   upsertBudget: (data: { category_id: string; jalali_year: number; jalali_month: number; amount_ktoman: number }) =>
-    request<any>('/budgets/', { method: 'POST', body: JSON.stringify(data) }),
+    request<BudgetDTO>('/budgets/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Analytics Suite
-  getSankey: (year?: number, month?: number) => {
-    const query = new URLSearchParams();
-    if (year) query.set('year', String(year));
-    if (month) query.set('month', String(month));
-    return request<SankeyDTO>(`/analytics/sankey?${query.toString()}`);
-  },
-  getJalaliHeatmap: (year?: number, month?: number) => {
-    const query = new URLSearchParams();
-    if (year) query.set('year', String(year));
-    if (month) query.set('month', String(month));
-    return request<JalaliHeatmapDTO>(`/analytics/jalali-heatmap?${query.toString()}`);
-  },
-  getCumulativeBurn: (year?: number, month?: number) => {
-    const query = new URLSearchParams();
-    if (year) query.set('year', String(year));
-    if (month) query.set('month', String(month));
-    return request<CumulativeBurnDTO>(`/analytics/cumulative-burn?${query.toString()}`);
-  },
-  getOutliers: (year?: number, month?: number) => {
-    const query = new URLSearchParams();
-    if (year) query.set('year', String(year));
-    if (month) query.set('month', String(month));
-    return request<OutlierDTO[]>(`/analytics/outliers?${query.toString()}`);
-  },
-  getCategoryDonut: (year?: number, month?: number) => {
-    const query = new URLSearchParams();
-    if (year) query.set('year', String(year));
-    if (month) query.set('month', String(month));
-    return request<CategoryDonutDTO>(`/analytics/category-donut?${query.toString()}`);
-  },
+  getAnalyticsOverview: (year?: number, month?: number) =>
+    request<AnalyticsOverviewDTO>(`/analytics/overview${buildQuery({ year, month })}`),
+
+  getCategoryDrill: (categoryId: string, year?: number, month?: number) =>
+    request<CategoryDrillDTO>(
+      `/analytics/category-drill${buildQuery({ category_id: categoryId, year, month })}`
+    ),
+
+  getHeatmapDay: (day: number, year?: number, month?: number) =>
+    request<HeatmapDayDTO>(`/analytics/heatmap-day${buildQuery({ day, year, month })}`),
+
+  getSankey: (year?: number, month?: number) =>
+    request<SankeyDTO>(`/analytics/sankey${buildQuery({ year, month })}`),
+
+  getJalaliHeatmap: (year?: number, month?: number) =>
+    request<JalaliHeatmapDTO>(`/analytics/jalali-heatmap${buildQuery({ year, month })}`),
+
+  getCumulativeBurn: (year?: number, month?: number) =>
+    request<CumulativeBurnDTO>(`/analytics/cumulative-burn${buildQuery({ year, month })}`),
+
+  getOutliers: (year?: number, month?: number) =>
+    request<OutlierDTO[]>(`/analytics/outliers${buildQuery({ year, month })}`),
+
+  getCategoryDonut: (year?: number, month?: number) =>
+    request<CategoryDonutDTO>(`/analytics/category-donut${buildQuery({ year, month })}`),
 };

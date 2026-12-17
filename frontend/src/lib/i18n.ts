@@ -232,6 +232,86 @@ export interface Translations {
   accountCreatedSuccess: string;
   txDeletedSuccess: string;
 
+  // Auth Modal & Session
+  authSignIn: string;
+  authSignUp: string;
+  authWelcomeBack: string;
+  authCreateAccountTitle: string;
+  authSubtitleSignIn: string;
+  authSubtitleSignUp: string;
+  authIdentifierLabel: string;
+  authIdentifierPlaceholder: string;
+  authEmailLabel: string;
+  authEmailPlaceholder: string;
+  authFullNameLabel: string;
+  authFullNamePlaceholder: string;
+  authPasswordLabel: string;
+  authPasswordPlaceholder: string;
+  authSignInBtn: string;
+  authSignUpBtn: string;
+  authSigningIn: string;
+  authCreatingAccount: string;
+  authLogout: string;
+  authSessionExpired: string;
+  authSelfHostedBadge: string;
+
+  // Edit Transaction Modal
+  editTxTitle: string;
+  editTxTooltip: string;
+  editTxSaveBtn: string;
+  editTxUpdating: string;
+  editTxSuccess: string;
+  editTxNonEditableBadge: string;
+  editTxNonEditableReason: string;
+  editTxVoidedBadge: string;
+  editTxTypeTransfer: string;
+  editTxFromAccount: string;
+  editTxToAccount: string;
+
+  // Category Drill Drawer
+  drillTitle: string;
+  drillTotalSpent: string;
+  drillTxCount: string;
+  drillBudgetUsage: string;
+  drillBudgetCap: string;
+  drillNoBudget: string;
+  drillTransactionsTitle: string;
+  drillEmpty: string;
+  drillLoading: string;
+  drillClose: string;
+
+  // Heatmap Day Inspector
+  dayInspectorTitle: string;
+  dayInspectorIncome: string;
+  dayInspectorExpense: string;
+  dayInspectorNet: string;
+  dayInspectorTxTitle: string;
+  dayInspectorEmpty: string;
+  dayInspectorLoading: string;
+  dayInspectorInspectBtn: string;
+
+  // Budgets Cap Editor
+  budgetCapsTitle: string;
+  budgetCapsDesc: string;
+  budgetTotalBudgeted: string;
+  budgetSetCap: string;
+  budgetEditCap: string;
+  budgetSaveCap: string;
+  budgetSavingCap: string;
+  budgetCapPlaceholder: string;
+  budgetCapSavedSuccess: string;
+  budgetNoCapSet: string;
+  budgetExpenseCategories: string;
+  budgetSpentLabel: string;
+  budgetCapLabel: string;
+
+  // Quick Entry Chips & Overview Monthly KPIs
+  quickChipClear: string;
+  quickAmountTip: string;
+  monthlyNetSavings: string;
+  monthlyNetSavingsDesc: string;
+  monthlyTxCount: string;
+
   // Footer
   footerText: string;
 }
@@ -262,9 +342,9 @@ export const translations: Record<Language, Translations> = {
     totalAssets: 'Total Assets',
     totalLiabilities: 'Total Liabilities',
     monthlyInflow: 'Monthly Inflow',
-    monthlyInflowDesc: 'Total posted deposits to ledger',
+    monthlyInflowDesc: 'Posted income for the selected solar month',
     monthlyOutflow: 'Monthly Outflow',
-    monthlyOutflowDesc: 'Total posted expenses from ledger',
+    monthlyOutflowDesc: 'Posted expenses for the selected solar month',
     netCashflow: 'Net Cash Flow',
     activeAccounts: 'Active Accounts',
     ledgerIntegrity: 'Double-Entry Invariant',
@@ -469,6 +549,86 @@ export const translations: Record<Language, Translations> = {
     accountCreatedSuccess: 'New account registered successfully!',
     txDeletedSuccess: 'Transaction deleted successfully and ledger balance restored.',
 
+    // Auth Modal & Session
+    authSignIn: 'Sign In',
+    authSignUp: 'Create Account',
+    authWelcomeBack: 'Welcome Back',
+    authCreateAccountTitle: 'Welcome to FinFlow',
+    authSubtitleSignIn: 'Access your financial command center',
+    authSubtitleSignUp: 'Self-hosted, private personal finance with Jalali calendar & k-Toman',
+    authIdentifierLabel: 'Email or Username',
+    authIdentifierPlaceholder: 'user@finflow.ir or username',
+    authEmailLabel: 'Email Address',
+    authEmailPlaceholder: 'user@finflow.ir',
+    authFullNameLabel: 'Full Name',
+    authFullNamePlaceholder: 'e.g. Amir Hossein',
+    authPasswordLabel: 'Password',
+    authPasswordPlaceholder: '••••••••',
+    authSignInBtn: 'Sign In to FinFlow',
+    authSignUpBtn: 'Create Account & Start',
+    authSigningIn: 'Signing in...',
+    authCreatingAccount: 'Creating account...',
+    authLogout: 'Sign Out',
+    authSessionExpired: 'Your session has expired. Please sign in again.',
+    authSelfHostedBadge: 'Self-hosted double-entry ledger • Zero telemetry',
+
+    // Edit Transaction Modal
+    editTxTitle: 'Edit Posted Transaction',
+    editTxTooltip: 'Edit Transaction',
+    editTxSaveBtn: 'Save Changes',
+    editTxUpdating: 'Updating...',
+    editTxSuccess: 'Transaction updated atomically and ledger balances synchronized!',
+    editTxNonEditableBadge: 'Locked / Structural',
+    editTxNonEditableReason: 'Voided transactions, debt settlements, and opening/loan entries cannot be edited directly.',
+    editTxVoidedBadge: 'Voided',
+    editTxTypeTransfer: 'Transfer',
+    editTxFromAccount: 'From Account',
+    editTxToAccount: 'To Account',
+
+    // Category Drill Drawer
+    drillTitle: 'Category Breakdown',
+    drillTotalSpent: 'Month Total',
+    drillTxCount: 'Transactions',
+    drillBudgetUsage: 'Budget Usage',
+    drillBudgetCap: 'Monthly Cap',
+    drillNoBudget: 'No budget cap configured for this category',
+    drillTransactionsTitle: 'Category Transactions',
+    drillEmpty: 'No transactions recorded in this category for the selected month.',
+    drillLoading: 'Loading category drill-down...',
+    drillClose: 'Close',
+
+    // Heatmap Day Inspector
+    dayInspectorTitle: 'Daily Ledger Inspector',
+    dayInspectorIncome: 'Day Income',
+    dayInspectorExpense: 'Day Expense',
+    dayInspectorNet: 'Net Flow',
+    dayInspectorTxTitle: 'Day Transactions',
+    dayInspectorEmpty: 'No transactions posted on this day.',
+    dayInspectorLoading: 'Loading day transactions...',
+    dayInspectorInspectBtn: 'Inspect Day',
+
+    // Budgets Cap Editor
+    budgetCapsTitle: 'Monthly Category Budget Caps',
+    budgetCapsDesc: 'Set spending ceilings per expense category for the selected solar month',
+    budgetTotalBudgeted: 'Total Budgeted',
+    budgetSetCap: 'Set Cap',
+    budgetEditCap: 'Edit Cap',
+    budgetSaveCap: 'Save Cap',
+    budgetSavingCap: 'Saving...',
+    budgetCapPlaceholder: 'Cap in k-Toman (e.g. 5000)',
+    budgetCapSavedSuccess: 'Monthly budget cap saved!',
+    budgetNoCapSet: 'No cap set',
+    budgetExpenseCategories: 'Expense Categories',
+    budgetSpentLabel: 'Spent',
+    budgetCapLabel: 'Cap',
+
+    // Quick Entry Chips & Overview Monthly KPIs
+    quickChipClear: 'Clear',
+    quickAmountTip: 'Tip: Enter amounts >= 10,000 k-Toman for 10M+ Toman entries (1 k-Toman = 1,000 Tomans)',
+    monthlyNetSavings: 'Monthly Net Savings',
+    monthlyNetSavingsDesc: 'Monthly inflow minus monthly outflow',
+    monthlyTxCount: 'Monthly Transactions',
+
     // Footer
     footerText: 'FinFlow Executive Wealth OS • Double-Entry Kernel & Native Solar Calendar',
   },
@@ -497,9 +657,9 @@ export const translations: Record<Language, Translations> = {
     totalAssets: 'کل دارایی‌ها',
     totalLiabilities: 'کل بدهی‌ها',
     monthlyInflow: 'درآمد کل این ماه',
-    monthlyInflowDesc: 'واریزهای ثبت‌شده در لجر',
+    monthlyInflowDesc: 'درآمدهای ثبت‌شده در ماه شمسی انتخاب‌شده',
     monthlyOutflow: 'مخارج کل این ماه',
-    monthlyOutflowDesc: 'هزینه‌های ثبت‌شده در لجر',
+    monthlyOutflowDesc: 'هزینه‌های ثبت‌شده در ماه شمسی انتخاب‌شده',
     netCashflow: 'جریان خالص نقد',
     activeAccounts: 'حساب‌های فعال',
     ledgerIntegrity: 'تراز لجر دوطرفه',
@@ -703,6 +863,86 @@ export const translations: Record<Language, Translations> = {
     debtSettledSuccess: 'تسویه ثبت شد و تراز کارت بانکی به‌روزرسانی گردید.',
     accountCreatedSuccess: 'کارت بانکی جدید با موفقیت اضافه شد.',
     txDeletedSuccess: 'تراکنش با موفقیت حذف شد و تراز لجر به‌روز شد.',
+
+    // Auth Modal & Session
+    authSignIn: 'ورود به حساب',
+    authSignUp: 'ایجاد حساب جدید',
+    authWelcomeBack: 'خوش آمدید',
+    authCreateAccountTitle: 'خوش آمدید به فین‌فلو',
+    authSubtitleSignIn: 'ورود به مرکز فرماندهی مالی شخصی',
+    authSubtitleSignUp: 'حسابداری دوطرفه شخصی با تقویم جلالی و واحد کیلوتومان',
+    authIdentifierLabel: 'ایمیل یا نام کاربری',
+    authIdentifierPlaceholder: 'ایمیل یا نام کاربری خود را وارد کنید',
+    authEmailLabel: 'آدرس ایمیل',
+    authEmailPlaceholder: 'user@finflow.ir',
+    authFullNameLabel: 'نام و نام خانوادگی',
+    authFullNamePlaceholder: 'مثلاً: امیرحسین',
+    authPasswordLabel: 'رمز عبور',
+    authPasswordPlaceholder: '••••••••',
+    authSignInBtn: 'ورود به فین‌فلو',
+    authSignUpBtn: 'ساخت حساب و شروع',
+    authSigningIn: 'در حال ورود...',
+    authCreatingAccount: 'در حال ایجاد حساب...',
+    authLogout: 'خروج',
+    authSessionExpired: 'نشست شما منقضی شده است. لطفاً دوباره وارد شوید.',
+    authSelfHostedBadge: 'لجر دوطرفه شخصی • بدون ردیابی و تله‌متری',
+
+    // Edit Transaction Modal
+    editTxTitle: 'ویرایش تراکنش ثبت‌شده',
+    editTxTooltip: 'ویرایش تراکنش',
+    editTxSaveBtn: 'ذخیره تغییرات',
+    editTxUpdating: 'در حال به‌روزرسانی...',
+    editTxSuccess: 'تراکنش به‌صورت اتمیک ویرایش و تراز حساب‌ها همگام‌سازی شد!',
+    editTxNonEditableBadge: 'ساختاری / قفل‌شده',
+    editTxNonEditableReason: 'تراکنش‌های باطل‌شده، تسویه بدهی و اسناد سرمایه اولیه یا وام قابل ویرایش مستقیم نیستند.',
+    editTxVoidedBadge: 'باطل‌شده',
+    editTxTypeTransfer: 'انتقال حساب',
+    editTxFromAccount: 'از حساب مبدأ',
+    editTxToAccount: 'به حساب مقصد',
+
+    // Category Drill Drawer
+    drillTitle: 'جزئیات دسته‌بندی',
+    drillTotalSpent: 'مجموع ماه',
+    drillTxCount: 'تعداد تراکنش',
+    drillBudgetUsage: 'مصرف بودجه',
+    drillBudgetCap: 'سقف ماهانه',
+    drillNoBudget: 'برای این دسته‌بندی سقف بودجه تعیین نشده است',
+    drillTransactionsTitle: 'تراکنش‌های دسته‌بندی',
+    drillEmpty: 'هیچ تراکنشی برای این دسته‌بندی در ماه انتخاب‌شده ثبت نشده است.',
+    drillLoading: 'در حال دریافت جزئیات دسته‌بندی...',
+    drillClose: 'بستن',
+
+    // Heatmap Day Inspector
+    dayInspectorTitle: 'بررسی تراکنش‌های روز',
+    dayInspectorIncome: 'درآمد روز',
+    dayInspectorExpense: 'هزینه روز',
+    dayInspectorNet: 'خالص روز',
+    dayInspectorTxTitle: 'تراکنش‌های این روز',
+    dayInspectorEmpty: 'هیچ تراکنشی در این روز ثبت نشده است.',
+    dayInspectorLoading: 'در حال دریافت تراکنش‌های روز...',
+    dayInspectorInspectBtn: 'مشاهده جزئیات روز',
+
+    // Budgets Cap Editor
+    budgetCapsTitle: 'سقف بودجه ماهانه دسته‌بندی‌ها',
+    budgetCapsDesc: 'تعیین سقف هزینه برای هر دسته‌بندی مخارج در ماه شمسی انتخاب‌شده',
+    budgetTotalBudgeted: 'مجموع بودجه تخصیص‌یافته',
+    budgetSetCap: 'تعیین سقف',
+    budgetEditCap: 'ویرایش سقف',
+    budgetSaveCap: 'ذخیره سقف',
+    budgetSavingCap: 'در حال ذخیره...',
+    budgetCapPlaceholder: 'مبلغ به کیلوتومان (مثلاً ۵۰۰۰)',
+    budgetCapSavedSuccess: 'سقف بودجه ماهانه با موفقیت ذخیره شد!',
+    budgetNoCapSet: 'بدون سقف',
+    budgetExpenseCategories: 'دسته‌بندی‌های هزینه',
+    budgetSpentLabel: 'هزینه‌شده',
+    budgetCapLabel: 'سقف بودجه',
+
+    // Quick Entry Chips & Overview Monthly KPIs
+    quickChipClear: 'پاک کردن',
+    quickAmountTip: 'راهنما: برای مبالغ بالای ۱۰ میلیون تومان عدد >= ۱۰,۰۰۰ کیلوتومان وارد کنید (۱ کیلوتومان = ۱,۰۰۰ تومان)',
+    monthlyNetSavings: 'پس‌انداز خالص ماه',
+    monthlyNetSavingsDesc: 'درآمد ماهانه منهای مخارج ماهانه',
+    monthlyTxCount: 'تعداد تراکنش ماه',
 
     // Footer
     footerText: 'پلتفرم ثروت و مالی فین‌فلو — معماری کلاس ۱۰ میلیون دلاری • هسته لجر دوطرفه و تقویم خورشیدی',

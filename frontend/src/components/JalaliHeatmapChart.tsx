@@ -1,36 +1,54 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { JalaliHeatmapDTO } from '../lib/api';
 import { formatDigits, formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
-import { Calendar } from 'lucide-react';
+import { Calendar, Eye } from 'lucide-react';
 
 interface JalaliHeatmapChartProps {
   data: JalaliHeatmapDTO;
   lang?: Language;
+  onSelectDay?: (day: number) => void;
 }
 
-export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, lang = 'en' }) => {
+export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({
+  data,
+  lang = 'en',
+  onSelectDay,
+}) => {
   const t = translations[lang];
-
-  if (!data || !data.daily_data || data.daily_data.length === 0) {
-    return <div className="text-xs text-muted-foreground p-4 text-center">{t.noBurnData}</div>;
-  }
+  const dailyData = useMemo(() => data?.daily_data ?? [], [data]);
 
   const maxSpend = useMemo(() => {
-    return Math.max(...data.daily_data.map((d) => d.amount_ktoman), 50);
-  }, [data]);
+    if (dailyData.length === 0) return 50;
+    return Math.max(...dailyData.map((d) => d.amount_ktoman), 50);
+  }, [dailyData]);
 
   // Find day with highest spend for initial active day
   const defaultDay = useMemo(() => {
-    const highest = [...data.daily_data].sort((a, b) => b.amount_ktoman - a.amount_ktoman)[0];
-    return highest?.day || data.daily_data[0]?.day || 1;
-  }, [data]);
+    if (dailyData.length === 0) return 1;
+    const highest = [...dailyData].sort((a, b) => b.amount_ktoman - a.amount_ktoman)[0];
+    return highest?.day || dailyData[0]?.day || 1;
+  }, [dailyData]);
 
   const [activeDayNumber, setActiveDayNumber] = useState<number>(defaultDay);
 
+  useEffect(() => {
+    setActiveDayNumber(defaultDay);
+  }, [data?.jalali_year, data?.jalali_month, defaultDay]);
+
   const activeDayData = useMemo(() => {
-    return data.daily_data.find((d) => d.day === activeDayNumber) || data.daily_data[0];
-  }, [data, activeDayNumber]);
+    if (dailyData.length === 0) return null;
+    return dailyData.find((d) => d.day === activeDayNumber) || dailyData[0];
+  }, [dailyData, activeDayNumber]);
+
+  if (!data || dailyData.length === 0 || !activeDayData) {
+    return <div className="text-xs text-muted-foreground p-4 text-center">{t.noBurnData}</div>;
+  }
+
+  const handleDayClick = (day: number) => {
+    setActiveDayNumber(day);
+    onSelectDay?.(day);
+  };
 
   const getHeatmapColor = (amount: number, isSelected: boolean) => {
     if (amount === 0) {
@@ -86,17 +104,29 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, la
           </div>
         </div>
 
-        <div className="text-right flex-shrink-0">
-          <span className="text-sm sm:text-base font-bold font-mono text-accent block">
-            {formatKToman(activeDayData.amount_ktoman, false, true, lang)}
-          </span>
-          <span className="text-[9px] text-muted-foreground">
-            {activeDayData.amount_ktoman >= maxSpend * 0.75
-              ? (lang === 'fa' ? '🔥 روز اوج مخارج' : '🔥 Peak Spending')
-              : activeDayData.amount_ktoman > 0
-              ? (lang === 'fa' ? 'عادی' : 'Normal')
-              : (lang === 'fa' ? 'روز آرام' : 'Quiet')}
-          </span>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <div className="text-end">
+            <span className="text-sm sm:text-base font-bold font-mono text-accent block">
+              {formatKToman(activeDayData.amount_ktoman, false, true, lang)}
+            </span>
+            <span className="text-[9px] text-muted-foreground">
+              {activeDayData.amount_ktoman >= maxSpend * 0.75
+                ? (lang === 'fa' ? '🔥 روز اوج مخارج' : '🔥 Peak Spending')
+                : activeDayData.amount_ktoman > 0
+                ? (lang === 'fa' ? 'عادی' : 'Normal')
+                : (lang === 'fa' ? 'روز آرام' : 'Quiet')}
+            </span>
+          </div>
+          {onSelectDay && (
+            <button
+              type="button"
+              onClick={() => onSelectDay(activeDayData.day)}
+              className="px-2.5 py-1.5 rounded-lg bg-accent/15 hover:bg-accent/25 border border-accent/40 text-accent text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{t.dayInspectorInspectBtn}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -104,7 +134,7 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, la
       <div>
         {/* Mobile View: 7-column Calendar Touch Grid */}
         <div className="grid grid-cols-7 gap-1.5 sm:hidden">
-          {data.daily_data.map((item) => {
+          {dailyData.map((item) => {
             const isSelected = item.day === activeDayNumber;
             const colorClass = getHeatmapColor(item.amount_ktoman, isSelected);
 
@@ -112,7 +142,7 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, la
               <button
                 key={item.day}
                 type="button"
-                onClick={() => setActiveDayNumber(item.day)}
+                onClick={() => handleDayClick(item.day)}
                 className={`h-11 rounded-lg border flex flex-col items-center justify-center p-1 transition-all active:scale-95 cursor-pointer relative ${colorClass}`}
                 title={`${t.dayLabel} ${item.day}: ${item.amount_ktoman} ${unit}`}
               >
@@ -134,18 +164,19 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, la
 
         {/* Desktop View: Full Expanded Multi-Column Tiles */}
         <div className="hidden sm:grid sm:grid-cols-10 md:grid-cols-11 gap-2">
-          {data.daily_data.map((item) => {
+          {dailyData.map((item) => {
             const isSelected = item.day === activeDayNumber;
             const colorClass = getHeatmapColor(item.amount_ktoman, isSelected);
 
             return (
-              <div
+              <button
                 key={item.day}
-                onClick={() => setActiveDayNumber(item.day)}
-                className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all hover:scale-105 active:scale-95 cursor-pointer min-h-[72px] ${colorClass}`}
+                type="button"
+                onClick={() => handleDayClick(item.day)}
+                className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all hover:scale-105 active:scale-95 cursor-pointer min-h-[72px] text-start ${colorClass}`}
                 title={`${t.dayLabel} ${item.day}: ${item.amount_ktoman} ${unit} (${item.count} ${t.txCount})`}
               >
-                <div className="flex items-center justify-between text-[11px] font-bold">
+                <div className="flex items-center justify-between w-full text-[11px] font-bold">
                   <span>{t.dayLabel} {formatDigits(item.day, lang)}</span>
                   {item.count > 0 && (
                     <span className="text-[9px] px-1 rounded-full bg-black/40 font-mono">
@@ -153,13 +184,13 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({ data, la
                     </span>
                   )}
                 </div>
-                <div className="mt-1 text-start">
+                <div className="mt-1 text-start w-full">
                   <span className="text-xs font-mono font-bold block truncate">
                     {item.amount_ktoman > 0 ? formatDigits(item.amount_ktoman, lang) : formatDigits(0, lang)}
                   </span>
                   <span className="text-[9px] opacity-75">{unit}</span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

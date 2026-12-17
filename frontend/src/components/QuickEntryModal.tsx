@@ -27,6 +27,8 @@ interface QuickEntryModalProps {
   onOpenAddCategory?: () => void;
 }
 
+const QUICK_AMOUNTS = [10, 50, 100, 500, 1000] as const;
+
 export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
   isOpen,
   onClose,
@@ -58,7 +60,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const smsInputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Initialize defaults on open
+  // Reset form state only when modal opens
   useEffect(() => {
     if (isOpen) {
       const jNow = getCurrentJalali();
@@ -69,25 +71,39 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
       setSmsText('');
       setAmountKToman('');
       setDescription('');
-
-      if (accounts.length > 0 && !accountId) {
-        setAccountId(accounts[0].id);
-      }
-      if (categories.length > 0 && !categoryId) {
-        const defaultCat = categories.find((c) => c.slug === 'groceries') || categories[0];
-        setCategoryId(defaultCat.id);
-      }
-
-      // Fast auto-focus within <30ms
-      setTimeout(() => {
-        if (mode === 'sms') {
-          smsInputRef.current?.focus();
-        } else {
-          amountInputRef.current?.focus();
-        }
-      }, 30);
     }
-  }, [isOpen, mode, accounts, categories]);
+  }, [isOpen]);
+
+  // Populate default account and category when available
+  useEffect(() => {
+    if (!isOpen) return;
+    if (accounts.length > 0 && !accountId) {
+      setAccountId(accounts[0].id);
+    }
+    if (categories.length > 0 && !categoryId) {
+      const defaultCat = categories.find((c) => c.slug === 'groceries') || categories[0];
+      setCategoryId(defaultCat.id);
+    }
+  }, [isOpen, accounts, categories, accountId, categoryId]);
+
+  // Auto-focus active mode input
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      if (mode === 'sms') {
+        smsInputRef.current?.focus();
+      } else {
+        amountInputRef.current?.focus();
+      }
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [isOpen, mode]);
+
+  const handleQuickAdd = (chipAmount: number) => {
+    const current = parseFloat(amountKToman || '0');
+    const nextVal = (isNaN(current) ? 0 : current) + chipAmount;
+    setAmountKToman(String(nextVal));
+  };
 
   // Handle ESC key to close
   useEffect(() => {
@@ -205,7 +221,12 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
   const currentRials = parseFloat(amountKToman) ? kTomanToRials(parseFloat(amountKToman)) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
       <div
         className="w-full max-w-xl bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
@@ -419,6 +440,42 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
                   {lang === 'fa' ? 'ک.ت' : 'k-Toman'}
                 </span>
+              </div>
+
+              {parseFloat(amountKToman) >= 10000 && (
+                <div className="mt-1.5 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
+                  <span>💡</span>
+                  <span>
+                    {t.quickAmountTip} ({formatDigits((parseFloat(amountKToman) / 1000).toFixed(1), lang)}{' '}
+                    {lang === 'fa' ? 'میلیون تومان' : 'M Tomans'})
+                  </span>
+                </div>
+              )}
+
+              {/* Quick-Add Amount Chips */}
+              <div className="flex items-center gap-1.5 mt-2 overflow-x-auto pb-1 scrollbar-none">
+                <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider shrink-0">
+                  {lang === 'fa' ? 'افزودن سریع:' : 'Quick:'}
+                </span>
+                {QUICK_AMOUNTS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => handleQuickAdd(q)}
+                    className="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-secondary/70 border border-border text-muted-foreground hover:text-foreground hover:border-accent/50 active:scale-95 transition-all cursor-pointer shrink-0"
+                  >
+                    +{formatDigits(q, lang)}
+                  </button>
+                ))}
+                {amountKToman && (
+                  <button
+                    type="button"
+                    onClick={() => setAmountKToman('')}
+                    className="px-2 py-1 text-[11px] font-medium rounded-lg text-muted-foreground hover:text-destructive transition-colors ms-auto cursor-pointer shrink-0"
+                  >
+                    {t.quickChipClear}
+                  </button>
+                )}
               </div>
             </div>
 
