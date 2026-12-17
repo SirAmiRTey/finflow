@@ -156,7 +156,23 @@ async def test_budget_runway_api_with_postgres_decimal_zero_and_nonzero_spent(
     finally:
         app.dependency_overrides.clear()
 
-    # Direct service checks with Decimal proxy
+    # Direct service checks with Decimal proxy (including Sankey income+expense & monthly overview)
+    sal_res = await db_session.execute(
+        select(Category).where(Category.user_id == test_user.id, Category.slug == "salary")
+    )
+    sal_cat = sal_res.scalars().first()
+    assert sal_cat is not None
+    await LedgerEngine.create_quick_income(
+        session=db_session,
+        user_id=test_user.id,
+        amount_irr=ktoman_to_rials(600.0),
+        bank_account_id=bank.id,
+        category=sal_cat,
+        description="واریز حقوق تستی",
+        tx_date=jalali_to_gregorian(1405, 9, 5),
+    )
+    await db_session.commit()
+
     burn = await AnalyticsService.get_cumulative_burn(proxy_session, test_user.id, 1405, 9)
     assert burn["budget_cap_ktoman"] == 1000.0
     donut = await AnalyticsService.get_category_donut(proxy_session, test_user.id, 1405, 9)
@@ -165,6 +181,60 @@ async def test_budget_runway_api_with_postgres_decimal_zero_and_nonzero_spent(
     heatmap = await AnalyticsService.get_jalali_heatmap(proxy_session, test_user.id, 1405, 9)
     assert heatmap["daily_data"][9]["amount_irr"] == 2_500_000
     assert isinstance(heatmap["daily_data"][9]["amount_irr"], int)
+    sankey = await AnalyticsService.get_sankey_flow(proxy_session, test_user.id, 1405, 9)
+    assert any(link["value"] == 600.0 for link in sankey["links"])
+    assert any(link["value"] == 250.0 for link in sankey["links"])
+    overview = await AnalyticsService.get_monthly_overview(proxy_session, test_user.id, 1405, 9)
+    assert overview["income_irr"] == 6_000_000
+    assert overview["expense_irr"] == 2_500_000
+    assert isinstance(overview["income_irr"], int)
+    assert isinstance(overview["expense_irr"], int)
+
+    # 4. Edge statuses under Decimal SUM(): NO_BUDGET (with spend>0), EXHAUSTED, past & future months
+    from backend.app.services.budget_engine import BudgetEngine
+
+    no_budget_past = await BudgetEngine.get_monthly_runway(proxy_session, test_user.id, 1405, 8)
+    assert no_budget_past["status"] == "NO_BUDGET"
+    assert no_budget_past["day_of_month"] == 30
+
+    future_runway = await BudgetEngine.get_monthly_runway(proxy_session, test_user.id, 1405, 10)
+    assert future_runway["status"] == "NO_BUDGET"
+    assert future_runway["day_of_month"] == 1
+
+    # Add spend on 1405/08 with no budget -> NO_BUDGET with spent_irr > 0
+    await LedgerEngine.create_quick_expense(
+        session=db_session,
+        user_id=test_user.id,
+        amount_irr=ktoman_to_rials(150.0),
+        bank_account_id=bank.id,
+        category=cat,
+        description="هزینه بدون بودجه",
+        tx_date=jalali_to_gregorian(1405, 8, 5),
+    )
+    await db_session.commit()
+    no_budget_spent = await BudgetEngine.get_monthly_runway(proxy_session, test_user.id, 1405, 8)
+    assert no_budget_spent["status"] == "NO_BUDGET"
+    assert no_budget_spent["spent_irr"] == 1_500_000
+    assert no_budget_spent["burn_velocity_index"] == 2.0
+
+    # Exceed 1405/09 budget (1000 k-Toman) -> EXHAUSTED
+    await LedgerEngine.create_quick_expense(
+        session=db_session,
+        user_id=test_user.id,
+        amount_irr=ktoman_to_rials(900.0),
+        bank_account_id=bank.id,
+        category=cat,
+        description="عبور از سقف بودجه",
+        tx_date=jalali_to_gregorian(1405, 9, 12),
+    )
+    await db_session.commit()
+    exhausted = await BudgetEngine.get_monthly_runway(
+        proxy_session, test_user.id, 1405, 9, as_of_day=15
+    )
+    assert exhausted["status"] == "EXHAUSTED"
+    assert exhausted["spent_irr"] == 11_500_000
+    assert exhausted["remaining_budget_irr"] == -1_500_000
+    assert exhausted["days_to_exhaustion"] is not None
 
 
 @pytest.mark.asyncio
@@ -177,7 +247,7 @@ async def test_budget_runway_uses_asia_tehran_date_across_utc_midnight(
     """
     When container UTC clock is 2026-12-17 23:05 UTC (1405/09/26),
     Asia/Tehran is already 2026-12-18 02:35 +03:30 (1405/09/27).
-    Expenses dated 1405/09/27 must be included in runway for 1405/09.
+    Expenses dated 1405/09/27 must be included in runway and cumulative burn for 1405/09.
     """
     class _FixedDateTime:
         @classmethod
@@ -225,3 +295,22 @@ async def test_budget_runway_uses_asia_tehran_date_across_utc_midnight(
     body = runway_res.json()
     assert body["day_of_month"] == 27
     assert body["spent_ktoman"] == 100.0
+
+    burn_res = await client.get("/api/v1/analytics/cumulative-burn?year=1405&month=9")
+    assert burn_res.status_code == 200
+    burn_body = burn_res.json()
+    assert burn_body["actual_spend"][26] == 100.0
+    assert burn_body["actual_spend"][27] is None
+
+
+@pytest.mark.asyncio
+async def test_invalid_jalali_month_returns_400_instead_of_500(client: AsyncClient):
+    for path in [
+        "/api/v1/budgets/runway?year=1405&month=13",
+        "/api/v1/budgets/runway?year=1405&month=0",
+        "/api/v1/budgets/?year=1405&month=13",
+        "/api/v1/analytics/sankey?year=1405&month=13",
+        "/api/v1/analytics/sankey?year=1405&month=0",
+    ]:
+        res = await client.get(path)
+        assert res.status_code == 400, f"{path} returned {res.status_code}: {res.text}"

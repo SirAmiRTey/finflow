@@ -23,8 +23,8 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 def _resolve_jalali_period(year: Optional[int], month: Optional[int]) -> tuple[int, int]:
     cur_y, cur_m, _, _ = current_jalali()
-    y = year or cur_y
-    m = month or cur_m
+    y = cur_y if year is None else year
+    m = cur_m if month is None else month
     if m < 1 or m > 12:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ماه شمسی باید بین ۱ تا ۱۲ باشد.")
     return y, m
@@ -37,9 +37,7 @@ async def get_sankey_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    cur_y, cur_m, _, _ = current_jalali()
-    y = year or cur_y
-    m = month or cur_m
+    y, m = _resolve_jalali_period(year, month)
     return await AnalyticsService.get_sankey_flow(db, current_user.id, y, m)
 
 
@@ -50,9 +48,7 @@ async def get_jalali_heatmap_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    cur_y, cur_m, _, _ = current_jalali()
-    y = year or cur_y
-    m = month or cur_m
+    y, m = _resolve_jalali_period(year, month)
     return await AnalyticsService.get_jalali_heatmap(db, current_user.id, y, m)
 
 
@@ -63,9 +59,7 @@ async def get_cumulative_burn_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    cur_y, cur_m, _, _ = current_jalali()
-    y = year or cur_y
-    m = month or cur_m
+    y, m = _resolve_jalali_period(year, month)
     return await AnalyticsService.get_cumulative_burn(db, current_user.id, y, m)
 
 
@@ -76,9 +70,7 @@ async def get_outlier_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    cur_y, cur_m, _, _ = current_jalali()
-    y = year or cur_y
-    m = month or cur_m
+    y, m = _resolve_jalali_period(year, month)
     return await AnalyticsService.get_top_outliers(db, current_user.id, y, m)
 
 
@@ -89,9 +81,7 @@ async def get_category_donut_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    cur_y, cur_m, _, _ = current_jalali()
-    y = year or cur_y
-    m = month or cur_m
+    y, m = _resolve_jalali_period(year, month)
     return await AnalyticsService.get_category_donut(db, current_user.id, y, m)
 
 

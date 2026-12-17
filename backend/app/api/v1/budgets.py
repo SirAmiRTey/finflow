@@ -17,6 +17,15 @@ from backend.app.services.jalali import current_jalali
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 
 
+def _resolve_jalali_period(year: Optional[int], month: Optional[int]) -> tuple[int, int]:
+    cur_y, cur_m, _, _ = current_jalali()
+    y = cur_y if year is None else year
+    m = cur_m if month is None else month
+    if m < 1 or m > 12:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ماه شمسی باید بین ۱ تا ۱۲ باشد.")
+    return y, m
+
+
 @router.get("/", response_model=List[BudgetRead])
 async def list_budgets(
     year: Optional[int] = None,
@@ -24,10 +33,7 @@ async def list_budgets(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    if not year or not month:
-        cur_y, cur_m, _, _ = current_jalali()
-        year = year or cur_y
-        month = month or cur_m
+    year, month = _resolve_jalali_period(year, month)
 
     q = select(Budget).options(
         selectinload(Budget.category)
@@ -117,9 +123,7 @@ async def get_budget_runway(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    cur_y, cur_m, _, _ = current_jalali()
-    y = year or cur_y
-    m = month or cur_m
+    y, m = _resolve_jalali_period(year, month)
 
     metrics = await BudgetEngine.get_monthly_runway(
         session=db,

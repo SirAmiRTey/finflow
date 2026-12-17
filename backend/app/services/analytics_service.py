@@ -164,7 +164,7 @@ class AnalyticsService:
 
         res = await session.execute(query)
         for j_day, sum_amt, count in res.all():
-            if 1 <= j_day <= total_days:
+            if j_day is not None and 1 <= j_day <= total_days:
                 day_totals[j_day]["amount_irr"] = int(sum_amt or 0)
                 day_totals[j_day]["count"] = int(count or 0)
 
