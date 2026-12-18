@@ -304,6 +304,7 @@ class MigrationExecutor:
 
         self.users_by_id: Dict[uuid.UUID, User] = {}
         self.categories_by_id: Dict[uuid.UUID, Category] = {}
+        self.cloned_categories: Dict[Tuple[uuid.UUID, uuid.UUID], Category] = {}
         self.v1_cat_raw_by_id: Dict[uuid.UUID, Dict[str, Any]] = {}
         self.accounts_by_id: Dict[uuid.UUID, Account] = {}
         self.opening_equity_by_user: Dict[uuid.UUID, Account] = {}
@@ -356,6 +357,39 @@ class MigrationExecutor:
             self._register_account(acc, synthetic=True)
             self.adj_equity_by_user[user_id] = acc
         return self.adj_equity_by_user[user_id]
+
+    def _resolve_user_category(self, user_id: uuid.UUID, cat_id: uuid.UUID) -> Category:
+        """Return category if accessible to user_id, cloning cross-user private categories."""
+        cat = self.categories_by_id[cat_id]
+        if cat.user_id == user_id or (cat.is_system and cat.user_id is None):
+            return cat
+
+        cache_key = (user_id, cat_id)
+        if cache_key in self.cloned_categories:
+            return self.cloned_categories[cache_key]
+
+        cloned_id = det_uuid(f"cat:user_copy:{user_id}:{cat_id}")
+        cloned = Category(
+            id=cloned_id,
+            user_id=user_id,
+            parent_id=None,
+            name=cat.name,
+            slug=cat.slug,
+            type=cat.type,
+            icon=cat.icon,
+            color=cat.color,
+            is_system=False,
+            created_at=cat.created_at,
+        )
+        self.session.add(cloned)
+        self.categories_by_id[cloned_id] = cloned
+        self.cloned_categories[cache_key] = cloned
+        self.report.categories_migrated += 1
+        self.report.warnings.append(
+            f"Category {cat_id} ({cat.name}) belonged to user {cat.user_id} but was referenced by "
+            f"user {user_id}; cloned to user-scoped category {cloned_id}."
+        )
+        return cloned
 
     def _get_or_create_category_account(self, user_id: uuid.UUID, category: Category) -> Account:
         acc_type = "EXPENSE" if category.type == "EXPENSE" else "INCOME"
@@ -687,7 +721,12 @@ class MigrationExecutor:
                 v2_status = "ACTIVE"
 
             debt_payments = payments_by_debt.get(did, [])
-            is_service_income, inc_cat_id = self._detect_service_income(d_row, debt_payments)
+            is_service_income, raw_inc_cat_id = self._detect_service_income(d_row, debt_payments)
+            inc_cat_id = (
+                self._resolve_user_category(uid, raw_inc_cat_id).id
+                if raw_inc_cat_id is not None and raw_inc_cat_id in self.categories_by_id
+                else None
+            )
             origin_type = "SERVICE_INCOME" if is_service_income else "CASH_OUTFLOW"
 
             # Synthesize dedicated Loan Account (NEVER reuse v1.debts.account_id which was the bank!)
@@ -839,7 +878,11 @@ class MigrationExecutor:
 
                     if origin_type == "SERVICE_INCOME" and p_type == "repayment":
                         cat_id = as_uuid(tx_row.get("category_id")) or inc_cat_id
-                        cat_obj = self.categories_by_id.get(cat_id) if cat_id else None
+                        cat_obj = (
+                            self._resolve_user_category(uid, cat_id)
+                            if cat_id is not None and cat_id in self.categories_by_id
+                            else None
+                        )
                         if cat_obj is None:
                             counter_acc = eq_adj
                             cat_id_to_post = None
@@ -932,14 +975,17 @@ class MigrationExecutor:
                         if origin_type == "SERVICE_INCOME":
                             self.report.loan_increases_migrated += 1
                             continue
+                        # In v1, loan_increase with transaction_id=NULL only occurs when
+                        # update_account_balance=False (v1 still stores debt.account_id on
+                        # debt_payments.account_id). Never touch physical bank_acc here.
                         if v2_type == "RECEIVABLE":
                             entries = [
                                 (loan_acc, "DEBIT", p_amt_irr, f"افزایش طلب از {contact_name}"),
-                                (counter_acc, "CREDIT", p_amt_irr, f"پرداخت افزایش وام به {contact_name}"),
+                                (eq_adj, "CREDIT", p_amt_irr, f"تراز افزایش طلب بدون کسر حساب ({contact_name})"),
                             ]
                         else:
                             entries = [
-                                (counter_acc, "DEBIT", p_amt_irr, f"دریافت افزایش قرض از {contact_name}"),
+                                (eq_adj, "DEBIT", p_amt_irr, f"تراز افزایش بدهی بدون واریز حساب ({contact_name})"),
                                 (loan_acc, "CREDIT", p_amt_irr, f"افزایش بدهی به {contact_name}"),
                             ]
                     else:
@@ -1016,7 +1062,7 @@ class MigrationExecutor:
             assert uid is not None and acc_id is not None and cat_id is not None
 
             bank_acc = self.accounts_by_id[acc_id]
-            category = self.categories_by_id[cat_id]
+            category = self._resolve_user_category(uid, cat_id)
             cat_acc = self._get_or_create_category_account(uid, category)
 
             g_d, l_t, j_s, j_y, j_m, j_day = self._tx_jalali_fields(row)
@@ -1044,7 +1090,7 @@ class MigrationExecutor:
                 j_month=j_m,
                 j_day=j_day,
                 description=row.get("description"),
-                category_id=cat_id,
+                category_id=category.id,
                 entries=entries,
                 created_at=as_utc_dt(row.get("created_at")),
                 synthetic=False,
@@ -1166,7 +1212,10 @@ async def run_verification(
 
     # 1. Row-count parity
     v2_users_cnt = int(await target_session.scalar(select(func.count(User.id))) or 0)
-    v2_cats_cnt = int(await target_session.scalar(select(func.count(Category.id))) or 0)
+    v1_cat_ids = {cid for c in v1["categories"] if (cid := as_uuid(c["id"])) is not None}
+    v2_cats = (await target_session.execute(select(Category))).scalars().all()
+    v2_cats_cnt = len(v2_cats)
+    v2_cat_by_id = {c.id: c for c in v2_cats}
     v2_phys_cnt = int(
         await target_session.scalar(
             select(func.count(Account.id)).where(Account.subtype.in_(["BANK", "CASH"]))
@@ -1189,7 +1238,10 @@ async def run_verification(
 
     if v2_users_cnt != len(v1["users"]):
         errors.append(f"User count mismatch: v1={len(v1['users'])} v2={v2_users_cnt}")
-    if v2_cats_cnt != len(v1["categories"]):
+    missing_cats = v1_cat_ids - set(v2_cat_by_id.keys())
+    if missing_cats:
+        errors.append(f"Missing migrated v1 categories: {len(missing_cats)}")
+    if v2_cats_cnt < len(v1["categories"]):
         errors.append(f"Category count mismatch: v1={len(v1['categories'])} v2={v2_cats_cnt}")
     if v2_phys_cnt != len(v1["accounts"]):
         errors.append(f"Physical account count mismatch: v1={len(v1['accounts'])} v2={v2_phys_cnt}")
@@ -1291,7 +1343,28 @@ async def run_verification(
                 f"SERVICE_INCOME debt {d.id} expected loan_acc=0, got {loan_acc.balance_cached}"
             )
 
-    # 5. Accounting identity per user
+    # 5. Category user-accessibility parity (no transaction or debt pointing to another user's private category)
+    tx_cat_rows = (
+        await target_session.execute(
+            select(Transaction.id, Transaction.user_id, Transaction.category_id).where(
+                Transaction.category_id.is_not(None)
+            )
+        )
+    ).all()
+    for tid, tuid, cid in tx_cat_rows:
+        cat = v2_cat_by_id.get(cid)
+        if not cat or not (cat.user_id == tuid or (cat.is_system and cat.user_id is None)):
+            errors.append(f"Transaction {tid} references inaccessible category {cid} for user {tuid}")
+
+    for d in debts:
+        if d.income_category_id is not None:
+            cat = v2_cat_by_id.get(d.income_category_id)
+            if not cat or not (cat.user_id == d.user_id or (cat.is_system and cat.user_id is None)):
+                errors.append(
+                    f"Debt {d.id} references inaccessible income_category {d.income_category_id} for user {d.user_id}"
+                )
+
+    # 6. Accounting identity per user
     users = (await target_session.execute(select(User))).scalars().all()
     for u in users:
         sheet = await LedgerEngine.compute_balance_sheet(target_session, u.id)

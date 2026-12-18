@@ -986,3 +986,156 @@ async def test_v1_to_v2_overdue_balance_only_with_account_and_warnings(tmp_path:
         ).scalar_one()
         assert settlement.amount == 3_000_000
     await v2_engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_v1_to_v2_unlinked_loan_increase_no_drift_and_cross_user_category_clone(tmp_path: Path):
+    """
+    Regression test for two real-production edge cases:
+    1. v1 loan_increase with transaction_id=NULL and account_id!=NULL (update_account_balance=False)
+       must NOT touch physical bank_acc or trigger a spurious today-dated drift_adjustment.
+    2. A transaction owned by user2 referencing user1's private (is_system=0) category must be
+       cloned into a user2-owned category so user2 sees it in /categories/ & /analytics/category-drill.
+    """
+    v1_db = tmp_path / "v1_prod_edge.db"
+    v2_db = tmp_path / "v2_prod_edge.db"
+    v1_url = f"sqlite+aiosqlite:///{v1_db}"
+    v2_url = f"sqlite+aiosqlite:///{v2_db}"
+
+    engine = create_async_engine(v1_url, connect_args={"check_same_thread": False})
+    now_iso = "2026-10-23T12:00:00+00:00"
+    u1_id = _uid()
+    u2_id = _uid()
+    u1_cat_id = _uid()
+    u1_bank_id = _uid()
+    u2_bank_id = _uid()
+    u2_tx_id = _uid()
+    debt_id = _uid()
+    debt_create_tx_id = _uid()
+    pay_inc_id = _uid()
+
+    async with engine.begin() as conn:
+        for ddl in V1_SCHEMA_SQL:
+            await conn.execute(text(ddl))
+
+        pw_hash = get_password_hash("ProdEdge123!")
+        await conn.execute(
+            text(
+                "INSERT INTO users (id, email, hashed_password, full_name, currency_symbol, created_at, updated_at) "
+                "VALUES (:id, :email, :hp, :fn, 'k-Toman', :ca, :ua)"
+            ),
+            [
+                {"id": u1_id, "email": "u1@example.com", "hp": pw_hash, "fn": "User One", "ca": now_iso, "ua": now_iso},
+                {"id": u2_id, "email": "u2@example.com", "hp": pw_hash, "fn": "User Two", "ca": now_iso, "ua": now_iso},
+            ],
+        )
+        # Private category owned by u1 (is_system=0), referenced by u2's transaction
+        await conn.execute(
+            text(
+                "INSERT INTO categories (id, user_id, name, type, icon, color_hex, is_system, created_at) "
+                "VALUES (:id, :uid, 'Dining & Cafes', 'expense', 'utensils', '#F97316', 0, :ca)"
+            ),
+            {"id": u1_cat_id, "uid": u1_id, "ca": now_iso},
+        )
+        # u1 bank: initial 1000, lent 150 via tx -> current 850 (unlinked loan_increase +700 did NOT touch bank)
+        # u2 bank: initial 500, spent 200 -> current 300
+        await conn.execute(
+            text(
+                "INSERT INTO accounts (id, user_id, name, initial_balance, current_balance, is_default, created_at, updated_at) "
+                "VALUES (:id, :uid, 'Main Wallet', :init, :curr, 1, :ca, :ua)"
+            ),
+            [
+                {"id": u1_bank_id, "uid": u1_id, "init": "1000.00", "curr": "850.00", "ca": now_iso, "ua": now_iso},
+                {"id": u2_bank_id, "uid": u2_id, "init": "500.00", "curr": "300.00", "ca": now_iso, "ua": now_iso},
+            ],
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO transactions (id, user_id, account_id, category_id, type, amount, description, transaction_date, j_year, j_month, j_day, j_period, created_at) "
+                "VALUES (:id, :uid, :aid, :cid, 'expense', :amt, :desc, :td, 1405, 8, 1, '1405-08', :ca)"
+            ),
+            [
+                {
+                    "id": debt_create_tx_id,
+                    "uid": u1_id,
+                    "aid": u1_bank_id,
+                    "cid": u1_cat_id,
+                    "amt": "150.00",
+                    "desc": "Loan to friend",
+                    "td": now_iso,
+                    "ca": now_iso,
+                },
+                {
+                    "id": u2_tx_id,
+                    "uid": u2_id,
+                    "aid": u2_bank_id,
+                    "cid": u1_cat_id,
+                    "amt": "200.00",
+                    "desc": "Dinner",
+                    "td": now_iso,
+                    "ca": now_iso,
+                },
+            ],
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO debts (id, user_id, account_id, transaction_id, person_name, type, amount, remaining_amount, status, description, contact_info, issue_date, j_issue_date, due_date, j_due_date, created_at, updated_at) "
+                "VALUES (:id, :uid, :aid, :tid, 'sajed', 'lent', '850.00', '850.00', 'pending', NULL, NULL, :ca, '1405/08/01', NULL, NULL, :ca, :ua)"
+            ),
+            {"id": debt_id, "uid": u1_id, "aid": u1_bank_id, "tid": debt_create_tx_id, "ca": now_iso, "ua": now_iso},
+        )
+        # loan_increase with transaction_id=NULL and account_id=u1_bank_id (v1 update_account_balance=False)
+        await conn.execute(
+            text(
+                "INSERT INTO debt_payments (id, debt_id, account_id, transaction_id, amount, type, payment_date, j_payment_date, notes, created_at) "
+                "VALUES (:id, :did, :aid, NULL, '700.00', 'loan_increase', :ca, '1405/08/01', 'off-ledger topup', :ca)"
+            ),
+            {"id": pay_inc_id, "did": debt_id, "aid": u1_bank_id, "ca": now_iso},
+        )
+    await engine.dispose()
+
+    await asyncio.to_thread(_run_alembic_upgrade, v2_url)
+    report = await run_migration(source_url=v1_url, target_url=v2_url, verify=True)
+
+    assert report.verification_passed is True
+    assert report.drift_adjustments == []
+    assert report.categories_migrated == 2
+    assert any("cloned to user-scoped category" in w for w in report.warnings)
+
+    v2_engine = create_async_engine(v2_url, connect_args={"check_same_thread": False})
+    v2_factory = async_sessionmaker(v2_engine, class_=AsyncSession, expire_on_commit=False)
+    async with v2_factory() as session:
+        u1_bank = (await session.execute(select(Account).where(Account.id == uuid.UUID(u1_bank_id)))).scalar_one()
+        assert u1_bank.balance_cached == 8_500_000
+
+        u2_tx = (await session.execute(select(Transaction).where(Transaction.id == uuid.UUID(u2_tx_id)))).scalar_one()
+        assert u2_tx.category_id != uuid.UUID(u1_cat_id)
+
+        async def override_get_db():
+            yield session
+
+        app.dependency_overrides[get_db] = override_get_db
+        token_u2 = create_access_token(u2_id)
+        try:
+            async with AsyncClient(
+                transport=ASGITransport(app=app),
+                base_url="http://test",
+                headers={"Authorization": f"Bearer {token_u2}"},
+            ) as ac:
+                cats_resp = await ac.get("/api/v1/categories/")
+                assert cats_resp.status_code == 200
+                cats = cats_resp.json()
+                assert len(cats) == 1
+                assert cats[0]["id"] == str(u2_tx.category_id)
+                assert cats[0]["name"] == "Dining & Cafes"
+
+                drill_resp = await ac.get(
+                    "/api/v1/analytics/category-drill",
+                    params={"category_id": str(u2_tx.category_id), "range": "all"},
+                )
+                assert drill_resp.status_code == 200
+                assert drill_resp.json()["transaction_count"] == 1
+        finally:
+            app.dependency_overrides.clear()
+
+    await v2_engine.dispose()
