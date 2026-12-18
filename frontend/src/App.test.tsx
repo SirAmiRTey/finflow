@@ -906,11 +906,11 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     });
   });
 
-  it('renders v2.1 version pill, non-clipping wrapped desktop nav, and MobileBottomNav with More sheet', async () => {
+  it('renders v2.2 version pill, non-clipping wrapped desktop nav, and MobileBottomNav with More sheet', async () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('v2.1')).toBeInTheDocument();
+      expect(screen.getByText('v2.2')).toBeInTheDocument();
     });
 
     // Desktop nav uses flex-wrap instead of horizontal clipping

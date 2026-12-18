@@ -305,7 +305,7 @@ export const JalaliHeatmapChart: React.FC<JalaliHeatmapChartProps> = ({
         </div>
       )}
 
-      {/* Calm Cobalt Heatmap Legend */}
+      {/* Linear Indigo Heatmap Legend */}
       <div className="flex items-center justify-between text-xs text-muted pt-2 border-t border-separator">
         <span className="text-[11px] sm:text-xs tabular-nums">
           {isMonthBuckets
