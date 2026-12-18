@@ -10,6 +10,9 @@ export interface Translations {
   tabAccounts: string;
   tabDebts: string;
   tabBudgets: string;
+  navMore: string;
+  navDebtsShort: string;
+  navAdd: string;
   quickEntryBtn: string;
   quickEntryShortcut: string;
 
@@ -42,9 +45,14 @@ export interface Translations {
   netCashflow: string;
   activeAccounts: string;
   ledgerIntegrity: string;
+  verifyLedgerBtn: string;
   balanced: string;
   imbalanced: string;
   zeroDiscrepancy: string;
+  netDebtsReceivables: string;
+  owedToYou: string;
+  youOwe: string;
+  netDebtsBalanced: string;
 
   // Quick Stats
   savingsRate: string;
@@ -60,6 +68,16 @@ export interface Translations {
   daysRemaining: string;
   daysInMonth: string;
   burnVelocityIndex: string;
+  periodProgressTitle: string;
+  periodDayProgress: string;
+  periodDaysLeft: string;
+  periodDayLeftSingle: string;
+  periodDaysSpan: string;
+  periodFullHistory: string;
+  dailyAvgSpend: string;
+  dailyAvgPerDay: string;
+  periodNetSavings: string;
+  periodTxCount: string;
   registeredAccounts: string;
   addCard: string;
   recentTransactionsTitle: string;
@@ -153,6 +171,10 @@ export interface Translations {
   actionsLabel: string;
   sourceSms: string;
   sourceManual: string;
+  smsBadge: string;
+  loadMoreBtn: string;
+  loadingMoreBtn: string;
+  showingTransactionsCount: string;
   confirmDeleteTx: string;
   deleteTxTooltip: string;
 
@@ -352,6 +374,9 @@ export const translations: Record<Language, Translations> = {
     tabAccounts: 'Accounts',
     tabDebts: 'Debts',
     tabBudgets: 'Budgets',
+    navMore: 'More',
+    navDebtsShort: 'Debts',
+    navAdd: 'Add',
     quickEntryBtn: 'Fast Entry',
     quickEntryShortcut: 'Press N',
 
@@ -374,19 +399,24 @@ export const translations: Record<Language, Translations> = {
 
     // KPIs
     liquidNetWorth: 'Liquid Net Worth',
-    liquidNetWorthDesc: 'Total Liquid Assets minus Liabilities',
+    liquidNetWorthDesc: 'Cash & bank balances minus debts',
     totalAssets: 'Total Assets',
     totalLiabilities: 'Total Liabilities',
-    monthlyInflow: 'Monthly Inflow',
-    monthlyInflowDesc: 'Posted income for the selected solar month',
-    monthlyOutflow: 'Monthly Outflow',
-    monthlyOutflowDesc: 'Posted expenses for the selected solar month',
+    monthlyInflow: 'Inflow',
+    monthlyInflowDesc: 'Total income in this period',
+    monthlyOutflow: 'Outflow',
+    monthlyOutflowDesc: 'Total spending in this period',
     netCashflow: 'Net Cash Flow',
     activeAccounts: 'Active Accounts',
     ledgerIntegrity: 'Double-Entry Invariant',
+    verifyLedgerBtn: 'Verify Ledger',
     balanced: '100% Balanced',
     imbalanced: 'Audit Alert: Imbalanced',
     zeroDiscrepancy: 'Zero Discrepancy (Assets = Liabilities + Equity)',
+    netDebtsReceivables: 'Net Debts & Receivables',
+    owedToYou: 'Owed to you',
+    youOwe: 'You owe',
+    netDebtsBalanced: 'All settled',
 
     // Quick Stats
     savingsRate: 'Net Savings Rate',
@@ -402,6 +432,16 @@ export const translations: Record<Language, Translations> = {
     daysRemaining: 'Days Remaining',
     daysInMonth: 'of {total} days',
     burnVelocityIndex: 'Burn Index',
+    periodProgressTitle: 'Period Progress',
+    periodDayProgress: 'Day {day} of {total}',
+    periodDaysLeft: '{left} days left',
+    periodDayLeftSingle: '1 day left',
+    periodDaysSpan: '{days} days',
+    periodFullHistory: 'Full history',
+    dailyAvgSpend: 'Daily Avg Spend',
+    dailyAvgPerDay: '/ day',
+    periodNetSavings: 'Net Savings',
+    periodTxCount: 'Transactions',
     registeredAccounts: 'Cards & Accounts',
     addCard: 'Add Card',
     recentTransactionsTitle: 'Recent Posted Transactions',
@@ -495,6 +535,10 @@ export const translations: Record<Language, Translations> = {
     actionsLabel: 'Actions',
     sourceSms: 'Auto SMS',
     sourceManual: 'Manual',
+    smsBadge: 'SMS',
+    loadMoreBtn: 'Load more',
+    loadingMoreBtn: 'Loading...',
+    showingTransactionsCount: 'Showing {shown} of {total}',
     confirmDeleteTx: 'Are you sure you want to delete this transaction and reverse its ledger balance?',
     deleteTxTooltip: 'Delete Entry & Revert Balance',
 
@@ -692,6 +736,9 @@ export const translations: Record<Language, Translations> = {
     tabAccounts: 'حساب‌ها',
     tabDebts: 'دفتر قرض',
     tabBudgets: 'بودجه',
+    navMore: 'بیشتر',
+    navDebtsShort: 'قرض',
+    navAdd: 'ثبت',
     quickEntryBtn: 'ثبت سریع',
     quickEntryShortcut: 'کلید N',
 
@@ -714,19 +761,24 @@ export const translations: Record<Language, Translations> = {
 
     // KPIs
     liquidNetWorth: 'کل ثروت نقد (Net Worth)',
-    liquidNetWorthDesc: 'دارایی‌ها منهای تعهدات و بدهی‌ها',
+    liquidNetWorthDesc: 'موجودی نقد و حساب‌ها منهای بدهی‌ها',
     totalAssets: 'کل دارایی‌ها',
     totalLiabilities: 'کل بدهی‌ها',
-    monthlyInflow: 'درآمد کل این ماه',
-    monthlyInflowDesc: 'درآمدهای ثبت‌شده در ماه شمسی انتخاب‌شده',
-    monthlyOutflow: 'مخارج کل این ماه',
-    monthlyOutflowDesc: 'هزینه‌های ثبت‌شده در ماه شمسی انتخاب‌شده',
+    monthlyInflow: 'ورودی (درآمد)',
+    monthlyInflowDesc: 'مجموع درآمد ثبت‌شده در این دوره',
+    monthlyOutflow: 'خروجی (هزینه)',
+    monthlyOutflowDesc: 'مجموع مخارج ثبت‌شده در این دوره',
     netCashflow: 'جریان خالص نقد',
     activeAccounts: 'حساب‌های فعال',
     ledgerIntegrity: 'تراز لجر دوطرفه',
+    verifyLedgerBtn: 'بررسی تراز لجر',
     balanced: '۱۰۰٪ متوازن',
     imbalanced: 'هشدار حسابرسی: نامتوازن',
     zeroDiscrepancy: 'بدون انحراف (دارایی = بدهی + سرمایه)',
+    netDebtsReceivables: 'خالص طلب و بدهی',
+    owedToYou: 'طلب شما',
+    youOwe: 'بدهی شما',
+    netDebtsBalanced: 'تسویه کامل',
 
     // Quick Stats
     savingsRate: 'نرخ پس‌انداز ماه',
@@ -742,6 +794,16 @@ export const translations: Record<Language, Translations> = {
     daysRemaining: 'روزهای باقی‌مانده',
     daysInMonth: 'از {total} روز',
     burnVelocityIndex: 'شاخص سوخت',
+    periodProgressTitle: 'پیشرفت دوره',
+    periodDayProgress: 'روز {day} از {total}',
+    periodDaysLeft: '{left} روز مانده',
+    periodDayLeftSingle: '۱ روز مانده',
+    periodDaysSpan: '{days} روز',
+    periodFullHistory: 'کل تاریخچه',
+    dailyAvgSpend: 'میانگین خرج روزانه',
+    dailyAvgPerDay: 'در روز',
+    periodNetSavings: 'خالص دوره',
+    periodTxCount: 'تعداد تراکنش',
     registeredAccounts: 'کارت‌ها و حساب‌ها',
     addCard: 'افزودن کارت',
     recentTransactionsTitle: 'آخرین تراکنش‌های ثبت‌شده',
@@ -835,6 +897,10 @@ export const translations: Record<Language, Translations> = {
     actionsLabel: 'عملیات',
     sourceSms: 'پیامک خودکار',
     sourceManual: 'ورود دستی',
+    smsBadge: 'پیامک',
+    loadMoreBtn: 'نمایش بیشتر',
+    loadingMoreBtn: 'در حال بارگذاری...',
+    showingTransactionsCount: 'نمایش {shown} از {total}',
     confirmDeleteTx: 'آیا از حذف این تراکنش و برگشت تراز حساب‌ها اطمینان دارید؟',
     deleteTxTooltip: 'حذف سند و بازگشت تراز',
 

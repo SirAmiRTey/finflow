@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { Cigarette, Coffee, Folder, Utensils } from 'lucide-react';
 import App from './App';
-import { api } from './lib/api';
+import { api, BudgetRunwayDTO, TransactionListResult } from './lib/api';
 import { THEME_COLORS } from './lib/theme';
 import { useAuthStore } from './store/useAuthStore';
 import { getCurrentJalali, getTehranJalaliOffset } from './lib/jalali';
+import { resolveCategoryIcon } from './components/CategoryIcon';
 
 vi.mock('echarts-for-react', () => ({
   default: ({ option, onEvents }: { option?: any; onEvents?: Record<string, (p: any) => void> }) => {
@@ -324,6 +326,19 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     vi.clearAllMocks();
     localStorage.clear();
     vi.mocked(api.getTransactions).mockResolvedValue([]);
+    vi.mocked(api.getBudgetRunway).mockResolvedValue(null as unknown as BudgetRunwayDTO);
+    vi.mocked(api.getAnalyticsOverview).mockResolvedValue({
+      jalali_year: 1405,
+      jalali_month: 1,
+      period_label: '1405/01',
+      income_irr: 12000000,
+      income_ktoman: 1200,
+      expense_irr: 3500000,
+      expense_ktoman: 350,
+      net_savings_irr: 8500000,
+      net_savings_ktoman: 850,
+      transaction_count: 4,
+    });
     vi.mocked(api.getCategoryDonut).mockResolvedValue({
       total_irr: 0,
       total_ktoman: 0,
@@ -424,11 +439,22 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     });
   });
 
-  it('renders double-entry ledger invariant indicator', async () => {
+  it('renders Net Debts & Receivables KPI card on Overview and moves Double-Entry Invariant pill to AccountsView', async () => {
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByText('Double-Entry Invariant')).toBeInTheDocument();
-      expect(screen.getByText('Assets = Liabilities + Equity')).toBeInTheDocument();
+      expect(screen.getByText('Net Debts & Receivables')).toBeInTheDocument();
+      expect(screen.getByTestId('net-debts-value')).toHaveTextContent('+1,000 k-Toman');
+      expect(screen.getByTestId('net-debts-breakdown')).toHaveTextContent('Owed to you: 1,000');
+      expect(screen.getByTestId('net-debts-breakdown')).toHaveTextContent('You owe: 0');
+      expect(screen.queryByText('Assets = Liabilities + Equity')).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Accounts/i }));
+    await waitFor(() => {
+      const pill = screen.getByTestId('accounts-ledger-invariant-pill');
+      expect(pill).toHaveTextContent('Double-Entry Invariant');
+      expect(pill).toHaveTextContent('100% Balanced');
+      expect(screen.getByRole('button', { name: /Verify Ledger/i })).toBeInTheDocument();
     });
   });
 
@@ -877,6 +903,173 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       const charts = screen.getAllByTestId('mock-echarts');
       expect(charts.length).toBeGreaterThan(0);
       expect(charts[0]).toHaveAttribute('data-font-family', THEME_COLORS.fontFamily);
+    });
+  });
+
+  it('renders v2.1 version pill, non-clipping wrapped desktop nav, and MobileBottomNav with More sheet', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('v2.1')).toBeInTheDocument();
+    });
+
+    // Desktop nav uses flex-wrap instead of horizontal clipping
+    const tablist = screen.getByRole('tablist', { name: 'Primary Navigation' });
+    expect(tablist.className).toContain('flex-wrap');
+    expect(tablist.className).not.toContain('overflow-x-auto');
+
+    // MobileBottomNav 5 slots
+    const mobileNav = screen.getByTestId('mobile-bottom-nav');
+    expect(within(mobileNav).getByTestId('mobile-nav-overview')).toBeInTheDocument();
+    expect(within(mobileNav).getByTestId('mobile-nav-debts')).toBeInTheDocument();
+    expect(within(mobileNav).getByTestId('mobile-nav-quick-entry')).toBeInTheDocument();
+    expect(within(mobileNav).getByTestId('mobile-nav-transactions')).toBeInTheDocument();
+    expect(within(mobileNav).getByTestId('mobile-nav-more')).toBeInTheDocument();
+
+    // More sheet opens with Analytics, Accounts, Budgets and closes on Escape or backdrop
+    fireEvent.click(screen.getByTestId('mobile-nav-more'));
+    const moreSheet = await screen.findByTestId('mobile-more-sheet');
+    expect(within(moreSheet).getByText('Analytics')).toBeInTheDocument();
+    expect(within(moreSheet).getByText('Accounts')).toBeInTheDocument();
+    expect(within(moreSheet).getByText('Budgets')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByTestId('mobile-more-sheet')).not.toBeInTheDocument();
+    });
+
+    // Reopen and navigate to Budgets via More sheet
+    fireEvent.click(screen.getByTestId('mobile-nav-more'));
+    const reopenedSheet = await screen.findByTestId('mobile-more-sheet');
+    fireEvent.click(within(reopenedSheet).getByText('Budgets'));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('mobile-more-sheet')).not.toBeInTheDocument();
+      expect(screen.getByText('Monthly Category Budget Caps')).toBeInTheDocument();
+    });
+  });
+
+  it('displays real total transaction count on badge and loads next page via Load more button', async () => {
+    const page1: TransactionListResult = [
+      { ...SAMPLE_TX, id: 'tx-1', description: 'First Tx' },
+      { ...SAMPLE_TX, id: 'tx-2', description: 'Second Tx' },
+    ];
+    Object.defineProperty(page1, 'totalCount', { value: 3, enumerable: false, configurable: true });
+
+    const page2: TransactionListResult = [
+      { ...SAMPLE_TX, id: 'tx-3', description: 'Third Tx' },
+    ];
+    Object.defineProperty(page2, 'totalCount', { value: 3, enumerable: false, configurable: true });
+
+    vi.mocked(api.getTransactions).mockImplementation(async (params) => {
+      if (params?.offset === 2) {
+        return page2;
+      }
+      return page1;
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      const txTab = screen.getByRole('tab', { name: /^Transactions/i });
+      expect(txTab).toHaveTextContent('Transactions (3)');
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('First Tx')).toBeInTheDocument();
+      expect(screen.getByTestId('load-more-transactions-btn')).toHaveTextContent('Load more');
+    });
+
+    fireEvent.click(screen.getByTestId('load-more-transactions-btn'));
+
+    await waitFor(() => {
+      expect(api.getTransactions).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          offset: 2,
+          limit: 100,
+        })
+      );
+      expect(screen.getByText('Third Tx')).toBeInTheDocument();
+      expect(screen.queryByTestId('load-more-transactions-btn')).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders Period Progress Card without Burn Index and shows Daily Avg Spend', async () => {
+    vi.mocked(api.getBudgetRunway).mockResolvedValue({
+      jalali_year: 1405,
+      jalali_month: 9,
+      days_in_month: 30,
+      day_of_month: 10,
+      days_remaining: 20,
+      total_budget_irr: 10000000,
+      total_budget_ktoman: 1000,
+      spent_irr: 3500000,
+      spent_ktoman: 350,
+      remaining_budget_irr: 6500000,
+      remaining_budget_ktoman: 650,
+      daily_runway_irr: 325000,
+      daily_runway_ktoman: 32.5,
+      burn_velocity_irr_per_day: 350000,
+      burn_velocity_ktoman_per_day: 35,
+      burn_velocity_index: 1.5,
+      projected_spend_irr: 10500000,
+      projected_spend_ktoman: 1050,
+      days_to_exhaustion: null,
+      status: 'ON_TRACK',
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Period Progress')).toBeInTheDocument();
+      expect(screen.queryByText(/Burn Index/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Dynamic variable-length solar months/i)
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('Daily Avg Spend')).toBeInTheDocument();
+      expect(screen.getByTestId('daily-avg-spend-value')).toHaveTextContent('35 k-Toman');
+      expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+  });
+
+  it('resolves CategoryIcon by keyword for legacy categories like Smoking and renders SMS-only badge in TransactionsView', async () => {
+    expect(resolveCategoryIcon(null, 'Smoking')).toBe(Cigarette);
+    expect(resolveCategoryIcon('folder', 'Smoking')).toBe(Cigarette);
+    expect(resolveCategoryIcon(null, 'کافه و قهوه')).toBe(Coffee);
+    expect(resolveCategoryIcon(null, 'غذا و رستوران')).toBe(Utensils);
+    expect(resolveCategoryIcon(null, 'Unknown Miscellaneous')).toBe(Folder);
+
+    vi.mocked(api.getTransactions).mockResolvedValue([
+      {
+        ...SAMPLE_TX,
+        id: 'tx-sms',
+        description: 'Marlboro Gold',
+        source: 'SMS',
+        category_id: 'cat-smoke',
+        category_name: 'Smoking',
+        category_icon: undefined,
+      },
+      {
+        ...SAMPLE_TX,
+        id: 'tx-manual',
+        description: 'Manual Bakery',
+        source: 'MANUAL',
+      },
+    ]);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Marlboro Gold')).toBeInTheDocument();
+      expect(screen.getByText('Manual Bakery')).toBeInTheDocument();
+      expect(screen.getByTestId('tx-sms-badge-tx-sms')).toHaveTextContent('SMS');
+      expect(screen.queryByTestId('tx-sms-badge-tx-manual')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Manual$/i)).not.toBeInTheDocument();
+      expect(screen.getAllByText('Pasargad Bank').length).toBeGreaterThan(0);
     });
   });
 });

@@ -10,6 +10,7 @@ import {
 
 export interface CategoryBadgeProps {
   name: string;
+  categoryName?: string | null;
   icon?: string | null;
   color?: string | null;
   subtitle?: string | null;
@@ -70,6 +71,7 @@ export function resolveCalmCategoryHex(color?: string | null, seed?: string | nu
 
 export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   name,
+  categoryName,
   icon,
   color,
   subtitle,
@@ -77,7 +79,7 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   lang,
   className = '',
 }) => {
-  const calmHex = resolveCalmCategoryHex(color, name);
+  const calmHex = resolveCalmCategoryHex(color, categoryName ?? name);
   const boxSize = size === 'md' ? 'w-9 h-9 rounded-xl' : 'w-7 h-7 rounded-lg';
   const iconSize = size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
   const titleClass = size === 'md' ? 'text-sm font-semibold' : 'text-xs font-medium';
@@ -96,7 +98,7 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
           color: calmHex,
         }}
       >
-        <CategoryIcon icon={icon} className={iconSize} />
+        <CategoryIcon icon={icon} name={categoryName ?? name} className={iconSize} />
       </span>
 
       <span className="min-w-0 flex-1 flex flex-col">

@@ -50,7 +50,7 @@ export const CategoryTile: React.FC<CategoryTileProps> = ({
           color: calmHex,
         }}
       >
-        <CategoryIcon icon={icon} className="w-3.5 h-3.5" />
+        <CategoryIcon icon={icon} name={name} className="w-3.5 h-3.5" />
       </span>
 
       <span dir="auto" className="text-[11px] font-medium truncate w-full text-center leading-tight">

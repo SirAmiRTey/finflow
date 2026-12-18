@@ -114,6 +114,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
               <div id="category-drill-title" className="min-w-0 flex-1">
                 <CategoryBadge
                   name={data.category.name}
+                  categoryName={data.category.name}
                   icon={data.category.icon}
                   color={data.category.color}
                   subtitle={`${t.drillTitle} • ${formatDigits(periodLabel, lang)}`}

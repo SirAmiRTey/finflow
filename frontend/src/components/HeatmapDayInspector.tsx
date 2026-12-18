@@ -204,6 +204,7 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
                           <div className="min-w-0 flex-1">
                             <CategoryBadge
                               name={tx.description || tx.category_name || t.dayInspectorTitle}
+                              categoryName={tx.category_name}
                               icon={tx.category_icon}
                               color={tx.category_color}
                               subtitle={subtitleParts.length > 0 ? subtitleParts.join(' • ') : null}
