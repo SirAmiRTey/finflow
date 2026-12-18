@@ -308,6 +308,20 @@ export interface Translations {
   // Quick Entry Chips & Overview Monthly KPIs
   quickChipClear: string;
   quickAmountTip: string;
+  dateToday: string;
+  dateYesterday: string;
+  dateCustom: string;
+  smsPasteBtn: string;
+  smsParseAndFill: string;
+  newCategoryTile: string;
+  newCategoryShort: string;
+  typeTransfer: string;
+  fromAccountLabel: string;
+  toAccountLabel: string;
+  selectDestinationAccount: string;
+  amountEquivalentToman: string;
+  customDateJalaliLabel: string;
+  customDateGregorianLabel: string;
   monthlyNetSavings: string;
   monthlyNetSavingsDesc: string;
   monthlyTxCount: string;
@@ -469,8 +483,8 @@ export const translations: Record<Language, Translations> = {
     smsPlaceholder: 'Paste SMS here (e.g. بانک ملت\nبرداشت: ۵۰,۰۰۰ ریال\nکارت: ۶۱۰۴۳۳******۱۲۳۴)...',
     smsSuccessNotice: 'SMS parsed successfully! Fields populated below automatically.',
     manualFieldsHeader: 'Transaction Parameters',
-    typeExpense: 'Outflow (Expense)',
-    typeIncome: 'Inflow (Income)',
+    typeExpense: 'Expense',
+    typeIncome: 'Income',
     amountField: 'Amount (k-Toman)',
     amountHelp: '1 k-Toman = 1,000 Tomans = 10,000 Rials',
     accountField: 'Bank Account / Card',
@@ -625,6 +639,20 @@ export const translations: Record<Language, Translations> = {
     // Quick Entry Chips & Overview Monthly KPIs
     quickChipClear: 'Clear',
     quickAmountTip: 'Tip: Enter amounts >= 10,000 k-Toman for 10M+ Toman entries (1 k-Toman = 1,000 Tomans)',
+    dateToday: 'Today',
+    dateYesterday: 'Yesterday',
+    dateCustom: 'Custom',
+    smsPasteBtn: 'SMS Paste',
+    smsParseAndFill: 'Parse & Fill',
+    newCategoryTile: 'New',
+    newCategoryShort: 'New Category',
+    typeTransfer: 'Transfer',
+    fromAccountLabel: 'From Account',
+    toAccountLabel: 'To Account',
+    selectDestinationAccount: 'Select destination...',
+    amountEquivalentToman: 'Tomans',
+    customDateJalaliLabel: 'Jalali Date',
+    customDateGregorianLabel: 'Gregorian Date',
     monthlyNetSavings: 'Monthly Net Savings',
     monthlyNetSavingsDesc: 'Monthly inflow minus monthly outflow',
     monthlyTxCount: 'Monthly Transactions',
@@ -784,8 +812,8 @@ export const translations: Record<Language, Translations> = {
     smsPlaceholder: 'پیامک بانک را اینجا Paste کنید (مثال: بانک ملت\nبرداشت: ۵۰,۰۰۰ ریال\nکارت: ۱۲۳۴)...',
     smsSuccessNotice: 'پیامک با موفقیت پردازش و فیلدهای فرم به‌صورت خودکار پر شد.',
     manualFieldsHeader: 'مشخصات تراکنش',
-    typeExpense: 'هزینه (برداشت)',
-    typeIncome: 'درآمد (واریز)',
+    typeExpense: 'هزینه',
+    typeIncome: 'درآمد',
     amountField: 'مبلغ (کیلوتومان)',
     amountHelp: '۱ کیلوتومان = ۱,۰۰۰ تومان = ۱۰,۰۰۰ ریال',
     accountField: 'کارت یا حساب بانکی',
@@ -940,11 +968,25 @@ export const translations: Record<Language, Translations> = {
     // Quick Entry Chips & Overview Monthly KPIs
     quickChipClear: 'پاک کردن',
     quickAmountTip: 'راهنما: برای مبالغ بالای ۱۰ میلیون تومان عدد >= ۱۰,۰۰۰ کیلوتومان وارد کنید (۱ کیلوتومان = ۱,۰۰۰ تومان)',
+    dateToday: 'امروز',
+    dateYesterday: 'دیروز',
+    dateCustom: 'تاریخ دلخواه',
+    smsPasteBtn: 'پیامک بانک',
+    smsParseAndFill: 'پردازش و پرکردن',
+    newCategoryTile: 'جدید',
+    newCategoryShort: 'دسته جدید',
+    typeTransfer: 'انتقال',
+    fromAccountLabel: 'از حساب مبدأ',
+    toAccountLabel: 'به حساب مقصد',
+    selectDestinationAccount: 'انتخاب حساب مقصد...',
+    amountEquivalentToman: 'تومان',
+    customDateJalaliLabel: 'تاریخ شمسی',
+    customDateGregorianLabel: 'تاریخ میلادی',
     monthlyNetSavings: 'پس‌انداز خالص ماه',
     monthlyNetSavingsDesc: 'درآمد ماهانه منهای مخارج ماهانه',
     monthlyTxCount: 'تعداد تراکنش ماه',
 
     // Footer
-    footerText: 'پلتفرم ثروت و مالی فین‌فلو — معماری کلاس ۱۰ میلیون دلاری • هسته لجر دوطرفه و تقویم خورشیدی',
+    footerText: 'فین‌فلو — سیستم مدیریت دارایی و دفتر کل دوطرفه با تقویم خورشیدی',
   },
 };

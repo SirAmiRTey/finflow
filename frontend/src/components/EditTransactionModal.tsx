@@ -11,10 +11,17 @@ import {
   AlertTriangle,
   Loader2,
   Lock,
+  Calendar,
 } from 'lucide-react';
 import { api, AccountDTO, CategoryDTO, TransactionDTO } from '../lib/api';
-import { formatRials, kTomanToRials, formatDigits, formatKToman } from '../lib/currency';
+import {
+  getTehranJalaliOffset,
+  gregorianInputToJalali,
+  jalaliStrToGregorianInput,
+} from '../lib/jalali';
+import { kTomanToRials, formatDigits, formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { CategoryTile } from './CategoryTile';
 
 export interface EditTransactionModalProps {
   isOpen: boolean;
@@ -29,6 +36,7 @@ export interface EditTransactionModalProps {
 type EditableTxType = 'EXPENSE' | 'INCOME' | 'TRANSFER';
 
 const NON_EDITABLE_SUBTYPES = new Set(['loan_receivable', 'loan_payable']);
+const QUICK_AMOUNTS = [10, 50, 100, 500, 1000] as const;
 
 function deriveTransactionShape(
   tx: TransactionDTO | null,
@@ -121,9 +129,22 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
   const [toAccountId, setToAccountId] = useState<string>('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [description, setDescription] = useState<string>('');
-  const [date, setDate] = useState<string>('');
+
+  const [dateMode, setDateMode] = useState<'today' | 'yesterday' | 'custom'>('custom');
+  const [customJalaliDate, setCustomJalaliDate] = useState<string>('');
+  const [customGregorianDate, setCustomGregorianDate] = useState<string>('');
+
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  const todayJalali = useMemo(() => getTehranJalaliOffset(0).formatted, [isOpen]);
+  const yesterdayJalali = useMemo(() => getTehranJalaliOffset(-1).formatted, [isOpen]);
+
+  const effectiveJalaliDate = useMemo(() => {
+    if (dateMode === 'today') return todayJalali;
+    if (dateMode === 'yesterday') return yesterdayJalali;
+    return customJalaliDate.trim();
+  }, [dateMode, todayJalali, yesterdayJalali, customJalaliDate]);
 
   useEffect(() => {
     if (isOpen && transaction) {
@@ -134,11 +155,22 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
       setToAccountId(derived.toAccountId || '');
       setCategoryId(transaction.category_id || '');
       setDescription(transaction.description || '');
-      setDate(transaction.jalali_date || '');
+
+      const txDate = transaction.jalali_date || todayJalali;
+      setCustomJalaliDate(txDate);
+      setCustomGregorianDate(jalaliStrToGregorianInput(txDate));
+      if (txDate === todayJalali) {
+        setDateMode('today');
+      } else if (txDate === yesterdayJalali) {
+        setDateMode('yesterday');
+      } else {
+        setDateMode('custom');
+      }
+
       setError(null);
       setLoading(false);
     }
-  }, [isOpen, transaction?.id, derived, editableAccounts]);
+  }, [isOpen, transaction?.id, derived, editableAccounts, todayJalali, yesterdayJalali]);
 
   const filteredCategories = useMemo(
     () => categories.filter((c) => c.type.toUpperCase() === type),
@@ -166,7 +198,28 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
   if (!isOpen || !transaction) return null;
 
   const isNonEditable = derived.isVoided || derived.isStructural || derived.type === null;
-  const currentRials = parseFloat(amountKToman) ? kTomanToRials(parseFloat(amountKToman)) : 0;
+  const parsedAmount = parseFloat(amountKToman);
+  const hasValidAmount = !Number.isNaN(parsedAmount) && parsedAmount > 0;
+  const equivalentTomans = hasValidAmount ? Math.round(parsedAmount * 1000) : 0;
+  const currentRials = hasValidAmount ? kTomanToRials(parsedAmount) : 0;
+
+  const handleQuickAdd = (chipAmount: number) => {
+    const current = parseFloat(amountKToman || '0');
+    const nextVal = (isNaN(current) ? 0 : current) + chipAmount;
+    setAmountKToman(String(nextVal));
+  };
+
+  const handleCustomJalaliChange = (val: string) => {
+    setCustomJalaliDate(val);
+    const iso = jalaliStrToGregorianInput(val);
+    if (iso) setCustomGregorianDate(iso);
+  };
+
+  const handleCustomGregorianChange = (iso: string) => {
+    setCustomGregorianDate(iso);
+    const jStr = gregorianInputToJalali(iso);
+    if (jStr) setCustomJalaliDate(jStr);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,7 +263,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
         to_account_id: type === 'TRANSFER' ? toAccountId : null,
         category_id: type !== 'TRANSFER' ? categoryId || null : null,
         description: description.trim() || null,
-        date: date.trim() || null,
+        date: effectiveJalaliDate || null,
       });
       onSuccess();
       onClose();
@@ -231,26 +284,26 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-slide-up sm:animate-none"
+        className="w-full max-w-xl bg-surface border border-default rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
+        <div className="px-5 sm:px-6 py-4 border-b border-separator flex items-center justify-between bg-elevated/40 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-accent-subtle border border-accent-border text-accent-text flex items-center justify-center shrink-0">
               {isNonEditable ? <Lock className="w-4 h-4" /> : <ArrowRightLeft className="w-4 h-4" />}
             </div>
-            <div>
-              <h3 id="edit-tx-modal-title" className="font-bold text-base text-foreground flex items-center gap-2">
-                <span>{t.editTxTitle}</span>
+            <div className="min-w-0">
+              <h3 id="edit-tx-modal-title" className="font-semibold text-base text-primary flex items-center gap-2">
+                <span className="truncate">{t.editTxTitle}</span>
                 {derived.isVoided && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/15 text-destructive border border-destructive/30 font-semibold">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-expense-subtle text-expense-text border border-expense-border font-semibold shrink-0">
                     {t.editTxVoidedBadge}
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-muted-foreground font-mono">
-                {formatDigits(transaction.jalali_date, lang)}
+              <p className="text-xs text-muted font-mono">
+                {formatDigits(effectiveJalaliDate || transaction.jalali_date, lang)}
               </p>
             </div>
           </div>
@@ -258,249 +311,381 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t.drillClose}
-            className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted/50 cursor-pointer"
+            className="text-muted hover:text-primary transition-colors p-1.5 rounded-lg hover:bg-hover cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-4">
-          {isNonEditable ? (
-            <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                  <span>{derived.isVoided ? t.editTxVoidedBadge : t.editTxNonEditableBadge}</span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {t.editTxNonEditableReason}
-                </p>
+        {isNonEditable ? (
+          <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
+            <div className="p-4 rounded-xl bg-warning-subtle border border-warning-border text-warning-text space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{derived.isVoided ? t.editTxVoidedBadge : t.editTxNonEditableBadge}</span>
               </div>
+              <p className="text-xs text-secondary leading-relaxed">
+                {t.editTxNonEditableReason}
+              </p>
+            </div>
 
-              <div className="p-4 rounded-xl bg-secondary/30 border border-border/60 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{t.noteField}:</span>
-                  <span className="font-semibold text-foreground">{transaction.description || '-'}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{t.amountLabel}:</span>
-                  <span className="font-mono font-bold text-foreground">
-                    {formatKToman(transaction.amount_ktoman, false, true, lang)}
-                  </span>
-                </div>
+            <div className="p-4 rounded-xl bg-sunken border border-subtle space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t.noteField}:</span>
+                <span className="font-semibold text-primary truncate">{transaction.description || '-'}</span>
               </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="btn-secondary text-xs py-2 px-5 cursor-pointer"
-                >
-                  {t.drillClose}
-                </button>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t.amountLabel}:</span>
+                <span className="font-mono font-bold text-primary">
+                  {formatKToman(transaction.amount_ktoman, false, true, lang)}
+                </span>
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-secondary text-xs py-2 px-5 cursor-pointer"
+              >
+                {t.drillClose}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div className="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-4">
               {error && (
-                <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <div className="p-3 rounded-xl bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
-              {/* Transaction Type Buttons */}
-              <div className="grid grid-cols-3 gap-2">
+              {/* Segmented Type Toggle */}
+              <div className="grid grid-cols-3 gap-1 p-1 bg-sunken rounded-xl border border-subtle">
                 <button
                   type="button"
                   onClick={() => setType('EXPENSE')}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  aria-pressed={type === 'EXPENSE'}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                     type === 'EXPENSE'
-                      ? 'bg-destructive/20 text-destructive border border-destructive/40 shadow-sm'
-                      : 'bg-muted/40 text-muted-foreground border border-border hover:text-foreground'
+                      ? 'bg-expense-subtle text-expense-text border border-expense-border'
+                      : 'text-muted hover:text-primary border border-transparent'
                   }`}
                 >
-                  <ArrowDownLeft className="w-3.5 h-3.5" />
+                  <ArrowDownLeft className="w-3.5 h-3.5 shrink-0" />
                   <span>{t.typeExpense}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setType('INCOME')}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  aria-pressed={type === 'INCOME'}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                     type === 'INCOME'
-                      ? 'bg-accent/20 text-accent-light border border-accent/40 shadow-sm'
-                      : 'bg-muted/40 text-muted-foreground border border-border hover:text-foreground'
+                      ? 'bg-income-subtle text-income-text border border-income-border'
+                      : 'text-muted hover:text-primary border border-transparent'
                   }`}
                 >
-                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                   <span>{t.typeIncome}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setType('TRANSFER')}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  aria-pressed={type === 'TRANSFER'}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                     type === 'TRANSFER'
-                      ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 shadow-sm'
-                      : 'bg-muted/40 text-muted-foreground border border-border hover:text-foreground'
+                      ? 'bg-accent-subtle text-accent-text border border-accent-border'
+                      : 'text-muted hover:text-primary border border-transparent'
                   }`}
                 >
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                  <span>{t.editTxTypeTransfer}</span>
+                  <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.typeTransfer}</span>
                 </button>
               </div>
 
-              {/* Amount Input */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-foreground">{t.amountField}:</label>
-                  {currentRials > 0 && (
-                    <span className="text-[11px] text-accent-light font-mono">
-                      {lang === 'fa' ? 'معادل: ' : 'Equivalent: '}
-                      {formatRials(currentRials, lang)}
+              {/* Amount Input + Quick Chips */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="edit-tx-amount" className="text-xs font-semibold text-secondary">
+                    {t.amountField}
+                  </label>
+                  {hasValidAmount && (
+                    <span
+                      title={`${currentRials.toLocaleString('en-US')} IRR`}
+                      className="text-[11px] font-mono font-semibold text-accent-text bg-accent-subtle border border-accent-border px-2 py-0.5 rounded-md"
+                    >
+                      = {formatDigits(equivalentTomans.toLocaleString('en-US'), lang)} {t.amountEquivalentToman}
                     </span>
                   )}
                 </div>
-                <div className="relative">
+                <div className="relative" dir="ltr">
                   <input
+                    id="edit-tx-amount"
                     type="number"
+                    inputMode="decimal"
                     step="any"
+                    min="0.01"
                     value={amountKToman}
                     onChange={(e) => setAmountKToman(e.target.value)}
-                    placeholder="125.5"
-                    className="w-full bg-background border border-border focus:border-accent rounded-lg py-2.5 px-3.5 text-lg font-mono font-bold text-foreground focus:outline-none transition-colors text-left dir-ltr"
+                    placeholder="0"
+                    dir="ltr"
+                    className="w-full bg-sunken border border-default focus:border-accent-solid rounded-xl py-3 pl-4 pr-20 text-2xl font-mono font-bold text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors text-left [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     required
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono font-semibold text-muted bg-elevated px-2 py-1 rounded-md border border-subtle">
                     {lang === 'fa' ? 'ک.ت' : 'k-Toman'}
                   </span>
                 </div>
+
+                {hasValidAmount && parsedAmount >= 10000 && (
+                  <div className="text-[11px] text-warning-text bg-warning-subtle border border-warning-border px-3 py-1.5 rounded-lg flex items-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {t.quickAmountTip} ({formatDigits((parsedAmount / 1000).toFixed(1), lang)}{' '}
+                      {lang === 'fa' ? 'میلیون تومان' : 'M Tomans'})
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+                  {QUICK_AMOUNTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => handleQuickAdd(q)}
+                      className="px-2.5 py-1.5 text-xs font-mono font-medium rounded-lg bg-elevated border border-subtle text-secondary hover:text-primary hover:border-default hover:bg-hover active:scale-95 transition-colors cursor-pointer shrink-0"
+                    >
+                      +{formatDigits(q, lang)}
+                    </button>
+                  ))}
+                  {amountKToman && (
+                    <button
+                      type="button"
+                      onClick={() => setAmountKToman('')}
+                      className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg text-muted hover:text-expense-text transition-colors ms-auto cursor-pointer shrink-0"
+                    >
+                      {t.quickChipClear}
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Account & Category / ToAccount */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                    <CreditCard className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span>{type === 'TRANSFER' ? t.editTxFromAccount : t.accountField}</span>
-                  </label>
-                  <select
-                    value={accountId}
-                    onChange={(e) => setAccountId(e.target.value)}
-                    className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs text-foreground focus:outline-none cursor-pointer"
-                    required
-                  >
-                    {editableAccounts.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.name} ({formatKToman(acc.balance_ktoman, false, true, lang)})
-                      </option>
-                    ))}
-                  </select>
+              {/* 1-Tap Jalali Date Pills */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-secondary flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-muted" />
+                    <span>{t.dateLabel}</span>
+                  </span>
+                  <span className="text-[11px] font-mono text-muted">
+                    {formatDigits(effectiveJalaliDate, lang)}
+                  </span>
                 </div>
 
-                {type === 'TRANSFER' ? (
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                      <CreditCard className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{t.editTxToAccount}</span>
-                    </label>
-                    <select
-                      value={toAccountId}
-                      onChange={(e) => setToAccountId(e.target.value)}
-                      className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs text-foreground focus:outline-none cursor-pointer"
-                      required
-                    >
-                      <option value="">
-                        {lang === 'fa' ? 'انتخاب حساب مقصد...' : 'Select destination...'}
-                      </option>
-                      {editableAccounts
-                        .filter((a) => a.id !== accountId)
-                        .map((acc) => (
-                          <option key={acc.id} value={acc.id}>
-                            {acc.name} ({formatKToman(acc.balance_ktoman, false, true, lang)})
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                ) : (
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                      <Tag className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{t.categoryField}</span>
-                    </label>
-                    <select
-                      value={categoryId}
-                      onChange={(e) => setCategoryId(e.target.value)}
-                      className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs text-foreground focus:outline-none cursor-pointer"
-                    >
-                      {filteredCategories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </select>
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-sunken rounded-xl border border-subtle">
+                  <button
+                    type="button"
+                    onClick={() => setDateMode('today')}
+                    aria-pressed={dateMode === 'today'}
+                    className={`py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                      dateMode === 'today'
+                        ? 'bg-accent-subtle text-accent-text border border-accent-border'
+                        : 'text-muted hover:text-primary border border-transparent'
+                    }`}
+                  >
+                    {t.dateToday}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDateMode('yesterday')}
+                    aria-pressed={dateMode === 'yesterday'}
+                    className={`py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                      dateMode === 'yesterday'
+                        ? 'bg-accent-subtle text-accent-text border border-accent-border'
+                        : 'text-muted hover:text-primary border border-transparent'
+                    }`}
+                  >
+                    {t.dateYesterday}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDateMode('custom')}
+                    aria-pressed={dateMode === 'custom'}
+                    className={`py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                      dateMode === 'custom'
+                        ? 'bg-accent-subtle text-accent-text border border-accent-border'
+                        : 'text-muted hover:text-primary border border-transparent'
+                    }`}
+                  >
+                    {t.dateCustom}
+                  </button>
+                </div>
+
+                {dateMode === 'custom' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                    <div>
+                      <label className="block text-[10px] text-muted mb-1">{t.customDateJalaliLabel}</label>
+                      <input
+                        type="text"
+                        value={customJalaliDate}
+                        onChange={(e) => handleCustomJalaliChange(e.target.value)}
+                        placeholder="1405/09/27"
+                        dir="ltr"
+                        className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg px-3 py-2 text-xs font-mono text-primary focus:outline-none text-left"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-muted mb-1">{t.customDateGregorianLabel}</label>
+                      <input
+                        type="date"
+                        value={customGregorianDate}
+                        onChange={(e) => handleCustomGregorianChange(e.target.value)}
+                        dir="ltr"
+                        className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg px-3 py-2 text-xs font-mono text-primary focus:outline-none"
+                      />
+                    </div>
                   </div>
                 )}
               </div>
 
-              {/* Description & Jalali Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-foreground">{t.noteField}:</label>
-                  <input
-                    type="text"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder={t.notePlaceholder}
-                    className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs text-foreground focus:outline-none"
-                  />
+              {/* CategoryTile Grid */}
+              {type !== 'TRANSFER' && (
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold text-secondary flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-muted" />
+                    <span>{t.categoryField}</span>
+                  </span>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-36 sm:max-h-44 overflow-y-auto p-0.5">
+                    {filteredCategories.map((cat) => (
+                      <CategoryTile
+                        key={cat.id}
+                        name={cat.name}
+                        icon={cat.icon}
+                        color={cat.color}
+                        selected={categoryId === cat.id}
+                        onClick={() => setCategoryId(cat.id)}
+                      />
+                    ))}
+                  </div>
                 </div>
+              )}
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-foreground">{t.dateLabel}:</label>
-                  <input
-                    type="text"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    placeholder="1403/08/25"
-                    className="w-full bg-background border border-border focus:border-accent rounded-lg p-2.5 text-xs font-mono text-foreground focus:outline-none text-left dir-ltr"
-                  />
+              {/* Account Selector Pills */}
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-secondary flex items-center gap-1.5">
+                  <CreditCard className="w-3.5 h-3.5 text-muted" />
+                  <span>{type === 'TRANSFER' ? t.editTxFromAccount : t.accountField}</span>
+                </label>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                  {editableAccounts.map((acc) => {
+                    const isSelected = accountId === acc.id;
+                    return (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => setAccountId(acc.id)}
+                        aria-pressed={isSelected}
+                        className={`px-3 py-2 rounded-xl border text-start transition-colors cursor-pointer shrink-0 flex flex-col gap-0.5 ${
+                          isSelected
+                            ? 'border-accent-solid bg-accent-subtle text-primary'
+                            : 'border-subtle bg-sunken/70 text-secondary hover:bg-hover hover:border-default'
+                        }`}
+                      >
+                        <span className="text-xs font-semibold whitespace-nowrap">{acc.name}</span>
+                        <span className="text-[10px] font-mono text-muted whitespace-nowrap">
+                          {formatKToman(acc.balance_ktoman, false, true, lang)}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Submit Actions */}
-              <div className="pt-2 flex items-center justify-end gap-3 border-t border-border/40">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="btn-secondary text-xs py-2 px-4 cursor-pointer"
-                  disabled={loading}
-                >
-                  {t.cancelBtn}
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn-primary text-xs py-2.5 px-6 cursor-pointer flex items-center gap-1.5 shadow-glow"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{t.editTxUpdating}</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="w-4 h-4" />
-                      <span>{t.editTxSaveBtn}</span>
-                    </>
-                  )}
-                </button>
+              {type === 'TRANSFER' && (
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-secondary flex items-center gap-1.5">
+                    <ArrowRightLeft className="w-3.5 h-3.5 text-muted" />
+                    <span>{t.editTxToAccount}</span>
+                  </label>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    {editableAccounts
+                      .filter((a) => a.id !== accountId)
+                      .map((acc) => {
+                        const isSelected = toAccountId === acc.id;
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            onClick={() => setToAccountId(acc.id)}
+                            aria-pressed={isSelected}
+                            className={`px-3 py-2 rounded-xl border text-start transition-colors cursor-pointer shrink-0 flex flex-col gap-0.5 ${
+                              isSelected
+                                ? 'border-accent-solid bg-accent-subtle text-primary'
+                                : 'border-subtle bg-sunken/70 text-secondary hover:bg-hover hover:border-default'
+                            }`}
+                          >
+                            <span className="text-xs font-semibold whitespace-nowrap">{acc.name}</span>
+                            <span className="text-[10px] font-mono text-muted whitespace-nowrap">
+                              {formatKToman(acc.balance_ktoman, false, true, lang)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {/* Description */}
+              <div className="space-y-1">
+                <label htmlFor="edit-tx-note" className="text-xs font-semibold text-secondary">
+                  {t.noteField}
+                </label>
+                <input
+                  id="edit-tx-note"
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={t.notePlaceholder}
+                  className="w-full bg-sunken border border-default focus:border-accent-solid rounded-xl px-3.5 py-2.5 text-xs text-primary placeholder:text-disabled focus:outline-none transition-colors"
+                />
               </div>
-            </form>
-          )}
-        </div>
+            </div>
+
+            {/* Sticky Submit Actions */}
+            <div className="shrink-0 px-5 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-surface border-t border-subtle flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-secondary text-xs py-2.5 px-4 cursor-pointer"
+                disabled={loading}
+              >
+                {t.cancelBtn}
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary flex-1 sm:flex-initial text-xs py-2.5 px-6 cursor-pointer"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{t.editTxUpdating}</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    <span>{t.editTxSaveBtn}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

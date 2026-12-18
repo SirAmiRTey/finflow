@@ -14,7 +14,7 @@ import { api, HeatmapDayDTO, TransactionDTO } from '../lib/api';
 import { formatDigits, formatKToman } from '../lib/currency';
 import { formatJalaliMonthName } from '../lib/jalali';
 import { Language, translations } from '../lib/i18n';
-import { CategoryIcon } from './CategoryIcon';
+import { CategoryBadge } from './CategoryBadge';
 
 export interface HeatmapDayInspectorProps {
   isOpen: boolean;
@@ -103,20 +103,20 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] animate-slide-up sm:animate-none"
+        className="w-full max-w-lg bg-surface border border-default rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[88dvh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
+        <div className="px-6 py-4 border-b border-separator flex items-center justify-between bg-elevated/40 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-accent-subtle border border-accent-border text-accent-text flex items-center justify-center shrink-0">
               <Calendar className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 id="heatmap-day-inspector-title" className="font-bold text-base text-foreground truncate">
+              <h3 id="heatmap-day-inspector-title" className="font-semibold text-base text-primary truncate">
                 {t.dayInspectorTitle}
               </h3>
-              <p className="text-xs text-muted-foreground font-mono truncate">
+              <p className="text-xs text-muted font-mono truncate">
                 {dateSubtitle}
                 {data ? ` • ${formatDigits(data.transaction_count, lang)} ${t.txCount}` : ''}
               </p>
@@ -126,7 +126,7 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t.drillClose}
-            className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/50 cursor-pointer flex-shrink-0"
+            className="text-muted hover:text-primary p-1.5 rounded-lg hover:bg-hover cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -135,39 +135,39 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
         {/* Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
           {loading ? (
-            <div className="py-14 flex flex-col items-center justify-center gap-2 text-muted-foreground text-xs">
-              <Loader2 className="w-6 h-6 animate-spin text-accent" />
+            <div className="py-14 flex flex-col items-center justify-center gap-2 text-muted text-xs">
+              <Loader2 className="w-6 h-6 animate-spin text-accent-text" />
               <span>{t.dayInspectorLoading}</span>
             </div>
           ) : error ? (
-            <div className="p-4 rounded-xl bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div className="p-4 rounded-xl bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           ) : data ? (
             <>
               {/* Day Income / Expense / Net KPIs */}
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 text-center">
-                  <span className="text-[10px] text-muted-foreground block">{t.dayInspectorIncome}</span>
-                  <span className="text-xs sm:text-sm font-bold font-mono text-emerald-400 mt-1 block">
+                <div className="p-3 rounded-xl bg-sunken border border-subtle text-center">
+                  <span className="text-[10px] text-muted block">{t.dayInspectorIncome}</span>
+                  <span className="text-xs sm:text-sm font-bold font-mono text-income-text mt-1 block">
                     +{formatKToman(data.income_ktoman, false, true, lang)}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 text-center">
-                  <span className="text-[10px] text-muted-foreground block">{t.dayInspectorExpense}</span>
-                  <span className="text-xs sm:text-sm font-bold font-mono text-destructive mt-1 block">
+                <div className="p-3 rounded-xl bg-sunken border border-subtle text-center">
+                  <span className="text-[10px] text-muted block">{t.dayInspectorExpense}</span>
+                  <span className="text-xs sm:text-sm font-bold font-mono text-expense-text mt-1 block">
                     -{formatKToman(data.expense_ktoman, false, true, lang)}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 text-center">
-                  <span className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
+                <div className="p-3 rounded-xl bg-sunken border border-subtle text-center">
+                  <span className="text-[10px] text-muted flex items-center justify-center gap-1">
                     <Scale className="w-3 h-3" />
                     <span>{t.dayInspectorNet}</span>
                   </span>
                   <span
                     className={`text-xs sm:text-sm font-bold font-mono mt-1 block ${
-                      data.net_ktoman >= 0 ? 'text-emerald-400' : 'text-destructive'
+                      data.net_ktoman >= 0 ? 'text-income-text' : 'text-expense-text'
                     }`}
                   >
                     {data.net_ktoman > 0 ? '+' : ''}
@@ -178,71 +178,65 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
 
               {/* Chronological Transactions */}
               <div className="space-y-2.5">
-                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
+                <h4 className="text-xs font-semibold text-secondary">
                   {t.dayInspectorTxTitle} ({formatDigits(data.transactions.length, lang)})
                 </h4>
 
                 {data.transactions.length === 0 ? (
-                  <div className="py-10 px-4 rounded-xl border border-dashed border-border text-center space-y-1.5">
-                    <Calendar className="w-6 h-6 text-muted-foreground mx-auto opacity-70" />
-                    <p className="text-xs text-muted-foreground">{t.dayInspectorEmpty}</p>
+                  <div className="py-10 px-4 rounded-xl border border-dashed border-default text-center space-y-1.5">
+                    <Calendar className="w-6 h-6 text-muted mx-auto opacity-70" />
+                    <p className="text-xs text-muted">{t.dayInspectorEmpty}</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {data.transactions.map((tx) => {
                       const kind = resolveTxFlowKind(tx);
+                      const subtitleParts = [
+                        tx.category_name,
+                        tx.transaction_time ? formatDigits(tx.transaction_time.slice(0, 5), lang) : null,
+                      ].filter(Boolean);
+
                       return (
                         <div
                           key={tx.id}
-                          className="p-3 rounded-xl bg-secondary/35 border border-border/60 flex items-center justify-between gap-3"
+                          className="p-3 rounded-xl bg-sunken border border-subtle flex items-center justify-between gap-3"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <div
-                              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border border-border/50"
-                              style={{
-                                backgroundColor: tx.category_color ? `${tx.category_color}20` : undefined,
-                                color: tx.category_color || '#00F0FF',
-                              }}
-                            >
-                              <CategoryIcon icon={tx.category_icon} className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-foreground truncate">
-                                {tx.description || tx.category_name || t.dayInspectorTitle}
-                              </p>
-                              <div className="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground">
-                                {tx.category_name && (
-                                  <span className="px-1.5 py-0.5 rounded bg-background/70 border border-border/50">
-                                    {tx.category_name}
-                                  </span>
-                                )}
-                                {tx.transaction_time && (
-                                  <span className="flex items-center gap-1 font-mono">
-                                    <Clock className="w-2.5 h-2.5" />
-                                    {formatDigits(tx.transaction_time.slice(0, 5), lang)}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
+                          <div className="min-w-0 flex-1">
+                            <CategoryBadge
+                              name={tx.description || tx.category_name || t.dayInspectorTitle}
+                              icon={tx.category_icon}
+                              color={tx.category_color}
+                              subtitle={subtitleParts.length > 0 ? subtitleParts.join(' • ') : null}
+                              size="sm"
+                              lang={lang}
+                            />
                           </div>
 
-                          <div
-                            className={`text-end font-mono font-bold text-xs flex items-center gap-1 flex-shrink-0 ${
-                              kind === 'INCOME'
-                                ? 'text-emerald-400'
-                                : kind === 'TRANSFER'
-                                ? 'text-sky-400'
-                                : 'text-destructive'
-                            }`}
-                          >
-                            {kind === 'INCOME' ? (
-                              <ArrowUpRight className="w-3.5 h-3.5" />
-                            ) : kind === 'TRANSFER' ? (
-                              <ArrowRightLeft className="w-3.5 h-3.5" />
-                            ) : (
-                              <ArrowDownLeft className="w-3.5 h-3.5" />
+                          <div className="flex items-center gap-2 shrink-0">
+                            {tx.transaction_time && (
+                              <span className="sr-only">
+                                <Clock className="w-2.5 h-2.5" />
+                                {formatDigits(tx.transaction_time.slice(0, 5), lang)}
+                              </span>
                             )}
-                            <span>{formatKToman(tx.amount_ktoman, false, true, lang)}</span>
+                            <div
+                              className={`text-end font-mono font-bold text-xs flex items-center gap-1 ${
+                                kind === 'INCOME'
+                                  ? 'text-income-text'
+                                  : kind === 'TRANSFER'
+                                  ? 'text-accent-text'
+                                  : 'text-expense-text'
+                              }`}
+                            >
+                              {kind === 'INCOME' ? (
+                                <ArrowUpRight className="w-3.5 h-3.5" />
+                              ) : kind === 'TRANSFER' ? (
+                                <ArrowRightLeft className="w-3.5 h-3.5" />
+                              ) : (
+                                <ArrowDownLeft className="w-3.5 h-3.5" />
+                              )}
+                              <span>{formatKToman(tx.amount_ktoman, false, true, lang)}</span>
+                            </div>
                           </div>
                         </div>
                       );
@@ -255,7 +249,7 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-border/60 bg-secondary/20 flex justify-end flex-shrink-0">
+        <div className="px-6 py-3.5 border-t border-separator bg-elevated/30 flex justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
