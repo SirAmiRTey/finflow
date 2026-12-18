@@ -12,10 +12,12 @@ from backend.app.models.ledger import LedgerEntry
 from backend.app.models.category import Category
 from backend.app.models.account import Account
 from backend.app.models.debt import DebtSettlement
+from backend.app.schemas.analytics import TimeRange
 from backend.app.schemas.transaction import (
     TransactionCreate, TransactionUpdate, QuickEntryCreate, TransactionRead, LedgerEntryRead
 )
 from backend.app.api.v1.deps import get_current_user
+from backend.app.services.analytics_service import resolve_range_context
 from backend.app.services.category_utils import get_accessible_category, get_or_create_fallback_category
 from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman, format_ktoman
 from backend.app.services.jalali import parse_jalali_date, gregorian_to_jalali, get_jalali_month_range, tehran_today
@@ -281,6 +283,7 @@ async def create_transaction(
 
 @router.get("/", response_model=List[TransactionRead])
 async def list_transactions(
+    range: Optional[TimeRange] = Query(None, description="Time range filter"),
     year: Optional[int] = Query(None, description="Jalali Year"),
     month: Optional[int] = Query(None, description="Jalali Month"),
     account_id: Optional[uuid.UUID] = None,
@@ -299,7 +302,17 @@ async def list_transactions(
         Transaction.status != "VOIDED",
     )
 
-    if year and month:
+    if range is not None:
+        if range == "month" and month is not None and (month < 1 or month > 12):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ماه شمسی باید بین ۱ تا ۱۲ باشد.")
+        start_d, end_d, _, _, _ = resolve_range_context(range, year, month)
+        if start_d is not None:
+            query = query.where(Transaction.transaction_date >= start_d)
+        if end_d is not None:
+            query = query.where(Transaction.transaction_date <= end_d)
+    elif year and month:
+        if month < 1 or month > 12:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ماه شمسی باید بین ۱ تا ۱۲ باشد.")
         start_d, end_d = get_jalali_month_range(year, month)
         query = query.where(Transaction.transaction_date >= start_d, Transaction.transaction_date <= end_d)
     elif year:

@@ -1,6 +1,7 @@
 import statistics
 import uuid
-from typing import Dict, Any, List, Optional
+from datetime import date, timedelta
+from typing import Dict, Any, List, Optional, Tuple
 from sqlalchemy import select, func, and_
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,9 +15,56 @@ from backend.app.services.jalali import (
     JALALI_MONTH_NAMES,
     days_in_jalali_month,
     get_jalali_month_range,
+    gregorian_to_jalali,
     jalali_to_gregorian,
+    tehran_today,
 )
 from backend.app.services.currency import rials_to_ktoman, format_ktoman
+
+RANGE_PERIOD_LABELS: Dict[str, str] = {
+    "7d": "۷ روز گذشته",
+    "30d": "۳۰ روز گذشته",
+    "1y": "۱ سال گذشته",
+    "all": "کل دوره",
+}
+
+
+def resolve_range_context(
+    time_range: str = "month",
+    jalali_year: Optional[int] = None,
+    jalali_month: Optional[int] = None,
+) -> Tuple[Optional[date], Optional[date], int, int, str]:
+    """
+    Resolves (start_date, end_date, display_year, display_month, period_label)
+    in Asia/Tehran for the requested time_range.
+    """
+    today = tehran_today()
+    cur_y, cur_m, _, _ = gregorian_to_jalali(today)
+    y = cur_y if jalali_year is None else jalali_year
+    m = cur_m if jalali_month is None else jalali_month
+
+    if time_range == "month":
+        start_date, end_date = get_jalali_month_range(y, m)
+        period_label = f"{JALALI_MONTH_NAMES[m - 1]} {y}"
+        return start_date, end_date, y, m, period_label
+    if time_range == "7d":
+        return today - timedelta(days=6), today, cur_y, cur_m, RANGE_PERIOD_LABELS["7d"]
+    if time_range == "30d":
+        return today - timedelta(days=29), today, cur_y, cur_m, RANGE_PERIOD_LABELS["30d"]
+    if time_range == "1y":
+        return today - timedelta(days=364), today, cur_y, cur_m, RANGE_PERIOD_LABELS["1y"]
+    if time_range == "all":
+        return None, None, cur_y, cur_m, RANGE_PERIOD_LABELS["all"]
+    raise ValueError(f"Unsupported time range: {time_range}")
+
+
+def _date_filters(start_date: Optional[date], end_date: Optional[date]) -> List[Any]:
+    filters: List[Any] = []
+    if start_date is not None:
+        filters.append(Transaction.transaction_date >= start_date)
+    if end_date is not None:
+        filters.append(Transaction.transaction_date <= end_date)
+    return filters
 
 
 class AnalyticsService:
@@ -26,14 +74,16 @@ class AnalyticsService:
         session: AsyncSession,
         user_id: Any,
         jalali_year: int,
-        jalali_month: int
+        jalali_month: int,
+        time_range: str = "month",
     ) -> Dict[str, Any]:
         """
         Builds Sankey diagram data:
         Tier 1 (Income sources) -> Tier 2 (Bank accounts) -> Tier 3 (Expense categories)
         Strictly excludes internal transfers (Asset -> Asset) and non-operating capital/debt movements.
         """
-        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+        start_date, end_date, _, _, _ = resolve_range_context(time_range, jalali_year, jalali_month)
+        date_filters = _date_filters(start_date, end_date)
 
         nodes = []
         node_names = set()
@@ -65,8 +115,7 @@ class AnalyticsService:
         ).where(
             Transaction.user_id == user_id,
             Transaction.status != "VOIDED",
-            Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date
+            *date_filters,
         ).group_by(
             func.coalesce(Transaction.description, acc_income.name),
             acc_asset.name
@@ -107,8 +156,7 @@ class AnalyticsService:
         ).where(
             Transaction.user_id == user_id,
             Transaction.status != "VOIDED",
-            Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date
+            *date_filters,
         ).group_by(
             acc_src.name,
             func.coalesce(Category.name, acc_exp.name)
@@ -134,21 +182,139 @@ class AnalyticsService:
         session: AsyncSession,
         user_id: Any,
         jalali_year: int,
-        jalali_month: int
+        jalali_month: int,
+        time_range: str = "month",
     ) -> Dict[str, Any]:
         """
-        Builds daily spending intensity for each day 1..D_total of the Jalali month.
+        Builds spending buckets for the requested time_range:
+        - "month": daily buckets 1..days_in_month
+        - "7d" / "30d": chronological daily buckets from start_date to end_date
+        - "1y" / "all": chronological monthly rollup buckets grouped by (jalali_year, jalali_month)
         """
-        total_days = days_in_jalali_month(jalali_year, jalali_month)
-        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+        start_date, end_date, disp_y, disp_m, period_label = resolve_range_context(
+            time_range, jalali_year, jalali_month
+        )
+        date_filters = _date_filters(start_date, end_date)
 
-        # Initialize daily map
-        day_totals = {d: {"amount_irr": 0, "count": 0} for d in range(1, total_days + 1)}
+        if time_range == "month":
+            total_days = days_in_jalali_month(disp_y, disp_m)
+            day_totals = {d: {"amount_irr": 0, "count": 0} for d in range(1, total_days + 1)}
 
+            query = select(
+                Transaction.jalali_day,
+                func.sum(LedgerEntry.amount),
+                func.count(Transaction.id.distinct())
+            ).join(
+                Transaction, LedgerEntry.transaction_id == Transaction.id
+            ).join(
+                Account, LedgerEntry.account_id == Account.id
+            ).where(
+                Transaction.user_id == user_id,
+                Transaction.status != "VOIDED",
+                *date_filters,
+                Account.account_type == "EXPENSE",
+                LedgerEntry.entry_type == "DEBIT"
+            ).group_by(Transaction.jalali_day)
+
+            res = await session.execute(query)
+            for j_day, sum_amt, count in res.all():
+                if j_day is not None and 1 <= j_day <= total_days:
+                    day_totals[j_day]["amount_irr"] = int(sum_amt or 0)
+                    day_totals[j_day]["count"] = int(count or 0)
+
+            data = [
+                {
+                    "day": d,
+                    "jalali_year": disp_y,
+                    "jalali_month": disp_m,
+                    "jalali_day": d,
+                    "jalali_date": f"{disp_y:04d}/{disp_m:02d}/{d:02d}",
+                    "label": f"{d}",
+                    "bucket_type": "day",
+                    "amount_irr": day_totals[d]["amount_irr"],
+                    "amount_ktoman": rials_to_ktoman(day_totals[d]["amount_irr"]),
+                    "count": day_totals[d]["count"],
+                }
+                for d in range(1, total_days + 1)
+            ]
+
+            return {
+                "jalali_year": disp_y,
+                "jalali_month": disp_m,
+                "days_in_month": total_days,
+                "range": "month",
+                "period_label": period_label,
+                "bucket_type": "day",
+                "daily_data": data,
+            }
+
+        if time_range in ("7d", "30d"):
+            assert start_date is not None and end_date is not None
+            query = select(
+                Transaction.jalali_year,
+                Transaction.jalali_month,
+                Transaction.jalali_day,
+                func.sum(LedgerEntry.amount),
+                func.count(Transaction.id.distinct()),
+            ).join(
+                Transaction, LedgerEntry.transaction_id == Transaction.id
+            ).join(
+                Account, LedgerEntry.account_id == Account.id
+            ).where(
+                Transaction.user_id == user_id,
+                Transaction.status != "VOIDED",
+                *date_filters,
+                Account.account_type == "EXPENSE",
+                LedgerEntry.entry_type == "DEBIT",
+            ).group_by(Transaction.jalali_year, Transaction.jalali_month, Transaction.jalali_day)
+
+            res = await session.execute(query)
+            totals_map: Dict[Tuple[int, int, int], Dict[str, int]] = {}
+            for jy, jm, jd, sum_amt, count in res.all():
+                totals_map[(int(jy), int(jm), int(jd))] = {
+                    "amount_irr": int(sum_amt or 0),
+                    "count": int(count or 0),
+                }
+
+            data = []
+            cur_d = start_date
+            idx = 1
+            while cur_d <= end_date:
+                jy, jm, jd, j_str = gregorian_to_jalali(cur_d)
+                bucket = totals_map.get((jy, jm, jd), {"amount_irr": 0, "count": 0})
+                data.append(
+                    {
+                        "day": idx,
+                        "jalali_year": jy,
+                        "jalali_month": jm,
+                        "jalali_day": jd,
+                        "jalali_date": j_str,
+                        "label": f"{jm:02d}/{jd:02d}",
+                        "bucket_type": "day",
+                        "amount_irr": bucket["amount_irr"],
+                        "amount_ktoman": rials_to_ktoman(bucket["amount_irr"]),
+                        "count": bucket["count"],
+                    }
+                )
+                cur_d += timedelta(days=1)
+                idx += 1
+
+            return {
+                "jalali_year": disp_y,
+                "jalali_month": disp_m,
+                "days_in_month": len(data),
+                "range": time_range,
+                "period_label": period_label,
+                "bucket_type": "day",
+                "daily_data": data,
+            }
+
+        # Monthly rollup for "1y" and "all"
         query = select(
-            Transaction.jalali_day,
+            Transaction.jalali_year,
+            Transaction.jalali_month,
             func.sum(LedgerEntry.amount),
-            func.count(Transaction.id.distinct())
+            func.count(Transaction.id.distinct()),
         ).join(
             Transaction, LedgerEntry.transaction_id == Transaction.id
         ).join(
@@ -156,33 +322,45 @@ class AnalyticsService:
         ).where(
             Transaction.user_id == user_id,
             Transaction.status != "VOIDED",
-            Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date,
+            *date_filters,
             Account.account_type == "EXPENSE",
-            LedgerEntry.entry_type == "DEBIT"
-        ).group_by(Transaction.jalali_day)
+            LedgerEntry.entry_type == "DEBIT",
+        ).group_by(
+            Transaction.jalali_year,
+            Transaction.jalali_month,
+        ).order_by(
+            Transaction.jalali_year.asc(),
+            Transaction.jalali_month.asc(),
+        )
 
         res = await session.execute(query)
-        for j_day, sum_amt, count in res.all():
-            if j_day is not None and 1 <= j_day <= total_days:
-                day_totals[j_day]["amount_irr"] = int(sum_amt or 0)
-                day_totals[j_day]["count"] = int(count or 0)
-
-        data = [
-            {
-                "day": d,
-                "amount_irr": day_totals[d]["amount_irr"],
-                "amount_ktoman": rials_to_ktoman(day_totals[d]["amount_irr"]),
-                "count": day_totals[d]["count"]
-            }
-            for d in range(1, total_days + 1)
-        ]
+        data = []
+        for idx, (jy, jm, sum_amt, count) in enumerate(res.all(), start=1):
+            amt_irr = int(sum_amt or 0)
+            j_str = f"{int(jy):04d}/{int(jm):02d}"
+            data.append(
+                {
+                    "day": idx,
+                    "jalali_year": int(jy),
+                    "jalali_month": int(jm),
+                    "jalali_day": None,
+                    "jalali_date": j_str,
+                    "label": j_str,
+                    "bucket_type": "month",
+                    "amount_irr": amt_irr,
+                    "amount_ktoman": rials_to_ktoman(amt_irr),
+                    "count": int(count or 0),
+                }
+            )
 
         return {
-            "jalali_year": jalali_year,
-            "jalali_month": jalali_month,
-            "days_in_month": total_days,
-            "daily_data": data
+            "jalali_year": disp_y,
+            "jalali_month": disp_m,
+            "days_in_month": len(data),
+            "range": time_range,
+            "period_label": period_label,
+            "bucket_type": "month",
+            "daily_data": data,
         }
 
     @classmethod
@@ -191,13 +369,34 @@ class AnalyticsService:
         session: AsyncSession,
         user_id: Any,
         jalali_year: int,
-        jalali_month: int
+        jalali_month: int,
+        time_range: str = "month",
     ) -> Dict[str, Any]:
         """
         Computes cumulative actual spend vs linear ideal budget vs projected trajectory.
+        For non-month ranges, computes rolling cumulative spend across daily ("7d"/"30d")
+        or monthly ("1y"/"all") buckets with 0.0 budget cap.
         """
+        if time_range != "month":
+            heatmap = await cls.get_jalali_heatmap(
+                session, user_id, jalali_year, jalali_month, time_range=time_range
+            )
+            days: List[str] = []
+            actual_spend: List[Optional[float]] = []
+            cumulative = 0.0
+            for item in heatmap["daily_data"]:
+                days.append(item["label"])
+                cumulative += item["amount_ktoman"]
+                actual_spend.append(round(cumulative, 2))
+            return {
+                "days": days,
+                "actual_spend": actual_spend,
+                "ideal_spend": [0.0 for _ in days],
+                "projected_spend": [None for _ in days],
+                "budget_cap_ktoman": 0.0,
+            }
+
         total_days = days_in_jalali_month(jalali_year, jalali_month)
-        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
 
         # Budget cap
         b_res = await session.execute(
@@ -211,7 +410,9 @@ class AnalyticsService:
         budget_cap_ktoman = rials_to_ktoman(budget_cap_irr)
 
         # Daily expense
-        heatmap = await cls.get_jalali_heatmap(session, user_id, jalali_year, jalali_month)
+        heatmap = await cls.get_jalali_heatmap(
+            session, user_id, jalali_year, jalali_month, time_range="month"
+        )
         daily_map = {item["day"]: item["amount_ktoman"] for item in heatmap["daily_data"]}
 
         days = [f"{d}" for d in range(1, total_days + 1)]
@@ -260,13 +461,15 @@ class AnalyticsService:
         session: AsyncSession,
         user_id: Any,
         jalali_year: int,
-        jalali_month: int
+        jalali_month: int,
+        time_range: str = "month",
     ) -> List[Dict[str, Any]]:
         """
         Detects statistical spending anomalies:
-        - Transaction > 2.5x median daily expense OR > 15% of total monthly spend
+        - Transaction > 2.5x median expense OR >= 15% of total period spend
         """
-        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+        start_date, end_date, _, _, _ = resolve_range_context(time_range, jalali_year, jalali_month)
+        date_filters = _date_filters(start_date, end_date)
 
         q = select(
             Transaction.id,
@@ -284,8 +487,7 @@ class AnalyticsService:
         ).where(
             Transaction.user_id == user_id,
             Transaction.status != "VOIDED",
-            Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date,
+            *date_filters,
             Account.account_type == "EXPENSE",
             LedgerEntry.entry_type == "DEBIT"
         ).order_by(LedgerEntry.amount.desc())
@@ -295,7 +497,7 @@ class AnalyticsService:
         if not rows:
             return []
 
-        amounts = [r[3] for r in rows]
+        amounts = [int(r[3] or 0) for r in rows]
         total_spend = sum(amounts)
         median_val = statistics.median(amounts) if amounts else 0
 
@@ -303,17 +505,18 @@ class AnalyticsService:
         outliers = []
 
         for tx_id, desc, j_date, amt, cat_name, cat_slug in rows:
-            multiplier = round(amt / max(1, median_val), 1)
-            pct = round((amt / max(1, total_spend)) * 100, 1)
+            amt_irr = int(amt or 0)
+            multiplier = round(amt_irr / max(1, median_val), 1)
+            pct = round((amt_irr / max(1, total_spend)) * 100, 1)
 
-            if amt >= (median_val * threshold_multiplier) or pct >= 15.0:
+            if amt_irr >= (median_val * threshold_multiplier) or pct >= 15.0:
                 outliers.append({
                     "id": str(tx_id),
                     "title": desc or "هزینه بدون عنوان",
                     "category": cat_name or "متفرقه",
                     "category_slug": cat_slug or "other",
-                    "amount_irr": amt,
-                    "amount_ktoman": rials_to_ktoman(amt),
+                    "amount_irr": amt_irr,
+                    "amount_ktoman": rials_to_ktoman(amt_irr),
                     "jalali_date": j_date,
                     "anomaly_multiplier": multiplier,
                     "percentage_of_total": pct
@@ -327,12 +530,14 @@ class AnalyticsService:
         session: AsyncSession,
         user_id: Any,
         jalali_year: int,
-        jalali_month: int
+        jalali_month: int,
+        time_range: str = "month",
     ) -> Dict[str, Any]:
         """
         Builds Category Donut distribution with percentages and total k-Toman KPI.
         """
-        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
+        start_date, end_date, _, _, _ = resolve_range_context(time_range, jalali_year, jalali_month)
+        date_filters = _date_filters(start_date, end_date)
 
         q = select(
             Category.id,
@@ -348,8 +553,7 @@ class AnalyticsService:
         ).where(
             Transaction.user_id == user_id,
             Transaction.status != "VOIDED",
-            Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date,
+            *date_filters,
             Account.account_type == "EXPENSE",
             LedgerEntry.entry_type == "DEBIT"
         ).group_by(Category.id, Category.name, Category.color)
@@ -392,10 +596,13 @@ class AnalyticsService:
         user_id: Any,
         jalali_year: int,
         jalali_month: int,
+        time_range: str = "month",
     ) -> Dict[str, Any]:
-        """Returns monthly income, expense, net savings, and posted transaction count for a Jalali month."""
-        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
-        period_label = f"{JALALI_MONTH_NAMES[jalali_month - 1]} {jalali_year}"
+        """Returns income, expense, net savings, and posted transaction count for the requested range."""
+        start_date, end_date, disp_y, disp_m, period_label = resolve_range_context(
+            time_range, jalali_year, jalali_month
+        )
+        date_filters = _date_filters(start_date, end_date)
 
         inc_q = (
             select(func.coalesce(func.sum(LedgerEntry.amount), 0))
@@ -404,8 +611,7 @@ class AnalyticsService:
             .where(
                 Transaction.user_id == user_id,
                 Transaction.status != "VOIDED",
-                Transaction.transaction_date >= start_date,
-                Transaction.transaction_date <= end_date,
+                *date_filters,
                 Account.account_type == "INCOME",
                 LedgerEntry.entry_type == "CREDIT",
             )
@@ -419,8 +625,7 @@ class AnalyticsService:
             .where(
                 Transaction.user_id == user_id,
                 Transaction.status != "VOIDED",
-                Transaction.transaction_date >= start_date,
-                Transaction.transaction_date <= end_date,
+                *date_filters,
                 Account.account_type == "EXPENSE",
                 LedgerEntry.entry_type == "DEBIT",
             )
@@ -430,15 +635,15 @@ class AnalyticsService:
         cnt_q = select(func.count(Transaction.id)).where(
             Transaction.user_id == user_id,
             Transaction.status != "VOIDED",
-            Transaction.transaction_date >= start_date,
-            Transaction.transaction_date <= end_date,
+            *date_filters,
         )
         tx_count = int((await session.execute(cnt_q)).scalar() or 0)
 
         net_savings_irr = income_irr - expense_irr
         return {
-            "jalali_year": jalali_year,
-            "jalali_month": jalali_month,
+            "jalali_year": disp_y,
+            "jalali_month": disp_m,
+            "range": time_range,
             "period_label": period_label,
             "income_irr": income_irr,
             "income_ktoman": rials_to_ktoman(income_irr),
@@ -457,16 +662,19 @@ class AnalyticsService:
         category_id: uuid.UUID,
         jalali_year: int,
         jalali_month: int,
+        time_range: str = "month",
     ) -> Optional[Dict[str, Any]]:
-        """Returns category info, monthly spend, budget cap & percentage, and transactions for the month."""
+        """Returns category info, spend, monthly budget cap (in month mode), and transactions for the range."""
         from backend.app.api.v1.transactions import serialize_transaction
 
         category = await get_accessible_category(session, user_id, category_id)
         if not category:
             return None
 
-        start_date, end_date = get_jalali_month_range(jalali_year, jalali_month)
-        period_label = f"{JALALI_MONTH_NAMES[jalali_month - 1]} {jalali_year}"
+        start_date, end_date, disp_y, disp_m, period_label = resolve_range_context(
+            time_range, jalali_year, jalali_month
+        )
+        date_filters = _date_filters(start_date, end_date)
 
         tx_q = (
             select(Transaction)
@@ -478,8 +686,7 @@ class AnalyticsService:
                 Transaction.user_id == user_id,
                 Transaction.status != "VOIDED",
                 Transaction.category_id == category_id,
-                Transaction.transaction_date >= start_date,
-                Transaction.transaction_date <= end_date,
+                *date_filters,
             )
             .order_by(Transaction.transaction_date.desc(), Transaction.created_at.desc())
         )
@@ -487,27 +694,28 @@ class AnalyticsService:
         serialized = [serialize_transaction(tx) for tx in txs]
         total_irr = sum((t.amount_irr or 0) for t in serialized)
 
-        b_res = await session.execute(
-            select(Budget).where(
-                Budget.user_id == user_id,
-                Budget.category_id == category_id,
-                Budget.jalali_year == jalali_year,
-                Budget.jalali_month == jalali_month,
+        budget_cap_irr: Optional[int] = None
+        budget_cap_ktoman: Optional[float] = None
+        budget_percentage: Optional[float] = None
+        if time_range == "month":
+            b_res = await session.execute(
+                select(Budget).where(
+                    Budget.user_id == user_id,
+                    Budget.category_id == category_id,
+                    Budget.jalali_year == disp_y,
+                    Budget.jalali_month == disp_m,
+                )
             )
-        )
-        budget = b_res.scalar_one_or_none()
-        if budget:
-            budget_cap_irr = int(budget.amount)
-            budget_cap_ktoman = rials_to_ktoman(budget_cap_irr)
-            budget_percentage = round((total_irr / budget_cap_irr) * 100, 1) if budget_cap_irr > 0 else 0.0
-        else:
-            budget_cap_irr = None
-            budget_cap_ktoman = None
-            budget_percentage = None
+            budget = b_res.scalar_one_or_none()
+            if budget:
+                budget_cap_irr = int(budget.amount or 0)
+                budget_cap_ktoman = rials_to_ktoman(budget_cap_irr)
+                budget_percentage = round((total_irr / budget_cap_irr) * 100, 1) if budget_cap_irr > 0 else 0.0
 
         return {
-            "jalali_year": jalali_year,
-            "jalali_month": jalali_month,
+            "jalali_year": disp_y,
+            "jalali_month": disp_m,
+            "range": time_range,
             "period_label": period_label,
             "category": {
                 "id": category.id,

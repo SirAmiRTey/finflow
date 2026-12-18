@@ -1,7 +1,11 @@
 import uuid
-from typing import List, Optional, Any
+from typing import List, Optional, Literal
 from pydantic import BaseModel
 from backend.app.schemas.transaction import TransactionRead
+
+
+TimeRange = Literal["month", "7d", "30d", "1y", "all"]
+BucketType = Literal["day", "month"]
 
 
 class SankeyNode(BaseModel):
@@ -22,6 +26,12 @@ class SankeyResponse(BaseModel):
 
 class JalaliDaySpending(BaseModel):
     day: int
+    jalali_year: int
+    jalali_month: int
+    jalali_day: Optional[int] = None
+    jalali_date: str
+    label: str
+    bucket_type: BucketType = "day"
     amount_irr: int
     amount_ktoman: float
     count: int
@@ -31,6 +41,9 @@ class JalaliHeatmapResponse(BaseModel):
     jalali_year: int
     jalali_month: int
     days_in_month: int
+    range: str = "month"
+    period_label: str
+    bucket_type: BucketType = "day"
     daily_data: List[JalaliDaySpending]
 
 
@@ -73,6 +86,7 @@ class CategoryDonutResponse(BaseModel):
 class AnalyticsOverviewResponse(BaseModel):
     jalali_year: int
     jalali_month: int
+    range: str = "month"
     period_label: str
     income_irr: int
     income_ktoman: float
@@ -95,6 +109,7 @@ class CategoryDrillCategory(BaseModel):
 class CategoryDrillResponse(BaseModel):
     jalali_year: int
     jalali_month: int
+    range: str = "month"
     period_label: str
     category: CategoryDrillCategory
     total_irr: int
