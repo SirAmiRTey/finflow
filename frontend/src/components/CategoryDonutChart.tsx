@@ -3,7 +3,8 @@ import ReactECharts from 'echarts-for-react';
 import { CategoryDonutDTO } from '../lib/api';
 import { formatDigits } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
-import { THEME_COLORS, getCategoryFallbackColor } from '../lib/theme';
+import { THEME_COLORS } from '../lib/theme';
+import { resolveCalmCategoryHex } from './CategoryBadge';
 
 interface CategoryDonutChartProps {
   data: CategoryDonutDTO;
@@ -96,7 +97,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 8,
-          borderColor: THEME_COLORS.bgCanvas,
+          borderColor: THEME_COLORS.bgSurface,
           borderWidth: 3,
         },
         label: {
@@ -122,7 +123,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
           name: item.name,
           value: item.value,
           categoryId: item.category_id ?? null,
-          itemStyle: { color: item.color || getCategoryFallbackColor(item.category_id || item.name) },
+          itemStyle: { color: resolveCalmCategoryHex(item.color, item.category_id || item.name) },
         })),
       },
     ],

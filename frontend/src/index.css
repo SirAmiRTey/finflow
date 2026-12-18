@@ -38,72 +38,74 @@
   color-scheme: dark;
   --font-ui: 'Inter', 'YekanBakh', system-ui, sans-serif;
 
-  /* Tier 1: Primitives (OKLCH -> sRGB gamut-safe hexes, constant hue per ramp) */
-  /* Calm Deep Slate (H: 255deg, C: 0.005-0.022) */
-  --slate-975: #04070C;
-  --slate-950: #080E15;
-  --slate-900: #101821;
-  --slate-850: #1A212B;
-  --slate-800: #232B35;
-  --slate-750: #303943;
-  --slate-700: #5D6570;
-  --slate-500: #717A84;
-  --slate-400: #AFB7C1;
-  --slate-300: #CED5DE;
-  --slate-50: #F5F8FB;
+  /* Tier 1: Primitives (Linear Minimal Graphite, OKLCH -> sRGB gamut-safe hexes) */
+  /* Neutral Graphite (0% neon, crisp neutral dark) */
+  --graphite-975: #08090B;
+  --graphite-950: #0E0F12;
+  --graphite-900: #16171C;
+  --graphite-850: #1F2028;
+  --graphite-800: #262832;
+  --graphite-750: #2B2D37;
+  --graphite-700: #383B47;
+  --graphite-600: #626572;
+  --graphite-500: #7C8190;
+  --graphite-400: #A9AEBA;
+  --graphite-300: #CCD0D9;
+  --graphite-100: #F4F5F7;
+  --graphite-50: #F7F8FA;
 
-  /* Calm Trust Cobalt (H: 255deg, restrained chroma) */
-  --cobalt-950: #0C213A;
-  --cobalt-900: #0D305A;
-  --cobalt-800: #11437C;
-  --cobalt-700: #1357A2;
-  --cobalt-600: #1F6ABF;
-  --cobalt-500: #387CCF;
-  --cobalt-400: #84B9FC;
-  --cobalt-300: #9FC9FE;
+  /* Linear Indigo Accent */
+  --indigo-950: #222544;
+  --indigo-900: #2E3361;
+  --indigo-800: #383E73;
+  --indigo-700: #4C57BE;
+  --indigo-600: #5B66CE;
+  --indigo-500: #717CE0;
+  --indigo-400: #ADB6FF;
+  --indigo-300: #C5CCFF;
 
-  /* Income: Soft Sage-Emerald (H: 155deg) */
-  --emerald-950: #0E2617;
-  --emerald-800: #1C4F32;
-  --emerald-600: #247C4C;
-  --emerald-400: #79C795;
+  /* Income: Muted Mint-Emerald */
+  --emerald-950: #11291D;
+  --emerald-800: #1D4B34;
+  --emerald-600: #268051;
+  --emerald-400: #6ED39D;
 
-  /* Expense: Muted Terracotta-Rose (H: 20deg) */
-  --rose-950: #351616;
-  --rose-800: #6C2D2F;
-  --rose-600: #AE3F46;
-  --rose-400: #F89C9C;
+  /* Expense: Muted Rose */
+  --rose-950: #371A1D;
+  --rose-800: #6D2F35;
+  --rose-600: #BD464F;
+  --rose-400: #FF9CA1;
 
-  /* Warning: Warm Honey-Amber (H: 78deg) */
-  --amber-950: #2B1E06;
-  --amber-800: #593E09;
-  --amber-600: #8E6308;
-  --amber-400: #E0B061;
+  /* Warning: Muted Amber */
+  --amber-950: #302611;
+  --amber-800: #5D481A;
+  --amber-600: #906A14;
+  --amber-400: #E8BF62;
 
   /* Tier 2: Semantic Role Tokens */
-  --color-bg-canvas: var(--slate-950);
-  --color-bg-surface: var(--slate-900);
-  --color-bg-elevated: var(--slate-850);
-  --color-bg-sunken: var(--slate-975);
-  --color-bg-hover: var(--slate-800);
+  --color-bg-canvas: var(--graphite-950);
+  --color-bg-surface: var(--graphite-900);
+  --color-bg-elevated: var(--graphite-850);
+  --color-bg-sunken: var(--graphite-975);
+  --color-bg-hover: var(--graphite-800);
 
-  --color-border-subtle: var(--slate-800);
-  --color-border-default: var(--slate-750);
-  --color-border-strong: var(--slate-700);
-  --color-separator: var(--slate-800);
+  --color-border-subtle: var(--graphite-750);
+  --color-border-default: var(--graphite-700);
+  --color-border-strong: var(--graphite-600);
+  --color-separator: var(--graphite-750);
 
-  --color-text-primary: var(--slate-50);
-  --color-text-secondary: var(--slate-300);
-  --color-text-muted: var(--slate-400);
-  --color-text-disabled: var(--slate-500);
-  --color-text-on-accent: var(--slate-50);
+  --color-text-primary: var(--graphite-100);
+  --color-text-secondary: var(--graphite-300);
+  --color-text-muted: var(--graphite-400);
+  --color-text-disabled: var(--graphite-500);
+  --color-text-on-accent: var(--graphite-50);
 
-  --color-accent-solid: var(--cobalt-600);
-  --color-accent-solid-hover: var(--cobalt-700);
-  --color-accent-subtle: var(--cobalt-950);
-  --color-accent-border: var(--cobalt-800);
-  --color-accent-text: var(--cobalt-400);
-  --color-ring: var(--cobalt-400);
+  --color-accent-solid: var(--indigo-600);
+  --color-accent-solid-hover: var(--indigo-700);
+  --color-accent-subtle: var(--indigo-950);
+  --color-accent-border: var(--indigo-800);
+  --color-accent-text: var(--indigo-400);
+  --color-ring: var(--indigo-400);
 
   --color-income-subtle: var(--emerald-950);
   --color-income-border: var(--emerald-800);
@@ -129,10 +131,10 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  --shadow-sm: 0 1px 2px rgba(4, 7, 12, 0.45);
-  --shadow-md: 0 4px 12px rgba(4, 7, 12, 0.48);
-  --shadow-lg: 0 10px 20px rgba(4, 7, 12, 0.55);
-  --shadow-xl: 0 20px 30px rgba(4, 7, 12, 0.62);
+  --shadow-sm: 0 1px 2px rgba(4, 5, 8, 0.45);
+  --shadow-md: 0 4px 12px rgba(4, 5, 8, 0.48);
+  --shadow-lg: 0 10px 20px rgba(4, 5, 8, 0.55);
+  --shadow-xl: 0 20px 30px rgba(4, 5, 8, 0.62);
 }
 
 html[lang="en"],
@@ -209,7 +211,7 @@ th {
   animation: slideUp 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Calm Wealth Slate Component Primitives */
+/* Linear Minimal Graphite Component Primitives */
 .btn-primary {
   background-color: var(--color-accent-solid);
   color: var(--color-text-on-accent);

@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {t.brandName}
                 </h1>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold border border-accent-border hidden xs:inline tabular-nums" dir="ltr">
-                  v2.1
+                  v2.2
                 </span>
               </div>
               <p className="text-[10px] sm:text-[11px] text-muted hidden 2xl:block">

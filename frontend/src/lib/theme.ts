@@ -1,5 +1,5 @@
 /**
- * Calm Wealth Slate central theme constants for ECharts, heatmap buckets,
+ * Linear Minimal Graphite central theme constants for ECharts, heatmap buckets,
  * and harmonized qualitative category swatches.
  *
  * Every value is derived from OKLCH ramps mapped to gamut-safe sRGB hexes
@@ -10,93 +10,93 @@ export const THEME_COLORS = {
   fontFamily: "'YekanBakh', 'Inter', system-ui, sans-serif",
 
   // Surfaces
-  bgSunken: '#04070C',
-  bgCanvas: '#080E15',
-  bgSurface: '#101821',
-  bgElevated: '#1A212B',
-  bgHover: '#232B35',
+  bgSunken: '#08090B',
+  bgCanvas: '#0E0F12',
+  bgSurface: '#16171C',
+  bgElevated: '#1F2028',
+  bgHover: '#262832',
 
   // Borders
-  borderSubtle: '#232B35',
-  borderDefault: '#303943',
-  borderStrong: '#5D6570',
-  separator: '#232B35',
+  borderSubtle: '#2B2D37',
+  borderDefault: '#383B47',
+  borderStrong: '#626572',
+  separator: '#2B2D37',
 
   // Text
-  textPrimary: '#F5F8FB',
-  textSecondary: '#CED5DE',
-  textMuted: '#AFB7C1',
-  textDisabled: '#717A84',
-  textOnAccent: '#F5F8FB',
+  textPrimary: '#F4F5F7',
+  textSecondary: '#CCD0D9',
+  textMuted: '#A9AEBA',
+  textDisabled: '#7C8190',
+  textOnAccent: '#F7F8FA',
 
-  // Primary Accent (Calm Trust Cobalt, H=255deg)
-  accentSolid: '#1F6ABF',
-  accentSolidHover: '#1357A2',
-  accentSubtle: '#0C213A',
-  accentBorder: '#11437C',
-  accentText: '#84B9FC',
-  accentMid: '#387CCF',
-  accentLight: '#9FC9FE',
+  // Primary Accent (Linear Indigo)
+  accentSolid: '#5B66CE',
+  accentSolidHover: '#4C57BE',
+  accentSubtle: '#222544',
+  accentBorder: '#383E73',
+  accentText: '#ADB6FF',
+  accentMid: '#717CE0',
+  accentLight: '#C5CCFF',
 
   // Semantic Status
-  incomeSubtle: '#0E2617',
-  incomeBorder: '#1C4F32',
-  incomeSolid: '#247C4C',
-  incomeText: '#79C795',
+  incomeSubtle: '#11291D',
+  incomeBorder: '#1D4B34',
+  incomeSolid: '#268051',
+  incomeText: '#6ED39D',
 
-  expenseSubtle: '#351616',
-  expenseBorder: '#6C2D2F',
-  expenseSolid: '#AE3F46',
-  expenseText: '#F89C9C',
+  expenseSubtle: '#371A1D',
+  expenseBorder: '#6D2F35',
+  expenseSolid: '#BD464F',
+  expenseText: '#FF9CA1',
 
-  warningSubtle: '#2B1E06',
-  warningBorder: '#593E09',
-  warningSolid: '#8E6308',
-  warningText: '#E0B061',
+  warningSubtle: '#302611',
+  warningBorder: '#5D481A',
+  warningSolid: '#906A14',
+  warningText: '#E8BF62',
 
   // Chart-specific semantic tokens
   chart: {
-    tooltipBg: '#101821',
-    tooltipBorder: '#303943',
-    tooltipText: '#F5F8FB',
-    axisLine: '#303943',
-    splitLine: '#1A212B',
-    idealLine: '#717A84',
-    actualLine: '#84B9FC',
-    actualAreaStart: 'rgba(132, 185, 252, 0.28)',
-    actualAreaEnd: 'rgba(132, 185, 252, 0.0)',
-    projectedLine: '#F89C9C',
-    sankeyIncomeNode: '#79C795',
-    sankeyAccountNode: '#387CCF',
-    sankeyExpenseNode: '#AE3F46',
+    tooltipBg: '#16171C',
+    tooltipBorder: '#383B47',
+    tooltipText: '#F4F5F7',
+    axisLine: '#383B47',
+    splitLine: '#1F2028',
+    idealLine: '#7C8190',
+    actualLine: '#ADB6FF',
+    actualAreaStart: 'rgba(173, 182, 255, 0.24)',
+    actualAreaEnd: 'rgba(173, 182, 255, 0.0)',
+    projectedLine: '#FF9CA1',
+    sankeyIncomeNode: '#6ED39D',
+    sankeyAccountNode: '#717CE0',
+    sankeyExpenseNode: '#BD464F',
   },
 
-  // 4-step Calm Cobalt intensity ramp for JalaliHeatmapChart (all text pairs >= 5.0:1 WCAG AA)
+  // 4-step Linear Indigo intensity ramp for JalaliHeatmapChart (all text pairs >= 4.66:1 WCAG AA)
   heatmap: {
     zero: {
-      bg: '#04070C',
-      border: '#232B35',
-      text: '#AFB7C1',
+      bg: '#0E0F12',
+      border: '#2B2D37',
+      text: '#A9AEBA',
     },
     low: {
-      bg: '#0C213A',
-      border: '#11437C',
-      text: '#9FC9FE',
+      bg: '#222544',
+      border: '#383E73',
+      text: '#C5CCFF',
     },
     moderate: {
-      bg: '#0D305A',
-      border: '#1357A2',
-      text: '#9FC9FE',
+      bg: '#2E3361',
+      border: '#4C57BE',
+      text: '#D5DAFF',
     },
     high: {
-      bg: '#1357A2',
-      border: '#387CCF',
-      text: '#F5F8FB',
+      bg: '#4C57BE',
+      border: '#717CE0',
+      text: '#F7F8FA',
     },
     peak: {
-      bg: '#1F6ABF',
-      border: '#84B9FC',
-      text: '#F5F8FB',
+      bg: '#5B66CE',
+      border: '#ADB6FF',
+      text: '#F7F8FA',
     },
   },
 } as const;
@@ -107,22 +107,22 @@ export interface CategorySwatchMeta {
 }
 
 /**
- * 12 harmonized, sRGB-safe, perceptually lightness-matched (OKLCH L ~ 0.77-0.78)
- * qualitative category colors. Every swatch passes >= 8.2:1 WCAG contrast on bgSurface.
+ * 12 harmonized, sRGB-safe, perceptually lightness-matched
+ * qualitative category colors. Every swatch passes >= 8.5:1 WCAG contrast on bgSurface.
  */
 export const CATEGORY_SWATCH_META: readonly CategorySwatchMeta[] = [
-  { name: 'Cobalt', hex: '#84B7F9' },
-  { name: 'Indigo', hex: '#A9ACF9' },
-  { name: 'Plum', hex: '#D29EE2' },
-  { name: 'Mauve', hex: '#E699C0' },
-  { name: 'Terracotta', hex: '#F29894' },
-  { name: 'Coral', hex: '#F09C7C' },
-  { name: 'Amber', hex: '#E0AE62' },
-  { name: 'Olive', hex: '#B9BE6D' },
-  { name: 'Sage', hex: '#7FC893' },
-  { name: 'Teal', hex: '#60C9BB' },
-  { name: 'Cerulean', hex: '#5AC4E1' },
-  { name: 'SlateBlue', hex: '#8FBADA' },
+  { name: 'Indigo', hex: '#ADB6FF' },
+  { name: 'Cobalt', hex: '#87B8FF' },
+  { name: 'Sky', hex: '#6BC5E8' },
+  { name: 'Teal', hex: '#62CCB8' },
+  { name: 'Mint', hex: '#6ED39D' },
+  { name: 'Olive', hex: '#B8C26E' },
+  { name: 'Amber', hex: '#E8BF62' },
+  { name: 'Coral', hex: '#F5A17D' },
+  { name: 'Rose', hex: '#FF9CA1' },
+  { name: 'Mauve', hex: '#EB9BC4' },
+  { name: 'Plum', hex: '#D2A2EA' },
+  { name: 'Lavender', hex: '#B8ADFA' },
 ] as const;
 
 export const CATEGORY_SWATCHES: readonly string[] = CATEGORY_SWATCH_META.map((s) => s.hex);

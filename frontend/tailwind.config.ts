@@ -71,7 +71,7 @@ const config: Config = {
           text: token('--color-warning-text'),
         },
 
-        // Backward-compatible aliases pointing to Calm Wealth Slate CSS variables
+        // Backward-compatible aliases pointing to Linear Minimal Graphite CSS variables
         background: token('--color-bg-canvas'),
         foreground: token('--color-text-primary'),
         card: {
