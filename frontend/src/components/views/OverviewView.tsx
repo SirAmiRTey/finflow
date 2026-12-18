@@ -1,15 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Wallet,
   ArrowUpRight,
   ArrowDownLeft,
-  ShieldCheck,
+  HandCoins,
   Calendar,
   CreditCard,
   Plus,
   ListFilter,
-  Trash2,
-  Pencil,
   PieChart,
   Flame,
 } from 'lucide-react';
@@ -18,17 +16,20 @@ import {
   AnalyticsOverviewDTO,
   BalanceSheetDTO,
   BudgetRunwayDTO,
+  CategoryDTO,
   CategoryDonutDTO,
   CumulativeBurnDTO,
+  DebtDTO,
   getRangePeriodLabel,
   TimeRange,
   TransactionDTO,
 } from '../../lib/api';
 import { formatDigits, formatKToman } from '../../lib/currency';
+import { getCurrentJalali, getDaysInJalaliMonth } from '../../lib/jalali';
 import { Language, translations } from '../../lib/i18n';
 import { CategoryDonutChart } from '../CategoryDonutChart';
 import { CumulativeBurnChart } from '../CumulativeBurnChart';
-import { CategoryBadge } from '../CategoryBadge';
+import { TransactionRowCard } from '../TransactionRowCard';
 import { isTransactionEditable } from './TransactionsView';
 
 export interface OverviewViewProps {
@@ -40,7 +41,10 @@ export interface OverviewViewProps {
   analyticsOverview: AnalyticsOverviewDTO | null;
   budgetRunway: BudgetRunwayDTO | null;
   paymentAccounts: AccountDTO[];
+  categories?: CategoryDTO[];
+  debts?: DebtDTO[];
   transactions: TransactionDTO[];
+  totalTransactionsCount?: number;
   categoryDonut: CategoryDonutDTO | null;
   cumulativeBurnData: CumulativeBurnDTO | null;
   onOpenAddAccount: () => void;
@@ -59,7 +63,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   analyticsOverview,
   budgetRunway,
   paymentAccounts,
+  categories = [],
+  debts = [],
   transactions,
+  totalTransactionsCount,
   categoryDonut,
   cumulativeBurnData,
   onOpenAddAccount,
@@ -73,7 +80,115 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const monthlyInflowKToman = analyticsOverview?.income_ktoman ?? 0;
   const monthlyOutflowKToman = analyticsOverview?.expense_ktoman ?? 0;
-  const isBalanced = balanceSheet?.is_balanced ?? true;
+  const netSavingsKToman = analyticsOverview?.net_savings_ktoman ?? 0;
+  const periodTxCount =
+    analyticsOverview?.transaction_count ?? totalTransactionsCount ?? transactions.length;
+  const viewAllCount =
+    totalTransactionsCount ?? analyticsOverview?.transaction_count ?? transactions.length;
+
+  const categoryById = useMemo(() => {
+    const map = new Map<string, CategoryDTO>();
+    for (const c of categories) {
+      map.set(c.id, c);
+    }
+    return map;
+  }, [categories]);
+
+  // Net Debts & Receivables (prefers balanceSheet totals when provided, otherwise derives from active debts)
+  const { totalReceivablesKToman, totalPayablesKToman, netDebtsKToman } = useMemo(() => {
+    const derivedReceivables = debts
+      .filter((d) => d.type === 'RECEIVABLE' && d.status !== 'SETTLED')
+      .reduce((sum, d) => sum + (d.remaining_amount_ktoman ?? 0), 0);
+    const derivedPayables = debts
+      .filter((d) => d.type === 'PAYABLE' && d.status !== 'SETTLED')
+      .reduce((sum, d) => sum + (d.remaining_amount_ktoman ?? 0), 0);
+
+    const receivables = balanceSheet?.total_receivables_ktoman ?? derivedReceivables;
+    const payables = balanceSheet?.total_payables_ktoman ?? derivedPayables;
+    return {
+      totalReceivablesKToman: receivables,
+      totalPayablesKToman: payables,
+      netDebtsKToman: receivables - payables,
+    };
+  }, [balanceSheet, debts]);
+
+  // Period Progress calculation (supports month, 7d, 30d, 1y, all)
+  const { elapsedDays, progressPct, elapsedPrimary, elapsedSecondary } = useMemo(() => {
+    if (range === 'month') {
+      const currentJ = getCurrentJalali();
+      const totalDays =
+        budgetRunway?.days_in_month ?? getDaysInJalaliMonth(selectedYear, selectedMonth);
+
+      let elapsed: number;
+      let progressDay: number;
+      if (selectedYear === currentJ.year && selectedMonth === currentJ.month) {
+        progressDay = Math.min(totalDays, Math.max(1, budgetRunway?.day_of_month ?? currentJ.day));
+        elapsed = progressDay;
+      } else if (
+        selectedYear < currentJ.year ||
+        (selectedYear === currentJ.year && selectedMonth < currentJ.month)
+      ) {
+        progressDay = totalDays;
+        elapsed = totalDays;
+      } else {
+        progressDay = 0;
+        elapsed = 1;
+      }
+
+      const daysLeft = Math.max(0, totalDays - progressDay);
+      const pct = Math.min(100, Math.max(0, Math.round((progressDay / Math.max(1, totalDays)) * 100)));
+      const dayText = t.periodDayProgress
+        .replace('{day}', formatDigits(progressDay, lang))
+        .replace('{total}', formatDigits(totalDays, lang));
+      const leftText =
+        daysLeft === 1
+          ? t.periodDayLeftSingle
+          : t.periodDaysLeft.replace('{left}', formatDigits(daysLeft, lang));
+
+      return {
+        elapsedDays: Math.max(1, elapsed),
+        progressPct: pct,
+        elapsedPrimary: dayText,
+        elapsedSecondary: leftText,
+      };
+    }
+
+    if (range === '7d') {
+      return {
+        elapsedDays: 7,
+        progressPct: 100,
+        elapsedPrimary: t.periodDaysSpan.replace('{days}', formatDigits(7, lang)),
+        elapsedSecondary: null as string | null,
+      };
+    }
+
+    if (range === '30d') {
+      return {
+        elapsedDays: 30,
+        progressPct: 100,
+        elapsedPrimary: t.periodDaysSpan.replace('{days}', formatDigits(30, lang)),
+        elapsedSecondary: null as string | null,
+      };
+    }
+
+    if (range === '1y') {
+      return {
+        elapsedDays: 365,
+        progressPct: 100,
+        elapsedPrimary: t.periodDaysSpan.replace('{days}', formatDigits(365, lang)),
+        elapsedSecondary: null as string | null,
+      };
+    }
+
+    return {
+      elapsedDays: 30,
+      progressPct: 100,
+      elapsedPrimary: t.periodFullHistory,
+      elapsedSecondary: null as string | null,
+    };
+  }, [range, selectedYear, selectedMonth, budgetRunway, lang, t]);
+
+  const dailyAvgSpendKToman = monthlyOutflowKToman / Math.max(1, elapsedDays);
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
@@ -97,7 +212,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
 
-        {/* KPI 2: Period Inflow (from /analytics/overview) */}
+        {/* KPI 2: Period Inflow */}
         <div className="card p-4 sm:p-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -114,14 +229,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-income-text tabular-nums" data-testid="monthly-inflow-value">
+            <div
+              className="text-2xl font-bold text-income-text tabular-nums"
+              data-testid="monthly-inflow-value"
+            >
               {formatKToman(monthlyInflowKToman, false, true, lang)}
             </div>
             <span className="text-[11px] text-muted">{t.monthlyInflowDesc}</span>
           </div>
         </div>
 
-        {/* KPI 3: Period Outflow (from /analytics/overview) */}
+        {/* KPI 3: Period Outflow */}
         <div className="card p-4 sm:p-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -138,43 +256,56 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-expense-text tabular-nums" data-testid="monthly-outflow-value">
+            <div
+              className="text-2xl font-bold text-expense-text tabular-nums"
+              data-testid="monthly-outflow-value"
+            >
               {formatKToman(monthlyOutflowKToman, false, true, lang)}
             </div>
             <span className="text-[11px] text-muted">{t.monthlyOutflowDesc}</span>
           </div>
         </div>
 
-        {/* KPI 4: Double-Entry Ledger Status */}
+        {/* KPI 4: Net Debts & Receivables */}
         <div className="card p-4 sm:p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-muted">{t.ledgerIntegrity}</span>
-            <div className="w-7 h-7 rounded-lg bg-accent-subtle border border-accent-border text-accent-text flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4" />
+            <span className="text-xs text-muted">{t.netDebtsReceivables}</span>
+            <div className="w-7 h-7 rounded-lg bg-warning-subtle border border-warning-border text-warning-text flex items-center justify-center">
+              <HandCoins className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-accent-text flex items-center gap-1.5 tabular-nums">
-              <span>{formatDigits('100%', lang)}</span>
-              <span className={`text-xs ${isBalanced ? 'text-muted' : 'text-expense-text'}`}>
-                {isBalanced ? t.balanced : t.imbalanced}
-              </span>
+            <div
+              data-testid="net-debts-value"
+              className={`text-2xl font-bold tabular-nums ${
+                netDebtsKToman > 0
+                  ? 'text-income-text'
+                  : netDebtsKToman < 0
+                  ? 'text-expense-text'
+                  : 'text-primary'
+              }`}
+            >
+              {netDebtsKToman > 0 ? '+' : ''}
+              {formatKToman(netDebtsKToman, false, true, lang)}
             </div>
-            <span className="text-[11px] text-muted">
-              Assets = Liabilities + Equity
+            <span
+              data-testid="net-debts-breakdown"
+              className="text-[11px] text-muted tabular-nums block truncate"
+              title={`${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, true, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, true, lang)}`}
+            >
+              {t.owedToYou}: {formatKToman(totalReceivablesKToman, false, false, lang)} • {t.youOwe}:{' '}
+              {formatKToman(totalPayablesKToman, false, false, lang)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Quick Runway & Period Alert Bar */}
-      <div className="card p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="space-y-1">
+      {/* Period Progress Card */}
+      <div className="card p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <Calendar className="w-5 h-5 text-accent-text" />
-            <h3 className="font-bold text-sm text-primary flex items-center gap-1.5">
-              <span>{t.jalaliPeriodTitle}</span>
-            </h3>
+            <Calendar className="w-4 h-4 text-accent-text shrink-0" />
+            <h3 className="font-bold text-sm text-primary">{t.periodProgressTitle}</h3>
             <span
               data-testid="overview-period-badge"
               className="text-xs px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold tabular-nums border border-accent-border"
@@ -182,51 +313,74 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {activePeriodLabel}
             </span>
           </div>
-          <p className="text-xs text-muted">{t.jalaliPeriodDesc}</p>
+
+          <div
+            data-testid="period-elapsed-indicator"
+            className="text-xs text-muted font-medium tabular-nums flex items-center flex-wrap gap-1.5"
+          >
+            <span>{elapsedPrimary}</span>
+            {elapsedSecondary && (
+              <>
+                <span aria-hidden="true">•</span>
+                <span>{elapsedSecondary}</span>
+              </>
+            )}
+            <span className="text-[11px] font-semibold text-accent-text ms-1">
+              {formatDigits(progressPct, lang)}%
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
-          {analyticsOverview && (
-            <>
-              <div>
-                <span className="text-muted block text-[10px]">{t.monthlyNetSavings}</span>
-                <span
-                  className={`font-bold tabular-nums ${
-                    analyticsOverview.net_savings_ktoman >= 0 ? 'text-income-text' : 'text-expense-text'
-                  }`}
-                >
-                  {formatKToman(analyticsOverview.net_savings_ktoman, false, true, lang)}
-                </span>
-              </div>
-              <div>
-                <span className="text-muted block text-[10px]">{t.monthlyTxCount}</span>
-                <span className="font-bold text-primary tabular-nums">
-                  {formatDigits(analyticsOverview.transaction_count, lang)}
-                </span>
-              </div>
-            </>
-          )}
-          {budgetRunway && (
-            <>
-              <div>
-                <span className="text-muted block text-[10px]">{t.daysRemaining}</span>
-                <span className="font-bold text-primary tabular-nums">
-                  {formatDigits(budgetRunway.days_remaining, lang)}{' '}
-                  {t.daysInMonth.replace('{total}', formatDigits(budgetRunway.days_in_month, lang))}
-                </span>
-              </div>
-              <div>
-                <span className="text-muted block text-[10px]">{t.burnVelocityIndex}</span>
-                <span
-                  className={`font-bold tabular-nums ${
-                    budgetRunway.burn_velocity_index > 1.05 ? 'text-expense-text' : 'text-income-text'
-                  }`}
-                >
-                  {formatDigits(budgetRunway.burn_velocity_index, lang)}
-                </span>
-              </div>
-            </>
-          )}
+        {/* Sleek Horizontal Period Progress Bar */}
+        <div
+          role="progressbar"
+          aria-label={t.periodProgressTitle}
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="w-full h-2 rounded-full bg-sunken border border-subtle overflow-hidden"
+        >
+          <div
+            className="h-full rounded-full bg-accent-solid transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        {/* 3 Clean Tabular Metrics */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div className="p-3 rounded-xl bg-elevated/60 border border-subtle flex items-center justify-between sm:block">
+            <span className="text-[11px] text-muted block">{t.periodNetSavings}</span>
+            <span
+              data-testid="period-net-savings-value"
+              className={`text-sm sm:text-base font-bold tabular-nums mt-0.5 block ${
+                netSavingsKToman >= 0 ? 'text-income-text' : 'text-expense-text'
+              }`}
+            >
+              {netSavingsKToman > 0 ? '+' : ''}
+              {formatKToman(netSavingsKToman, false, true, lang)}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-elevated/60 border border-subtle flex items-center justify-between sm:block">
+            <span className="text-[11px] text-muted block">{t.dailyAvgSpend}</span>
+            <span
+              data-testid="daily-avg-spend-value"
+              className="text-sm sm:text-base font-bold text-primary tabular-nums mt-0.5 block"
+            >
+              {formatKToman(dailyAvgSpendKToman, false, true, lang)}{' '}
+              <span className="text-[10px] font-normal text-muted">{t.dailyAvgPerDay}</span>
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-elevated/60 border border-subtle flex items-center justify-between sm:block">
+            <span className="text-[11px] text-muted block">{t.periodTxCount}</span>
+            <span
+              data-testid="period-tx-count-value"
+              className="text-sm sm:text-base font-bold text-primary tabular-nums mt-0.5 block"
+            >
+              {formatDigits(periodTxCount, lang)}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -274,7 +428,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
 
-        {/* Recent Transactions Table */}
+        {/* Recent Transactions List */}
         <div className="lg:col-span-2 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm text-primary flex items-center gap-2">
@@ -286,7 +440,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               onClick={onViewAllTransactions}
               className="text-xs text-accent-text hover:underline cursor-pointer tabular-nums"
             >
-              {t.viewAll} ({formatDigits(transactions.length, lang)})
+              {t.viewAll} ({formatDigits(viewAllCount, lang)})
             </button>
           </div>
 
@@ -297,62 +451,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               </div>
             ) : (
               <div className="divide-y divide-separator">
-                {transactions.slice(0, 6).map((tx) => {
-                  const editable = isTransactionEditable(tx, paymentAccounts);
-                  return (
-                    <div
-                      key={tx.id}
-                      className="p-3 sm:p-3.5 flex items-center justify-between hover:bg-hover/40 transition-colors gap-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <span className="text-[10px] sm:text-[11px] text-muted flex-shrink-0 tabular-nums">
-                          {formatDigits(tx.jalali_date, lang)}
-                        </span>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <span className="text-xs font-semibold text-primary block truncate">
-                            {tx.description}
-                          </span>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <CategoryBadge
-                              name={tx.category_name || (lang === 'fa' ? 'عمومی' : 'General')}
-                              icon={tx.category_icon}
-                              color={tx.category_color}
-                              size="sm"
-                              lang={lang}
-                            />
-                            <span className="text-[10px] text-muted">
-                              • {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                        <span className="text-xs font-bold text-primary tabular-nums">
-                          {formatKToman(tx.amount_ktoman, false, true, lang)}
-                        </span>
-                        {editable && (
-                          <button
-                            type="button"
-                            onClick={() => onEditTransaction(tx)}
-                            className="text-muted hover:text-accent-text p-1 rounded transition-colors cursor-pointer"
-                            title={t.editTxTooltip}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onDeleteTransaction(tx.id)}
-                          className="text-muted hover:text-expense-text p-1 rounded transition-colors cursor-pointer"
-                          title={t.deleteTxTooltip}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                {transactions.slice(0, 6).map((tx) => (
+                  <TransactionRowCard
+                    key={tx.id}
+                    transaction={tx}
+                    lang={lang}
+                    editable={isTransactionEditable(tx, paymentAccounts)}
+                    matchedCategory={tx.category_id ? categoryById.get(tx.category_id) : undefined}
+                    accounts={paymentAccounts}
+                    onEdit={onEditTransaction}
+                    onDelete={onDeleteTransaction}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -369,9 +479,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   <PieChart className="w-4 h-4 text-accent-text" />
                   <span>{t.donutTitle}</span>
                 </h4>
-                <span className="text-[10px] text-muted hidden sm:inline">
-                  {t.donutDesc}
-                </span>
+                <span className="text-[10px] text-muted hidden sm:inline">{t.donutDesc}</span>
               </div>
               <CategoryDonutChart
                 data={categoryDonut}
@@ -388,9 +496,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   <Flame className="w-4 h-4 text-accent-text" />
                   <span>{t.burnTitle}</span>
                 </h4>
-                <span className="text-[10px] text-muted hidden sm:inline">
-                  {t.burnDesc}
-                </span>
+                <span className="text-[10px] text-muted hidden sm:inline">{t.burnDesc}</span>
               </div>
               <CumulativeBurnChart data={cumulativeBurnData} lang={lang} />
             </div>

@@ -1,8 +1,8 @@
 import uuid
 from typing import List, Optional, Tuple
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Query
+from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.database import get_db
@@ -283,6 +283,7 @@ async def create_transaction(
 
 @router.get("/", response_model=List[TransactionRead])
 async def list_transactions(
+    response: Response,
     range: Optional[TimeRange] = Query(None, description="Time range filter"),
     year: Optional[int] = Query(None, description="Jalali Year"),
     month: Optional[int] = Query(None, description="Jalali Month"),
@@ -294,40 +295,60 @@ async def list_transactions(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    query = select(Transaction).options(
-        selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
-        selectinload(Transaction.category)
-    ).where(
+    conditions = [
         Transaction.user_id == current_user.id,
         Transaction.status != "VOIDED",
-    )
+    ]
 
     if range is not None:
         if range == "month" and month is not None and (month < 1 or month > 12):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ماه شمسی باید بین ۱ تا ۱۲ باشد.")
         start_d, end_d, _, _, _ = resolve_range_context(range, year, month)
         if start_d is not None:
-            query = query.where(Transaction.transaction_date >= start_d)
+            conditions.append(Transaction.transaction_date >= start_d)
         if end_d is not None:
-            query = query.where(Transaction.transaction_date <= end_d)
+            conditions.append(Transaction.transaction_date <= end_d)
     elif year and month:
         if month < 1 or month > 12:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ماه شمسی باید بین ۱ تا ۱۲ باشد.")
         start_d, end_d = get_jalali_month_range(year, month)
-        query = query.where(Transaction.transaction_date >= start_d, Transaction.transaction_date <= end_d)
+        conditions.append(Transaction.transaction_date >= start_d)
+        conditions.append(Transaction.transaction_date <= end_d)
     elif year:
-        query = query.where(Transaction.jalali_year == year)
+        conditions.append(Transaction.jalali_year == year)
 
     if category_id:
-        query = query.where(Transaction.category_id == category_id)
-
-    if account_id:
-        query = query.join(Transaction.ledger_entries).where(LedgerEntry.account_id == account_id).distinct()
+        conditions.append(Transaction.category_id == category_id)
 
     if search:
-        query = query.where(Transaction.description.ilike(f"%{search}%"))
+        conditions.append(Transaction.description.ilike(f"%{search}%"))
 
-    query = query.order_by(Transaction.transaction_date.desc(), Transaction.created_at.desc()).offset(offset).limit(limit)
+    count_query = select(func.count(distinct(Transaction.id))).where(*conditions)
+    query = (
+        select(Transaction)
+        .options(
+            selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
+            selectinload(Transaction.category),
+        )
+        .where(*conditions)
+    )
+
+    if account_id:
+        count_query = count_query.join(Transaction.ledger_entries).where(LedgerEntry.account_id == account_id)
+        query = query.join(Transaction.ledger_entries).where(LedgerEntry.account_id == account_id).distinct()
+
+    total_count = int((await db.execute(count_query)).scalar_one() or 0)
+    response.headers["X-Total-Count"] = str(total_count)
+
+    query = (
+        query.order_by(
+            Transaction.transaction_date.desc(),
+            Transaction.created_at.desc(),
+            Transaction.id.desc(),
+        )
+        .offset(offset)
+        .limit(limit)
+    )
     res = await db.execute(query)
     txs = res.scalars().all()
     return [serialize_transaction(tx) for tx in txs]

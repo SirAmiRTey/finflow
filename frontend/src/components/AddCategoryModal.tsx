@@ -45,6 +45,14 @@ const AVAILABLE_ICONS = [
   'circle-dollar-sign',
   'gamepad-2',
   'code',
+  'cigarette',
+  'fuel',
+  'bus',
+  'pill',
+  'shirt',
+  'dumbbell',
+  'book-open',
+  'zap',
 ];
 
 export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({

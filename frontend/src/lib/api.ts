@@ -166,8 +166,19 @@ export interface BalanceSheetDTO {
   net_income_ktoman: number;
   liquid_net_worth_irr: number;
   liquid_net_worth_ktoman: number;
+  total_receivables_ktoman?: number;
+  total_payables_ktoman?: number;
   is_balanced: boolean;
   discrepancy_irr: number;
+}
+
+export interface TransactionListResult extends Array<TransactionDTO> {
+  totalCount?: number;
+}
+
+export interface TransactionsPageDTO {
+  items: TransactionDTO[];
+  total: number;
 }
 
 export interface DebtDTO {
@@ -410,6 +421,60 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
+export interface TransactionsQueryParams {
+  year?: number;
+  month?: number;
+  limit?: number;
+  offset?: number;
+  range?: TimeRange;
+  search?: string;
+  category_id?: string;
+  account_id?: string;
+}
+
+async function fetchTransactionsWithMeta(
+  params?: TransactionsQueryParams
+): Promise<{ items: TransactionDTO[]; totalCount?: number }> {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('finflow_token') : null;
+  const query = buildQuery({
+    range: params?.range,
+    year: params?.year,
+    month: params?.month,
+    limit: params?.limit,
+    offset: params?.offset,
+    search: params?.search,
+    category_id: params?.category_id,
+    account_id: params?.account_id,
+  });
+
+  const response = await fetch(`${API_BASE}/transactions/${query}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('finflow:unauthorized'));
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new ApiError(
+      extractErrorMessage(errorData, response.status),
+      response.status,
+      (errorData as { detail?: unknown })?.detail
+    );
+  }
+
+  const rawTotal = response.headers.get('X-Total-Count');
+  const parsedTotal =
+    rawTotal !== null && rawTotal.trim() !== '' && Number.isFinite(Number(rawTotal))
+      ? Number(rawTotal)
+      : undefined;
+  const items = (await response.json()) as TransactionDTO[];
+  return { items, totalCount: parsedTotal };
+}
+
 export const api = {
   // Auth
   auth: {
@@ -451,15 +516,22 @@ export const api = {
   }) => request<CategoryDTO>('/categories/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Transactions
-  getTransactions: (params?: { year?: number; month?: number; limit?: number; range?: TimeRange }) =>
-    request<TransactionDTO[]>(
-      `/transactions/${buildQuery({
-        range: params?.range,
-        year: params?.year,
-        month: params?.month,
-        limit: params?.limit,
-      })}`
-    ),
+  getTransactions: async (params?: TransactionsQueryParams): Promise<TransactionListResult> => {
+    const { items, totalCount } = await fetchTransactionsWithMeta(params);
+    if (totalCount !== undefined) {
+      Object.defineProperty(items, 'totalCount', {
+        value: totalCount,
+        enumerable: false,
+        configurable: true,
+      });
+    }
+    return items;
+  },
+
+  getTransactionsPage: async (params?: TransactionsQueryParams): Promise<TransactionsPageDTO> => {
+    const { items, totalCount } = await fetchTransactionsWithMeta(params);
+    return { items, total: totalCount ?? items.length };
+  },
 
   createQuickEntry: (data: {
     amount_ktoman: number;

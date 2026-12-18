@@ -24,12 +24,14 @@ import {
   SankeyDTO,
   TimeRange,
   TransactionDTO,
+  TransactionListResult,
 } from './lib/api';
 import { formatDigits } from './lib/currency';
 import { getCurrentJalali } from './lib/jalali';
 import { Language, translations } from './lib/i18n';
 import { useAuthStore } from './store/useAuthStore';
 import { Navbar } from './components/layout/Navbar';
+import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { OverviewView } from './components/views/OverviewView';
 import { AnalyticsView } from './components/views/AnalyticsView';
 import { TransactionsView } from './components/views/TransactionsView';
@@ -98,6 +100,8 @@ export default function App() {
   const [accounts, setAccounts] = useState<AccountDTO[]>([]);
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [transactions, setTransactions] = useState<TransactionDTO[]>([]);
+  const [transactionsTotalCount, setTransactionsTotalCount] = useState<number | null>(null);
+  const [loadingMoreTransactions, setLoadingMoreTransactions] = useState<boolean>(false);
   const [balanceSheet, setBalanceSheet] = useState<BalanceSheetDTO | null>(null);
   const [analyticsOverview, setAnalyticsOverview] = useState<AnalyticsOverviewDTO | null>(null);
   const [debts, setDebts] = useState<DebtDTO[]>([]);
@@ -211,9 +215,15 @@ export default function App() {
         api.getCategoryDonut(queryYear, queryMonth, selectedRange).catch(() => null),
       ]);
 
+      const headerTotal =
+        typeof (txs as TransactionListResult)?.totalCount === 'number'
+          ? (txs as TransactionListResult).totalCount!
+          : null;
+
       setAccounts(accs);
       setCategories(cats);
       setTransactions(txs);
+      setTransactionsTotalCount(headerTotal);
       setBalanceSheet(sheet);
       setAnalyticsOverview(overview);
       setDebts(dList);
@@ -257,6 +267,38 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [isAuthenticated]);
 
+  const handleLoadMoreTransactions = useCallback(async () => {
+    if (!isAuthenticated || loadingMoreTransactions) return;
+    setLoadingMoreTransactions(true);
+    const queryYear = selectedRange === 'month' ? selectedYear : undefined;
+    const queryMonth = selectedRange === 'month' ? selectedMonth : undefined;
+    try {
+      const nextTxs = await api.getTransactions({
+        range: selectedRange,
+        year: queryYear,
+        month: queryMonth,
+        offset: transactions.length,
+        limit: 100,
+      });
+      const headerTotal =
+        typeof (nextTxs as TransactionListResult)?.totalCount === 'number'
+          ? (nextTxs as TransactionListResult).totalCount!
+          : null;
+      if (headerTotal !== null) {
+        setTransactionsTotalCount(headerTotal);
+      }
+      setTransactions((prev) => {
+        const existingIds = new Set(prev.map((item) => item.id));
+        const uniqueNext = nextTxs.filter((item) => !existingIds.has(item.id));
+        return [...prev, ...uniqueNext];
+      });
+    } catch (err) {
+      console.error('Error loading more transactions:', err);
+    } finally {
+      setLoadingMoreTransactions(false);
+    }
+  }, [isAuthenticated, loadingMoreTransactions, selectedRange, selectedYear, selectedMonth, transactions.length]);
+
   const handleDeleteTransaction = async (id: string) => {
     if (!window.confirm(t.confirmDeleteTx)) return;
     try {
@@ -272,6 +314,7 @@ export default function App() {
     setAccounts([]);
     setCategories([]);
     setTransactions([]);
+    setTransactionsTotalCount(null);
     setBalanceSheet(null);
     setAnalyticsOverview(null);
     setDebts([]);
@@ -302,11 +345,14 @@ export default function App() {
     );
   }
 
+  const resolvedTransactionsTotal =
+    transactionsTotalCount ?? analyticsOverview?.transaction_count ?? transactions.length;
+
   return (
     <div className="min-h-screen bg-canvas text-primary flex flex-col font-sans transition-colors">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 animate-fade-in">
+        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 animate-fade-in">
           <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0" />
           <span className="text-xs font-semibold">{toastMessage}</span>
         </div>
@@ -332,19 +378,19 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6">
-        {/* Navigation Tabs Bar */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 pb-24 md:pb-8 space-y-5 sm:space-y-6">
+        {/* Desktop Navigation Tabs Bar (md+) */}
         <div
           role="tablist"
           aria-label="Primary Navigation"
-          className="flex items-center gap-1.5 border-b border-separator pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-3 px-3 sm:mx-0 sm:px-0"
+          className="hidden md:flex flex-wrap items-center gap-1 lg:gap-1.5 border-b border-separator pb-2"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
-            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 lg:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -359,7 +405,7 @@ export default function App() {
             role="tab"
             aria-selected={activeTab === 'debts'}
             onClick={() => setActiveTab('debts')}
-            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 lg:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'debts'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -376,7 +422,7 @@ export default function App() {
             role="tab"
             aria-selected={activeTab === 'transactions'}
             onClick={() => setActiveTab('transactions')}
-            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 lg:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'transactions'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -384,7 +430,7 @@ export default function App() {
           >
             <ListFilter className="w-4 h-4" />
             <span className="tabular-nums">
-              {t.tabLedger} ({formatDigits(transactions.length, lang)})
+              {t.tabLedger} ({formatDigits(resolvedTransactionsTotal, lang)})
             </span>
           </button>
 
@@ -393,7 +439,7 @@ export default function App() {
             role="tab"
             aria-selected={activeTab === 'analytics'}
             onClick={() => setActiveTab('analytics')}
-            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 lg:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'analytics'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -408,7 +454,7 @@ export default function App() {
             role="tab"
             aria-selected={activeTab === 'accounts'}
             onClick={() => setActiveTab('accounts')}
-            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 lg:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'accounts'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -425,7 +471,7 @@ export default function App() {
             role="tab"
             aria-selected={activeTab === 'budgets'}
             onClick={() => setActiveTab('budgets')}
-            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-2.5 lg:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'budgets'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -447,7 +493,10 @@ export default function App() {
             analyticsOverview={analyticsOverview}
             budgetRunway={budgetRunway}
             paymentAccounts={paymentAccounts}
+            categories={categories}
+            debts={debts}
             transactions={transactions}
+            totalTransactionsCount={resolvedTransactionsTotal}
             categoryDonut={categoryDonut}
             cumulativeBurnData={cumulativeBurnData}
             onOpenAddAccount={() => setIsAddAccountOpen(true)}
@@ -492,6 +541,9 @@ export default function App() {
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
             transactions={transactions}
+            totalCount={resolvedTransactionsTotal}
+            loadingMore={loadingMoreTransactions}
+            onLoadMore={handleLoadMoreTransactions}
             accounts={accounts}
             categories={categories}
             searchQuery={searchQuery}
@@ -506,6 +558,7 @@ export default function App() {
           <AccountsView
             lang={lang}
             paymentAccounts={paymentAccounts}
+            balanceSheet={balanceSheet}
             onOpenAddAccount={() => setIsAddAccountOpen(true)}
             onNotify={showToast}
           />
@@ -642,8 +695,17 @@ export default function App() {
         lang={lang}
       />
 
+      {/* Mobile Bottom Navigation Bar (< md) */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
+        lang={lang}
+        accountsCount={paymentAccounts.length}
+      />
+
       {/* Calm Footer */}
-      <footer className="border-t border-separator py-4 px-6 text-center text-xs text-muted">
+      <footer className="border-t border-separator pt-4 pb-24 md:py-4 px-6 text-center text-xs text-muted">
         {t.footerText}
       </footer>
     </div>
