@@ -3,6 +3,7 @@ import ReactECharts from 'echarts-for-react';
 import { CategoryDonutDTO } from '../lib/api';
 import { formatDigits } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { THEME_COLORS, getCategoryFallbackColor } from '../lib/theme';
 
 interface CategoryDonutChartProps {
   data: CategoryDonutDTO;
@@ -28,7 +29,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
 
   if (!data || !data.series || data.series.length === 0) {
     return (
-      <div className="h-64 flex flex-col items-center justify-center text-muted-foreground text-xs gap-1">
+      <div className="h-64 flex flex-col items-center justify-center text-muted text-xs gap-1">
         <p>{t.noDonutData}</p>
       </div>
     );
@@ -42,10 +43,10 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'item',
-      backgroundColor: '#0D1424',
-      borderColor: '#1E2B45',
+      backgroundColor: THEME_COLORS.chart.tooltipBg,
+      borderColor: THEME_COLORS.chart.tooltipBorder,
       textStyle: {
-        color: '#F8FAFC',
+        color: THEME_COLORS.chart.tooltipText,
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
       },
       formatter: (p: any) => {
@@ -53,7 +54,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
         const unit = lang === 'fa' ? 'ک.ت' : 'k-Toman';
         return `<div dir="${dir}">
           <b>${p.name}</b><br/>
-          ${t.donutAmount}: <span style="color:#00F0FF;font-weight:bold">${formatDigits(p.value.toLocaleString('en-US'), lang)} ${unit}</span><br/>
+          ${t.donutAmount}: <span style="color:${THEME_COLORS.accentText};font-weight:bold">${formatDigits(p.value.toLocaleString('en-US'), lang)} ${unit}</span><br/>
           ${t.donutShare}: <b>${formatDigits(p.percent.toFixed(1), lang)}%</b>
         </div>`;
       },
@@ -65,7 +66,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
           bottom: 0,
           left: 'center',
           textStyle: {
-            color: '#8B9BB4',
+            color: THEME_COLORS.textMuted,
             fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
             fontSize: 10,
           },
@@ -77,7 +78,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
           left: lang === 'en' ? '68%' : 'auto',
           top: 'center',
           textStyle: {
-            color: '#8B9BB4',
+            color: THEME_COLORS.textMuted,
             fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
             fontSize: 11,
           },
@@ -92,7 +93,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 8,
-          borderColor: '#06080F',
+          borderColor: THEME_COLORS.bgCanvas,
           borderWidth: 3,
         },
         label: {
@@ -103,12 +104,12 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
             total: {
               fontSize: isMobile ? 14 : 16,
               fontWeight: 'bold',
-              color: '#F8FAFC',
+              color: THEME_COLORS.textPrimary,
               fontFamily: 'monospace',
             },
             sub: {
               fontSize: isMobile ? 9 : 10,
-              color: '#8B9BB4',
+              color: THEME_COLORS.textMuted,
               fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
               padding: [3, 0, 0, 0],
             },
@@ -118,7 +119,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
           name: item.name,
           value: item.value,
           categoryId: item.category_id ?? null,
-          itemStyle: { color: item.color },
+          itemStyle: { color: item.color || getCategoryFallbackColor(item.category_id || item.name) },
         })),
       },
     ],

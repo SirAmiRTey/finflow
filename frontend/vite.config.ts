@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'FinFlow',
         short_name: 'FinFlow',
         description: 'Self-hosted personal finance PWA with Persian Jalali calendar and k-Toman scaling',
-        theme_color: '#020617',
-        background_color: '#020617',
+        theme_color: '#080E15',
+        background_color: '#080E15',
         display: 'standalone',
         start_url: '/',
         icons: [

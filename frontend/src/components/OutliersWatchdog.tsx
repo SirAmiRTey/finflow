@@ -14,11 +14,11 @@ export const OutliersWatchdog: React.FC<OutliersWatchdogProps> = ({ outliers, la
 
   if (!outliers || outliers.length === 0) {
     return (
-      <div className="p-6 rounded-xl border border-dashed border-border/80 flex flex-col items-center justify-center text-center text-muted-foreground text-xs gap-2">
-        <div className="w-8 h-8 rounded-full bg-accent/15 text-accent flex items-center justify-center">
-          <ShieldCheck className="w-5 h-5 text-accent" />
+      <div className="p-6 rounded-xl border border-dashed border-default flex flex-col items-center justify-center text-center text-muted text-xs gap-2">
+        <div className="w-8 h-8 rounded-full bg-accent-subtle border border-accent-border text-accent-text flex items-center justify-center">
+          <ShieldCheck className="w-5 h-5 text-accent-text" />
         </div>
-        <p className="font-semibold text-foreground">{t.noOutliersTitle}</p>
+        <p className="font-semibold text-primary">{t.noOutliersTitle}</p>
         <span>{t.noOutliersDesc}</span>
       </div>
     );
@@ -29,20 +29,20 @@ export const OutliersWatchdog: React.FC<OutliersWatchdogProps> = ({ outliers, la
       {outliers.map((item) => (
         <div
           key={item.id}
-          className="p-4 rounded-xl bg-card border border-rose-500/30 hover:border-rose-500/60 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm"
+          className="p-4 rounded-xl bg-surface border border-expense-border hover:border-strong transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400">
+              <span className="p-1.5 rounded-lg bg-expense-subtle border border-expense-border text-expense-text">
                 <AlertTriangle className="w-4 h-4" />
               </span>
-              <h4 className="font-bold text-sm text-foreground">{item.title}</h4>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-bold border border-rose-500/30">
+              <h4 className="font-bold text-sm text-primary">{item.title}</h4>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-expense-subtle text-expense-text font-bold border border-expense-border">
                 {formatDigits(item.anomaly_multiplier, lang)} {t.anomalyMultiplier}
               </span>
             </div>
 
-            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <div className="flex items-center gap-4 text-xs text-muted">
               <span className="flex items-center gap-1">
                 <Tag className="w-3 h-3" />
                 <span>{item.category}</span>
@@ -51,7 +51,7 @@ export const OutliersWatchdog: React.FC<OutliersWatchdogProps> = ({ outliers, la
                 <Calendar className="w-3 h-3" />
                 <span>{formatDigits(item.jalali_date, lang)}</span>
               </span>
-              <span className="flex items-center gap-1 text-rose-400 font-semibold">
+              <span className="flex items-center gap-1 text-expense-text font-semibold">
                 <TrendingUp className="w-3 h-3" />
                 <span>{t.shareOfTotal}: {formatDigits(item.percentage_of_total, lang)}%</span>
               </span>
@@ -59,10 +59,10 @@ export const OutliersWatchdog: React.FC<OutliersWatchdogProps> = ({ outliers, la
           </div>
 
           <div className="text-left">
-            <span className="text-base font-bold font-mono text-rose-400 block">
+            <span className="text-base font-bold font-mono text-expense-text block">
               {formatKToman(item.amount_ktoman, false, true, lang)}
             </span>
-            <span className="text-[10px] text-muted-foreground">{t.anomalySpike}</span>
+            <span className="text-[10px] text-muted">{t.anomalySpike}</span>
           </div>
         </div>
       ))}

@@ -3,6 +3,7 @@ import ReactECharts from 'echarts-for-react';
 import { CumulativeBurnDTO } from '../lib/api';
 import { formatDigits } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { THEME_COLORS } from '../lib/theme';
 
 interface CumulativeBurnChartProps {
   data: CumulativeBurnDTO;
@@ -22,7 +23,7 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
   }, []);
 
   if (!data || !data.days) {
-    return <div className="text-xs text-muted-foreground">{t.noBurnData}</div>;
+    return <div className="text-xs text-muted">{t.noBurnData}</div>;
   }
 
   const unit = lang === 'fa' ? 'ک.ت' : 'k-Toman';
@@ -31,10 +32,10 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#0D1424',
-      borderColor: '#1E2B45',
+      backgroundColor: THEME_COLORS.chart.tooltipBg,
+      borderColor: THEME_COLORS.chart.tooltipBorder,
       textStyle: {
-        color: '#F8FAFC',
+        color: THEME_COLORS.chart.tooltipText,
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
       },
       formatter: (params: any[]) => {
@@ -54,7 +55,7 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     legend: {
       data: [t.actualSpendLegend, t.idealSpendLegend, t.projectedSpendLegend],
       textStyle: {
-        color: '#8B9BB4',
+        color: THEME_COLORS.textMuted,
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
         fontSize: isMobile ? 10 : 12,
       },
@@ -71,9 +72,9 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     xAxis: {
       type: 'category',
       data: data.days.map((d) => `${t.dayLabel} ${d}`),
-      axisLine: { lineStyle: { color: '#1E2B45' } },
+      axisLine: { lineStyle: { color: THEME_COLORS.chart.axisLine } },
       axisLabel: {
-        color: '#8B9BB4',
+        color: THEME_COLORS.textMuted,
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
         interval: isMobile ? 4 : 2,
         formatter: (v: string) => formatDigits(v.replace(/[^0-9]/g, ''), lang),
@@ -81,9 +82,9 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     },
     yAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#141D30' } },
+      splitLine: { lineStyle: { color: THEME_COLORS.chart.splitLine } },
       axisLabel: {
-        color: '#8B9BB4',
+        color: THEME_COLORS.textMuted,
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
         formatter: (v: number) => `${formatDigits(v, lang)} ${unit}`,
       },
@@ -94,8 +95,8 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
         type: 'line',
         smooth: true,
         data: data.actual_spend,
-        lineStyle: { color: '#00F0FF', width: 3 },
-        itemStyle: { color: '#00F0FF' },
+        lineStyle: { color: THEME_COLORS.chart.actualLine, width: 3 },
+        itemStyle: { color: THEME_COLORS.chart.actualLine },
         areaStyle: {
           color: {
             type: 'linear',
@@ -104,8 +105,8 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(0, 240, 255, 0.35)' },
-              { offset: 1, color: 'rgba(0, 240, 255, 0.0)' },
+              { offset: 0, color: THEME_COLORS.chart.actualAreaStart },
+              { offset: 1, color: THEME_COLORS.chart.actualAreaEnd },
             ],
           },
         },
@@ -114,13 +115,15 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
         name: t.idealSpendLegend,
         type: 'line',
         data: data.ideal_spend,
-        lineStyle: { color: '#475569', type: 'dashed', width: 2 },
+        lineStyle: { color: THEME_COLORS.chart.idealLine, type: 'dashed', width: 2 },
+        itemStyle: { color: THEME_COLORS.chart.idealLine },
       },
       {
         name: t.projectedSpendLegend,
         type: 'line',
         data: data.projected_spend,
-        lineStyle: { color: '#F43F5E', type: 'dotted', width: 2 },
+        lineStyle: { color: THEME_COLORS.chart.projectedLine, type: 'dotted', width: 2 },
+        itemStyle: { color: THEME_COLORS.chart.projectedLine },
       },
     ],
   };

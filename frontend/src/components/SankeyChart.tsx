@@ -3,6 +3,7 @@ import ReactECharts from 'echarts-for-react';
 import { SankeyDTO } from '../lib/api';
 import { formatDigits } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { THEME_COLORS } from '../lib/theme';
 
 interface SankeyChartProps {
   data: SankeyDTO;
@@ -14,22 +15,21 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
 
   if (!data || data.nodes.length === 0 || data.links.length === 0) {
     return (
-      <div className="h-64 sm:h-72 flex flex-col items-center justify-center text-muted-foreground text-xs gap-2">
+      <div className="h-64 sm:h-72 flex flex-col items-center justify-center text-muted text-xs gap-2">
         <p>{t.noSankeyData}</p>
-        <span className="text-[11px] text-muted-foreground/70">
+        <span className="text-[11px] text-muted/80">
           {t.noSankeyDataSub}
         </span>
       </div>
     );
   }
 
-  // 60-30-10 Cyber Cyan & Slate Architecture
   const coloredNodes = data.nodes.map((node) => {
-    let itemColor = '#0284C7'; // Tier 2: Accounts / Liquid Pools (Titanium Blue)
+    let itemColor: string = THEME_COLORS.chart.sankeyAccountNode;
     if (node.depth === 0) {
-      itemColor = '#00F0FF'; // Tier 1: Income / Inflows (Hyper Cyber Cyan)
+      itemColor = THEME_COLORS.chart.sankeyIncomeNode;
     } else if (node.depth === 2) {
-      itemColor = '#F43F5E'; // Tier 3: Expenses (Rose Coral)
+      itemColor = THEME_COLORS.chart.sankeyExpenseNode;
     }
     return {
       name: node.name,
@@ -45,19 +45,19 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
     tooltip: {
       trigger: 'item',
       triggerOn: 'mousemove',
-      backgroundColor: '#0D1424',
-      borderColor: '#1E2B45',
+      backgroundColor: THEME_COLORS.chart.tooltipBg,
+      borderColor: THEME_COLORS.chart.tooltipBorder,
       textStyle: {
-        color: '#F8FAFC',
+        color: THEME_COLORS.chart.tooltipText,
         fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
       },
       formatter: (params: any) => {
         const valFormatted = `${formatDigits(params.value.toLocaleString('en-US'), lang)} ${lang === 'fa' ? 'ک.ت' : 'k-Toman'}`;
         const dir = lang === 'fa' ? 'rtl' : 'ltr';
         if (params.dataType === 'edge') {
-          return `<div dir="${dir}"><b>${params.data.source}</b> ➔ <b>${params.data.target}</b><br/>${t.sankeyFlowAmount}: <span style="color:#00F0FF;font-weight:bold">${valFormatted}</span></div>`;
+          return `<div dir="${dir}"><b>${params.data.source}</b> ➔ <b>${params.data.target}</b><br/>${t.sankeyFlowAmount}: <span style="color:${THEME_COLORS.accentText};font-weight:bold">${valFormatted}</span></div>`;
         }
-        return `<div dir="${dir}"><b>${params.name}</b><br/>${t.sankeyVolume}: <span style="color:#00F0FF;font-weight:bold">${valFormatted}</span></div>`;
+        return `<div dir="${dir}"><b>${params.name}</b><br/>${t.sankeyVolume}: <span style="color:${THEME_COLORS.accentText};font-weight:bold">${valFormatted}</span></div>`;
       },
     },
     series: [
@@ -71,11 +71,11 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
         lineStyle: {
           color: 'gradient',
           curveness: 0.5,
-          opacity: 0.4,
+          opacity: 0.35,
         },
         label: {
           position: lang === 'fa' ? 'left' : 'right',
-          color: '#F8FAFC',
+          color: THEME_COLORS.textPrimary,
           fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
           fontSize: 11,
         },
