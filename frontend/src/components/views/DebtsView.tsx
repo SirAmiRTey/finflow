@@ -25,14 +25,14 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="font-bold text-sm sm:text-base text-foreground">{t.debtsSectionTitle}</h3>
-          <p className="text-xs text-muted-foreground">{t.debtsSectionDesc}</p>
+          <h3 className="font-bold text-sm sm:text-base text-primary">{t.debtsSectionTitle}</h3>
+          <p className="text-xs text-muted">{t.debtsSectionDesc}</p>
         </div>
 
         <button
           type="button"
           onClick={onOpenAddDebt}
-          className="btn-primary text-xs py-2 px-3 sm:px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
+          className="btn-primary text-xs py-2 px-3 sm:px-4 cursor-pointer flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
           <span>{t.addDebtBtn}</span>
@@ -40,7 +40,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       </div>
 
       {debts.length === 0 ? (
-        <div className="p-8 sm:p-12 text-center text-muted-foreground text-xs rounded-2xl border border-dashed border-border/80">
+        <div className="p-8 sm:p-12 text-center text-muted text-xs rounded-2xl border border-dashed border-default">
           {t.noDebts}
         </div>
       ) : (

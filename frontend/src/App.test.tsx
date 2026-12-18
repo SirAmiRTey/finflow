@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import App from './App';
 import { api } from './lib/api';
 import { useAuthStore } from './store/useAuthStore';
-import { getCurrentJalali } from './lib/jalali';
+import { getCurrentJalali, getTehranJalaliOffset } from './lib/jalali';
 
 vi.mock('echarts-for-react', () => ({
   default: ({ option, onEvents }: { option?: any; onEvents?: Record<string, (p: any) => void> }) => {
@@ -253,7 +253,7 @@ vi.mock('./lib/api', () => {
           slug: 'groceries',
           type: 'EXPENSE',
           icon: 'shopping-cart',
-          color: '#00F0FF',
+          color: '#84B7F9',
         },
         total_irr: 2500000,
         total_ktoman: 250,
@@ -529,7 +529,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
           name: 'Groceries & Market',
           value: 250,
           amount_irr: 2500000,
-          color: '#00F0FF',
+          color: '#84B7F9',
           percentage: 100,
         },
       ],
@@ -593,5 +593,124 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       expect(screen.getByText('Direct Outflow / Reimbursable')).toBeInTheDocument();
       expect(screen.getByText('Service Rendered / Income Accrual')).toBeInTheDocument();
     });
+  });
+
+  it('supports QuickEntryModal quick chips, Today/Yesterday date pills, and collapsible SMS Paste toggle', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('FinFlow')).toBeInTheDocument();
+    });
+
+    fireEvent.keyDown(window, { key: 'n', code: 'KeyN' });
+
+    await waitFor(() => {
+      expect(screen.getByText('Sub-3s Fast Transaction Entry')).toBeInTheDocument();
+    });
+
+    // Quick-add chips accumulate and Clear resets
+    fireEvent.click(screen.getByRole('button', { name: '+10' }));
+    fireEvent.click(screen.getByRole('button', { name: '+50' }));
+
+    const amountInput = screen.getByLabelText('Amount (k-Toman)') as HTMLInputElement;
+    expect(amountInput.value).toBe('60');
+    expect(screen.getByText(/60,000 Tomans/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(amountInput.value).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: '+100' }));
+
+    // 1-tap Yesterday pill updates active state and effective Jalali date
+    const yesterdayBtn = screen.getByRole('button', { name: 'Yesterday' });
+    fireEvent.click(yesterdayBtn);
+    expect(yesterdayBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Collapsible SMS Paste toggle reveals textarea and Parse & Fill
+    const smsToggleBtn = screen.getByRole('button', { name: /SMS Paste/i });
+    expect(screen.queryByText('Parse & Fill')).not.toBeInTheDocument();
+    fireEvent.click(smsToggleBtn);
+    expect(screen.getByText('Parse & Fill')).toBeInTheDocument();
+    fireEvent.click(smsToggleBtn);
+
+    // Submit posts with yesterday's Tehran Jalali date
+    fireEvent.click(screen.getByRole('button', { name: /Post to Double-Entry Ledger/i }));
+
+    await waitFor(() => {
+      expect(api.createQuickEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount_ktoman: 100,
+          type: 'EXPENSE',
+          account_id: 'acc-1',
+          date: getTehranJalaliOffset(-1).formatted,
+        })
+      );
+    });
+  });
+
+  it('orders CategoryTile grid in QuickEntryModal by usage in recentTransactions', async () => {
+    vi.mocked(api.getCategories).mockResolvedValue([
+      {
+        id: 'cat-1',
+        name: 'Groceries & Market',
+        slug: 'groceries',
+        type: 'EXPENSE',
+        icon: 'shopping-cart',
+        color: '#84B7F9',
+        is_system: true,
+      },
+      {
+        id: 'cat-2',
+        name: 'Transport & Snapp',
+        slug: 'transport',
+        type: 'EXPENSE',
+        icon: 'car',
+        color: '#7FC893',
+        is_system: true,
+      },
+    ]);
+
+    vi.mocked(api.getTransactions).mockResolvedValue([
+      {
+        ...SAMPLE_TX,
+        id: 'tx-t1',
+        category_id: 'cat-2',
+        category_name: 'Transport & Snapp',
+        category_icon: 'car',
+        category_color: '#7FC893',
+        description: 'Snapp Ride 1',
+      },
+      {
+        ...SAMPLE_TX,
+        id: 'tx-t2',
+        category_id: 'cat-2',
+        category_name: 'Transport & Snapp',
+        category_icon: 'car',
+        category_color: '#7FC893',
+        description: 'Snapp Ride 2',
+      },
+    ]);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Snapp Ride 1')).toBeInTheDocument();
+      expect(screen.getAllByText('Transport & Snapp').length).toBeGreaterThan(0);
+    });
+
+    fireEvent.keyDown(window, { key: 'n', code: 'KeyN' });
+
+    await waitFor(() => {
+      expect(screen.getByText('Sub-3s Fast Transaction Entry')).toBeInTheDocument();
+    });
+
+    const dialog = screen.getByRole('dialog');
+    const buttons = Array.from(dialog.querySelectorAll('button'));
+    const transportIdx = buttons.findIndex((b) => b.textContent?.includes('Transport & Snapp'));
+    const groceriesIdx = buttons.findIndex((b) => b.textContent?.includes('Groceries & Market'));
+
+    expect(transportIdx).toBeGreaterThan(-1);
+    expect(groceriesIdx).toBeGreaterThan(-1);
+    expect(transportIdx).toBeLessThan(groceriesIdx);
   });
 });

@@ -131,18 +131,20 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
+        className="w-full max-w-lg bg-surface border border-default rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
-          <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-            <HandCoins className="w-5 h-5 text-accent" />
+        <div className="px-6 py-4 border-b border-separator flex items-center justify-between bg-elevated/40 flex-shrink-0">
+          <h3 className="font-bold text-base text-primary flex items-center gap-2">
+            <HandCoins className="w-5 h-5 text-accent-text" />
             <span>{t.newDebtTitle}</span>
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+            aria-label={t.drillClose}
+            className="text-muted hover:text-primary p-1.5 rounded-lg hover:bg-hover cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -151,7 +153,7 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
           {error && (
-            <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -159,15 +161,15 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
 
           {/* Debt Classification: Receivable vs Payable */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.debtTypeLabel}</label>
+            <label className="text-xs font-semibold text-primary">{t.debtTypeLabel}</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setDebtType('RECEIVABLE')}
-                className={`py-2 px-3 text-xs font-bold rounded-lg border cursor-pointer flex items-center justify-center gap-1.5 transition-all ${
+                className={`py-2 px-3 text-xs font-bold rounded-lg border cursor-pointer flex items-center justify-center gap-1.5 transition-colors ${
                   isReceivable
-                    ? 'bg-accent/15 text-accent-light border-accent/40 shadow-sm'
-                    : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted/60'
+                    ? 'bg-accent-subtle text-accent-text border-accent-border shadow-sm'
+                    : 'bg-sunken text-muted border-subtle hover:text-primary'
                 }`}
               >
                 <ArrowDownLeft className="w-4 h-4" />
@@ -176,10 +178,10 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
               <button
                 type="button"
                 onClick={() => setDebtType('PAYABLE')}
-                className={`py-2 px-3 text-xs font-bold rounded-lg border cursor-pointer flex items-center justify-center gap-1.5 transition-all ${
+                className={`py-2 px-3 text-xs font-bold rounded-lg border cursor-pointer flex items-center justify-center gap-1.5 transition-colors ${
                   debtType === 'PAYABLE'
-                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/40 shadow-sm'
-                    : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted/60'
+                    ? 'bg-warning-subtle text-warning-text border-warning-border shadow-sm'
+                    : 'bg-sunken text-muted border-subtle hover:text-primary'
                 }`}
               >
                 <ArrowUpRight className="w-4 h-4" />
@@ -190,9 +192,9 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
 
           {/* Dual Origin Toggle (Only for Receivables) */}
           {isReceivable && (
-            <div className="p-3.5 rounded-xl bg-secondary/35 border border-border/60 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                <HelpCircle className="w-4 h-4 text-accent" />
+            <div className="p-3.5 rounded-xl bg-elevated/60 border border-subtle space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                <HelpCircle className="w-4 h-4 text-accent-text" />
                 <span>{t.originTypeLabel}</span>
               </div>
 
@@ -200,16 +202,16 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setOriginType('CASH_OUTFLOW')}
-                  className={`p-2.5 rounded-lg border text-start cursor-pointer transition-all ${
+                  className={`p-2.5 rounded-lg border text-start cursor-pointer transition-colors ${
                     originType === 'CASH_OUTFLOW'
-                      ? 'bg-accent/15 border-accent/60 text-foreground ring-1 ring-accent'
-                      : 'bg-secondary/40 border-border text-muted-foreground hover:bg-secondary/70'
+                      ? 'bg-accent-subtle border-accent-border text-primary ring-1 ring-accent-border'
+                      : 'bg-sunken border-subtle text-muted hover:bg-hover'
                   }`}
                 >
-                  <span className="text-xs font-bold block text-foreground">
+                  <span className="text-xs font-bold block text-primary">
                     {t.originCashOutflow}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block pt-0.5 leading-tight">
+                  <span className="text-[10px] text-muted block pt-0.5 leading-tight">
                     {t.originCashOutflowDesc}
                   </span>
                 </button>
@@ -217,16 +219,16 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setOriginType('SERVICE_INCOME')}
-                  className={`p-2.5 rounded-lg border text-start cursor-pointer transition-all ${
+                  className={`p-2.5 rounded-lg border text-start cursor-pointer transition-colors ${
                     originType === 'SERVICE_INCOME'
-                      ? 'bg-emerald-500/15 border-emerald-500/60 text-foreground ring-1 ring-emerald-500'
-                      : 'bg-secondary/40 border-border text-muted-foreground hover:bg-secondary/70'
+                      ? 'bg-income-subtle border-income-border text-primary ring-1 ring-income-border'
+                      : 'bg-sunken border-subtle text-muted hover:bg-hover'
                   }`}
                 >
-                  <span className="text-xs font-bold block text-emerald-400">
+                  <span className="text-xs font-bold block text-income-text">
                     {t.originServiceIncome}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block pt-0.5 leading-tight">
+                  <span className="text-[10px] text-muted block pt-0.5 leading-tight">
                     {t.originServiceIncomeDesc}
                   </span>
                 </button>
@@ -237,24 +239,24 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
           {/* Contact Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">{t.contactNameLabel}:</label>
+              <label className="text-xs font-semibold text-primary">{t.contactNameLabel}:</label>
               <input
                 type="text"
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
-                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 placeholder={lang === 'fa' ? 'مثال: امیرعلی، رضا کریمی...' : 'e.g. Amirali, Reza...'}
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">{t.contactPhoneLabel}:</label>
+              <label className="text-xs font-semibold text-primary">{t.contactPhoneLabel}:</label>
               <input
                 type="text"
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs font-mono text-foreground focus:outline-none"
+                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 placeholder="0912..."
               />
             </div>
@@ -262,31 +264,31 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
 
           {/* Principal Amount */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.debtAmountLabel}:</label>
+            <label className="text-xs font-semibold text-primary">{t.debtAmountLabel}:</label>
             <input
               type="number"
               step="any"
               value={amountKToman}
               onChange={(e) => setAmountKToman(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-sm font-mono text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="0"
               required
             />
-            <span className="text-[10px] text-muted-foreground block">{t.amountHelp}</span>
+            <span className="text-[10px] text-muted block">{t.amountHelp}</span>
           </div>
 
           {/* Mode-specific account/category selector */}
           {isServiceIncome ? (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">{t.incomeCategoryLabel}:</label>
+              <label className="text-xs font-semibold text-primary">{t.incomeCategoryLabel}:</label>
               <select
                 value={incomeCategoryId}
                 onChange={(e) => setIncomeCategoryId(e.target.value)}
-                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 required
               >
                 {incomeCategories.map((c) => (
-                  <option key={c.id} value={c.id} className="bg-card text-foreground">
+                  <option key={c.id} value={c.id} className="bg-surface text-primary">
                     {c.name}
                   </option>
                 ))}
@@ -294,15 +296,15 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
             </div>
           ) : (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">{t.sourceAccountLabel}:</label>
+              <label className="text-xs font-semibold text-primary">{t.sourceAccountLabel}:</label>
               <select
                 value={bankAccountId}
                 onChange={(e) => setBankAccountId(e.target.value)}
-                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 required
               >
                 {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id} className="bg-card text-foreground">
+                  <option key={acc.id} value={acc.id} className="bg-surface text-primary">
                     {acc.name} ({formatKToman(acc.balance_ktoman, false, true, lang)})
                   </option>
                 ))}
@@ -312,12 +314,12 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.noteField}:</label>
+            <label className="text-xs font-semibold text-primary">{t.noteField}:</label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder={lang === 'fa' ? 'توضیحات و بابت...' : 'Description, project details...'}
             />
           </div>
@@ -327,7 +329,7 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer shadow-glow flex items-center justify-center gap-2"
+              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>

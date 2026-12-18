@@ -102,18 +102,20 @@ export const SettleModal: React.FC<SettleModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
+        className="w-full max-w-md bg-surface border border-default rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
-          <h3 className="font-bold text-base text-foreground">
+        <div className="px-6 py-4 border-b border-separator flex items-center justify-between bg-elevated/40 flex-shrink-0">
+          <h3 className="font-bold text-base text-primary">
             {lang === 'fa'
               ? `تسویه ${isReceivable ? 'طلب از' : 'بدهی به'} ${debt.contact_name}`
               : `Settle ${isReceivable ? 'Receivable from' : 'Payable to'} ${debt.contact_name}`}
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/50 cursor-pointer"
+            aria-label={t.drillClose}
+            className="text-muted hover:text-primary p-1.5 rounded-lg hover:bg-hover cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -121,19 +123,19 @@ export const SettleModal: React.FC<SettleModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
           {error && (
-            <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {isServiceIncome && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1">
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
+            <div className="p-3 rounded-xl bg-income-subtle border border-income-border text-xs space-y-1">
+              <div className="flex items-center gap-1.5 text-income-text font-bold">
                 <Briefcase className="w-4 h-4 flex-shrink-0" />
                 <span>{t.serviceIncomeBadge}</span>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-[11px] text-secondary leading-relaxed">
                 {lang === 'fa'
                   ? `این مبلغ خودکار به عنوان درآمد در دسته «${debt.income_category_name || 'درآمد'}» شناسایی شده و به حساب بانکی انتخابی واریز می‌شود.`
                   : `This amount will be automatically recorded as income revenue under '${debt.income_category_name || 'Income'}' and deposited into the selected bank account.`}
@@ -141,35 +143,35 @@ export const SettleModal: React.FC<SettleModalProps> = ({
             </div>
           )}
 
-          <div className="p-3 rounded-lg bg-secondary/30 border border-border/60 flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">{t.remainingLabel}:</span>
-            <span className="font-bold font-mono text-foreground text-sm">
+          <div className="p-3 rounded-lg bg-elevated/60 border border-subtle flex items-center justify-between text-xs">
+            <span className="text-muted">{t.remainingLabel}:</span>
+            <span className="font-bold font-mono text-primary text-sm tabular-nums">
               {formatKToman(debt.remaining_amount_ktoman, false, true, lang)}
             </span>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.settleAmount}:</label>
+            <label className="text-xs font-semibold text-primary">{t.settleAmount}:</label>
             <input
               type="number"
               step="any"
               value={amountKToman}
               onChange={(e) => setAmountKToman(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-sm font-mono text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="0"
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.settleAccount}:</label>
+            <label className="text-xs font-semibold text-primary">{t.settleAccount}:</label>
             <select
               value={bankAccountId}
               onChange={(e) => setBankAccountId(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {accounts.map((acc) => (
-                <option key={acc.id} value={acc.id} className="bg-card text-foreground">
+                <option key={acc.id} value={acc.id} className="bg-surface text-primary">
                   {acc.name} ({formatKToman(acc.balance_ktoman, false, true, lang)})
                 </option>
               ))}
@@ -177,12 +179,12 @@ export const SettleModal: React.FC<SettleModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.noteField}:</label>
+            <label className="text-xs font-semibold text-primary">{t.noteField}:</label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder={t.notePlaceholder}
             />
           </div>
@@ -191,7 +193,7 @@ export const SettleModal: React.FC<SettleModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer shadow-glow flex items-center justify-center gap-2"
+              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>

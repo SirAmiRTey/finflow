@@ -274,10 +274,10 @@ export default function App() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col font-sans transition-colors">
+      <div className="min-h-screen bg-canvas text-primary flex flex-col font-sans transition-colors">
         {toastMessage && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-secondary border border-accent/40 text-foreground px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-accent flex-shrink-0" />
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0" />
             <span className="text-xs font-semibold">{toastMessage}</span>
           </div>
         )}
@@ -287,11 +287,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans transition-colors">
+    <div className="min-h-screen bg-canvas text-primary flex flex-col font-sans transition-colors">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-secondary border border-accent/40 text-foreground px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-accent flex-shrink-0" />
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 animate-fade-in">
+          <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0" />
           <span className="text-xs font-semibold">{toastMessage}</span>
         </div>
       )}
@@ -316,14 +316,14 @@ export default function App() {
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6">
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-1.5 border-b border-border/50 pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-3 px-3 sm:mx-0 sm:px-0">
+        <div className="flex items-center gap-1.5 border-b border-separator pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-3 px-3 sm:mx-0 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'overview'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
             }`}
           >
             <Wallet className="w-4 h-4" />
@@ -333,10 +333,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('analytics')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'analytics'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
             }`}
           >
             <BarChart3 className="w-4 h-4" />
@@ -346,10 +346,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('transactions')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'transactions'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
             }`}
           >
             <ListFilter className="w-4 h-4" />
@@ -361,10 +361,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('accounts')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'accounts'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
             }`}
           >
             <CreditCard className="w-4 h-4" />
@@ -376,10 +376,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('debts')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'debts'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
             }`}
           >
             <HandCoins className="w-4 h-4" />
@@ -391,10 +391,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('budgets')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'budgets'
-                ? 'bg-accent/15 text-accent border border-accent/40 shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
             }`}
           >
             <Flame className="w-4 h-4" />
@@ -501,6 +501,7 @@ export default function App() {
         }}
         accounts={paymentAccounts}
         categories={categories}
+        recentTransactions={transactions}
         lang={lang}
         onOpenAddCategory={() => setIsAddCategoryOpen(true)}
       />
@@ -592,8 +593,8 @@ export default function App() {
         lang={lang}
       />
 
-      {/* Luxury Footer */}
-      <footer className="border-t border-border/60 py-4 px-6 text-center text-xs text-muted-foreground">
+      {/* Calm Footer */}
+      <footer className="border-t border-separator py-4 px-6 text-center text-xs text-muted">
         {t.footerText}
       </footer>
     </div>

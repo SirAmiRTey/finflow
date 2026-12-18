@@ -89,17 +89,19 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
+        className="w-full max-w-md bg-surface border border-default rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
-          <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-accent" />
+        <div className="px-6 py-4 border-b border-separator flex items-center justify-between bg-elevated/40 flex-shrink-0">
+          <h3 className="font-bold text-base text-primary flex items-center gap-2">
+            <CreditCard className="w-5 h-5 text-accent-text" />
             <span>{t.newAccountTitle}</span>
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/50 cursor-pointer"
+            aria-label={t.drillClose}
+            className="text-muted hover:text-primary p-1.5 rounded-lg hover:bg-hover cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -107,22 +109,22 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
           {error && (
-            <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">{t.assetTypeLabel}</label>
+            <label className="text-xs font-semibold text-primary">{t.assetTypeLabel}</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setSubtype('BANK')}
-                className={`py-2 text-xs font-bold rounded-lg border cursor-pointer ${
+                className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
                   subtype === 'BANK'
-                    ? 'bg-accent/15 text-accent border-accent/40 shadow-sm'
-                    : 'bg-muted/40 text-muted-foreground border-border'
+                    ? 'bg-accent-subtle text-accent-text border-accent-border shadow-sm'
+                    : 'bg-sunken text-muted border-subtle hover:text-primary'
                 }`}
               >
                 {t.assetTypeBank}
@@ -130,10 +132,10 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSubtype('CASH')}
-                className={`py-2 text-xs font-bold rounded-lg border cursor-pointer ${
+                className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
                   subtype === 'CASH'
-                    ? 'bg-accent/15 text-accent border-accent/40 shadow-sm'
-                    : 'bg-muted/40 text-muted-foreground border-border'
+                    ? 'bg-accent-subtle text-accent-text border-accent-border shadow-sm'
+                    : 'bg-sunken text-muted border-subtle hover:text-primary'
                 }`}
               >
                 {t.assetTypeCash}
@@ -142,12 +144,12 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.accountName}:</label>
+            <label className="text-xs font-semibold text-primary">{t.accountName}:</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder={lang === 'fa' ? 'مثال: کارت اصلی، کیف نقدی گاوصندوق...' : 'e.g. Primary Debit, Safe Cash...'}
               required
             />
@@ -156,32 +158,32 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
           {subtype === 'BANK' && (
             <>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">{t.bankName}:</label>
+                <label className="text-xs font-semibold text-primary">{t.bankName}:</label>
                 <select
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
-                  className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                  className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <option value="PASARGAD" className="bg-card text-foreground">{lang === 'fa' ? 'بانک پاسارگاد (Vpod)' : 'Pasargad Bank'}</option>
-                  <option value="SAMAN" className="bg-card text-foreground">{lang === 'fa' ? 'بلوبانک / بانک سامان' : 'Blu / Saman Bank'}</option>
-                  <option value="MELLAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک ملت' : 'Mellat Bank'}</option>
-                  <option value="MELLI" className="bg-card text-foreground">{lang === 'fa' ? 'بانک ملی ایران' : 'Bank Melli'}</option>
-                  <option value="TEJARAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک تجارت' : 'Tejarat Bank'}</option>
-                  <option value="SADERAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک صادرات' : 'Saderat Bank'}</option>
-                  <option value="SEPAH" className="bg-card text-foreground">{lang === 'fa' ? 'بانک سپه' : 'Sepah Bank'}</option>
-                  <option value="RESALAT" className="bg-card text-foreground">{lang === 'fa' ? 'بانک رسالت' : 'Resalat Bank'}</option>
-                  <option value="OTHER" className="bg-card text-foreground">{lang === 'fa' ? 'سایر بانک‌ها' : 'Other Bank'}</option>
+                  <option value="PASARGAD" className="bg-surface text-primary">{lang === 'fa' ? 'بانک پاسارگاد (Vpod)' : 'Pasargad Bank'}</option>
+                  <option value="SAMAN" className="bg-surface text-primary">{lang === 'fa' ? 'بلوبانک / بانک سامان' : 'Blu / Saman Bank'}</option>
+                  <option value="MELLAT" className="bg-surface text-primary">{lang === 'fa' ? 'بانک ملت' : 'Mellat Bank'}</option>
+                  <option value="MELLI" className="bg-surface text-primary">{lang === 'fa' ? 'بانک ملی ایران' : 'Bank Melli'}</option>
+                  <option value="TEJARAT" className="bg-surface text-primary">{lang === 'fa' ? 'بانک تجارت' : 'Tejarat Bank'}</option>
+                  <option value="SADERAT" className="bg-surface text-primary">{lang === 'fa' ? 'بانک صادرات' : 'Saderat Bank'}</option>
+                  <option value="SEPAH" className="bg-surface text-primary">{lang === 'fa' ? 'بانک سپه' : 'Sepah Bank'}</option>
+                  <option value="RESALAT" className="bg-surface text-primary">{lang === 'fa' ? 'بانک رسالت' : 'Resalat Bank'}</option>
+                  <option value="OTHER" className="bg-surface text-primary">{lang === 'fa' ? 'سایر بانک‌ها' : 'Other Bank'}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">{t.cardLast4} (۱۶ رقم یا ۴ رقم):</label>
+                <label className="text-xs font-semibold text-primary">{t.cardLast4} (۱۶ رقم یا ۴ رقم):</label>
                 <input
                   type="text"
                   maxLength={19}
                   value={cardNumber}
                   onChange={(e) => setCardNumber(e.target.value)}
-                  className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs font-mono text-foreground focus:outline-none text-left dir-ltr"
+                  className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring text-left dir-ltr"
                   placeholder="5022 2910 1234 5678"
                 />
               </div>
@@ -189,23 +191,23 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.initialBalance}:</label>
+            <label className="text-xs font-semibold text-primary">{t.initialBalance}:</label>
             <input
               type="number"
               step="any"
               value={initialBalanceKToman}
               onChange={(e) => setInitialBalanceKToman(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-sm font-mono text-foreground focus:outline-none text-left dir-ltr"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring text-left dir-ltr"
               placeholder="0"
             />
-            <span className="text-[10px] text-muted-foreground block">{t.amountHelp}</span>
+            <span className="text-[10px] text-muted block">{t.amountHelp}</span>
           </div>
 
           <div className="pt-2 flex items-center gap-3">
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer shadow-glow flex items-center justify-center gap-2"
+              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>

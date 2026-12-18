@@ -98,13 +98,13 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-card border border-border/80 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
+        className="w-full max-w-md bg-surface border border-default rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between bg-secondary/30 flex-shrink-0">
-          <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-            <PlusCircle className="w-5 h-5 text-accent" />
+        <div className="px-6 py-4 border-b border-separator flex items-center justify-between bg-elevated/40 flex-shrink-0">
+          <h3 className="font-bold text-base text-primary flex items-center gap-2">
+            <PlusCircle className="w-5 h-5 text-accent-text" />
             <span>
               {lang === 'fa'
                 ? `افزایش مبلغ بدهی / طلب ${debt.contact_name}`
@@ -112,8 +112,10 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
             </span>
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+            aria-label={t.drillClose}
+            className="text-muted hover:text-primary p-1.5 rounded-lg hover:bg-hover cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -122,27 +124,27 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
           {error && (
-            <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Current Debt Status Banner */}
-          <div className="p-3.5 rounded-xl bg-secondary/30 border border-border/60 space-y-2 text-xs">
+          <div className="p-3.5 rounded-xl bg-elevated/60 border border-subtle space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">{t.remainingLabel}:</span>
-              <span className="font-bold font-mono text-foreground text-sm">
+              <span className="text-muted">{t.remainingLabel}:</span>
+              <span className="font-bold font-mono text-primary text-sm tabular-nums">
                 {formatKToman(debt.remaining_amount_ktoman, false, true, lang)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-muted-foreground">
+            <div className="flex items-center justify-between text-muted">
               <span>{t.totalLabel}:</span>
-              <span className="font-mono">{formatKToman(debt.total_amount_ktoman, false, true, lang)}</span>
+              <span className="font-mono tabular-nums">{formatKToman(debt.total_amount_ktoman, false, true, lang)}</span>
             </div>
-            <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px]">
-              <span className="text-muted-foreground">{t.originTypeLabel}:</span>
-              <span className="font-semibold text-accent-light">
+            <div className="flex items-center justify-between pt-1 border-t border-separator text-[11px]">
+              <span className="text-muted">{t.originTypeLabel}:</span>
+              <span className="font-semibold text-accent-text">
                 {isCashOutflow ? t.directOutflowBadge : t.serviceIncomeBadge}
               </span>
             </div>
@@ -150,43 +152,43 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
 
           {/* Additional Amount */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.additionalAmount}:</label>
+            <label className="text-xs font-semibold text-primary">{t.additionalAmount}:</label>
             <input
               type="number"
               step="any"
               value={additionalAmountKToman}
               onChange={(e) => setAdditionalAmountKToman(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-sm font-mono text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="e.g. 500"
               required
             />
-            <span className="text-[10px] text-muted-foreground block">{t.amountHelp}</span>
+            <span className="text-[10px] text-muted block">{t.amountHelp}</span>
           </div>
 
           {/* Bank Account Selection (if cash outflow) or Service Explanation */}
           {isCashOutflow ? (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">{t.fundingSource}:</label>
+              <label className="text-xs font-semibold text-primary">{t.fundingSource}:</label>
               <select
                 value={bankAccountId}
                 onChange={(e) => setBankAccountId(e.target.value)}
-                className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 required
               >
                 {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id} className="bg-card text-foreground">
+                  <option key={acc.id} value={acc.id} className="bg-surface text-primary">
                     {acc.name} ({formatKToman(acc.balance_ktoman, false, true, lang)})
                   </option>
                 ))}
               </select>
             </div>
           ) : (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1">
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
+            <div className="p-3 rounded-xl bg-income-subtle border border-income-border text-xs space-y-1">
+              <div className="flex items-center gap-1.5 text-income-text font-bold">
                 <Briefcase className="w-4 h-4 flex-shrink-0" />
                 <span>{t.serviceIncomeBadge}</span>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-[11px] text-secondary leading-relaxed">
                 {lang === 'fa'
                   ? 'این افزایش به صورت تعهد دریافت خدمات ثبت می‌شود و وجهی از حساب بانکی شما کسر نخواهد شد.'
                   : 'This top-up increases service accrual receivable with zero immediate bank outflow.'}
@@ -196,32 +198,32 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">{t.noteField}:</label>
+            <label className="text-xs font-semibold text-primary">{t.noteField}:</label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-secondary/60 border border-border focus:border-accent rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder={lang === 'fa' ? 'علت افزایش وام یا خرید جدید...' : 'Reason for top-up or extra items...'}
             />
           </div>
 
           {/* Projected Totals Preview */}
           {additionalAmt > 0 && (
-            <div className="p-3 rounded-xl bg-accent/10 border border-accent/30 space-y-1 text-xs">
-              <div className="flex items-center gap-1.5 text-accent-light font-bold">
+            <div className="p-3 rounded-xl bg-accent-subtle border border-accent-border space-y-1 text-xs">
+              <div className="flex items-center gap-1.5 text-accent-text font-bold">
                 <TrendingUp className="w-4 h-4" />
                 <span>{t.newTotalRemaining}:</span>
               </div>
               <div className="flex items-center justify-between pt-1">
-                <span className="text-muted-foreground">{t.totalLabel}:</span>
-                <span className="font-mono font-bold text-foreground">
+                <span className="text-muted">{t.totalLabel}:</span>
+                <span className="font-mono font-bold text-primary tabular-nums">
                   {formatKToman(newTotal, false, true, lang)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t.remainingLabel}:</span>
-                <span className="font-mono font-bold text-accent-light">
+                <span className="text-muted">{t.remainingLabel}:</span>
+                <span className="font-mono font-bold text-accent-text tabular-nums">
                   {formatKToman(newRemaining, false, true, lang)}
                 </span>
               </div>
@@ -233,7 +235,7 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer shadow-glow flex items-center justify-center gap-2"
+              className="flex-1 btn-primary text-xs py-2.5 cursor-pointer flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>

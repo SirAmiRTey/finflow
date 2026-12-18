@@ -48,8 +48,8 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-bold text-sm sm:text-base text-foreground">{t.accountsSectionTitle}</h3>
-          <p className="text-xs text-muted-foreground">{t.accountsSectionDesc}</p>
+          <h3 className="font-bold text-sm sm:text-base text-primary">{t.accountsSectionTitle}</h3>
+          <p className="text-xs text-muted">{t.accountsSectionDesc}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -57,12 +57,12 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
             type="button"
             onClick={handleVerifyLedger}
             disabled={verifying}
-            className="btn-secondary text-xs py-2 px-3 cursor-pointer flex items-center gap-1.5 border border-border hover:border-accent/40"
+            className="btn-secondary text-xs py-2 px-3 cursor-pointer flex items-center gap-1.5"
           >
             {verifying ? (
-              <Loader2 className="w-4 h-4 animate-spin text-accent" />
+              <Loader2 className="w-4 h-4 animate-spin text-accent-text" />
             ) : (
-              <ShieldCheck className="w-4 h-4 text-accent" />
+              <ShieldCheck className="w-4 h-4 text-accent-text" />
             )}
             <span>{t.ledgerIntegrity}</span>
           </button>
@@ -70,7 +70,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
           <button
             type="button"
             onClick={onOpenAddAccount}
-            className="btn-primary text-xs py-2 px-3 sm:px-4 cursor-pointer flex items-center gap-1.5 shadow-glow"
+            className="btn-primary text-xs py-2 px-3 sm:px-4 cursor-pointer flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             <span>{t.addAccountBtn}</span>
@@ -82,8 +82,8 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
             verifyResult.is_valid
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-income-subtle border-income-border text-income-text'
+              : 'bg-expense-subtle border-expense-border text-expense-text'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -96,7 +96,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
               {verifyResult.is_valid ? t.balanced : t.imbalanced} — {verifyResult.message}
             </span>
           </div>
-          <span className="font-mono text-[11px]">
+          <span className="font-mono text-[11px] tabular-nums">
             {formatDigits(verifyResult.total_transactions_verified, lang)} {t.txCount}
           </span>
         </div>

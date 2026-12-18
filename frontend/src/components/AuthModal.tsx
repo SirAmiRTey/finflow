@@ -100,7 +100,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClick={() => onClose?.()}
     >
       <div
-        className="relative w-full max-w-md bg-card border border-border/80 rounded-2xl p-6 sm:p-8 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up sm:animate-none"
+        className="relative w-full max-w-md bg-surface border border-default rounded-2xl p-6 sm:p-8 shadow-xl max-h-[92vh] overflow-y-auto animate-slide-up sm:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
         {onClose && (
@@ -108,7 +108,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t.drillClose}
-            className="absolute top-4 end-4 w-8 h-8 rounded-lg bg-secondary/70 hover:bg-secondary border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="absolute top-4 end-4 w-8 h-8 rounded-lg bg-elevated hover:bg-hover border border-default flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -116,29 +116,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-accent/15 border border-accent/30 mb-3 text-accent">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-accent-subtle border border-accent-border mb-3 text-accent-text">
             <Sparkles className="w-6 h-6" />
           </div>
-          <h2 id="auth-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          <h2 id="auth-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
             {isSignUp ? t.authCreateAccountTitle : t.authWelcomeBack}
           </h2>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-muted mt-1">
             {isSignUp ? t.authSubtitleSignUp : t.authSubtitleSignIn}
           </p>
         </div>
 
         {/* Mode Toggle */}
-        <div className="grid grid-cols-2 p-1 bg-background/80 rounded-xl border border-border mb-5">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-sunken rounded-xl border border-subtle mb-5">
           <button
             type="button"
             onClick={() => {
               setIsSignUp(false);
               setErrorMsg(null);
             }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
               !isSignUp
-                ? 'bg-accent text-slate-950 font-bold shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border font-bold shadow-sm'
+                : 'text-muted hover:text-primary border border-transparent'
             }`}
           >
             {t.authSignIn}
@@ -149,10 +149,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               setIsSignUp(true);
               setErrorMsg(null);
             }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
               isSignUp
-                ? 'bg-accent text-slate-950 font-bold shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border font-bold shadow-sm'
+                : 'text-muted hover:text-primary border border-transparent'
             }`}
           >
             {t.authSignUp}
@@ -160,7 +160,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-lg bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -170,56 +170,56 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {isSignUp ? (
             <>
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-foreground">{t.authFullNameLabel}</label>
+                <label className="block text-xs font-semibold text-primary">{t.authFullNameLabel}</label>
                 <div className="relative">
-                  <UserIcon className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <UserIcon className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder={t.authFullNamePlaceholder}
-                    className="w-full bg-background border border-border focus:border-accent rounded-lg ps-9 pe-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none transition-colors"
+                    className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg ps-9 pe-3 py-2.5 text-sm text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-foreground">{t.authEmailLabel}</label>
+                <label className="block text-xs font-semibold text-primary">{t.authEmailLabel}</label>
                 <div className="relative">
-                  <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t.authEmailPlaceholder}
-                    className="w-full bg-background border border-border focus:border-accent rounded-lg ps-9 pe-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none transition-colors text-left dir-ltr"
+                    className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg ps-9 pe-3 py-2.5 text-sm text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors text-left dir-ltr"
                   />
                 </div>
               </div>
             </>
           ) : (
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-foreground">{t.authIdentifierLabel}</label>
+              <label className="block text-xs font-semibold text-primary">{t.authIdentifierLabel}</label>
               <div className="relative">
-                <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                 <input
                   type="text"
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder={t.authIdentifierPlaceholder}
-                  className="w-full bg-background border border-border focus:border-accent rounded-lg ps-9 pe-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none transition-colors text-left dir-ltr"
+                  className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg ps-9 pe-3 py-2.5 text-sm text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors text-left dir-ltr"
                 />
               </div>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-foreground">{t.authPasswordLabel}</label>
+            <label className="block text-xs font-semibold text-primary">{t.authPasswordLabel}</label>
             <div className="relative">
-              <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
               <input
                 type="password"
                 required
@@ -227,7 +227,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t.authPasswordPlaceholder}
-                className="w-full bg-background border border-border focus:border-accent rounded-lg ps-9 pe-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none transition-colors text-left dir-ltr"
+                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg ps-9 pe-3 py-2.5 text-sm text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors text-left dir-ltr"
               />
             </div>
           </div>
@@ -235,7 +235,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full btn-primary py-3 text-sm font-bold flex items-center justify-center gap-2 shadow-glow disabled:opacity-50"
+            className="w-full btn-primary py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {isSubmitting ? (
               <>
@@ -251,8 +251,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-border/60 flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+        <div className="mt-6 pt-4 border-t border-separator flex items-center justify-center gap-2 text-[11px] text-muted">
+          <ShieldCheck className="w-3.5 h-3.5 text-income-text flex-shrink-0" />
           <span>{t.authSelfHostedBadge}</span>
         </div>
       </div>
