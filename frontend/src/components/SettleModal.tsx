@@ -145,7 +145,7 @@ export const SettleModal: React.FC<SettleModalProps> = ({
 
           <div className="p-3 rounded-lg bg-elevated/60 border border-subtle flex items-center justify-between text-xs">
             <span className="text-muted">{t.remainingLabel}:</span>
-            <span className="font-bold font-mono text-primary text-sm tabular-nums">
+            <span className="font-bold text-primary text-sm tabular-nums">
               {formatKToman(debt.remaining_amount_ktoman, false, true, lang)}
             </span>
           </div>
@@ -157,7 +157,7 @@ export const SettleModal: React.FC<SettleModalProps> = ({
               step="any"
               value={amountKToman}
               onChange={(e) => setAmountKToman(e.target.value)}
-              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm tabular-nums text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="0"
               required
             />

@@ -18,6 +18,17 @@ export interface Translations {
   refreshTooltip: string;
   periodLabel: string;
   liquidNetWorthBadge: string;
+  range7d: string;
+  range30d: string;
+  rangeMonth: string;
+  range1y: string;
+  rangeAll: string;
+  range7dLabel: string;
+  range30dLabel: string;
+  range1yLabel: string;
+  rangeAllLabel: string;
+  prevMonth: string;
+  nextMonth: string;
 
   // KPIs
   liquidNetWorth: string;
@@ -335,12 +346,12 @@ export const translations: Record<Language, Translations> = {
     // Brand & Nav
     brandName: 'FinFlow',
     brandTagline: 'Executive Wealth & Double-Entry Ledger OS',
-    tabOverview: 'Executive Overview',
-    tabLedger: 'Double-Entry Journal',
-    tabAnalytics: 'Visual Intelligence',
-    tabAccounts: 'Bank Cards & Accounts',
-    tabDebts: 'Debts & Loans Ledger',
-    tabBudgets: 'Runway & Budgets',
+    tabOverview: 'Overview',
+    tabLedger: 'Transactions',
+    tabAnalytics: 'Analytics',
+    tabAccounts: 'Accounts',
+    tabDebts: 'Debts',
+    tabBudgets: 'Budgets',
     quickEntryBtn: 'Fast Entry',
     quickEntryShortcut: 'Press N',
 
@@ -349,6 +360,17 @@ export const translations: Record<Language, Translations> = {
     refreshTooltip: 'Reload Live Data',
     periodLabel: 'Solar Period',
     liquidNetWorthBadge: 'Liquid Net Worth',
+    range7d: '7D',
+    range30d: '30D',
+    rangeMonth: 'Month',
+    range1y: '1Y',
+    rangeAll: 'All',
+    range7dLabel: 'Last 7 Days',
+    range30dLabel: 'Last 30 Days',
+    range1yLabel: 'Last 1 Year',
+    rangeAllLabel: 'All Time',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
 
     // KPIs
     liquidNetWorth: 'Liquid Net Worth',
@@ -664,12 +686,12 @@ export const translations: Record<Language, Translations> = {
     // Brand & Nav
     brandName: 'فین‌فلو',
     brandTagline: 'سیستم جامع مدیریت دارایی و ثروت با لجر دوطرفه',
-    tabOverview: 'پیش‌خوان و تراز کلی',
-    tabLedger: 'دفتر روزنامه تراکنش‌ها',
-    tabAnalytics: 'تحلیل‌ها و ۵ نمودار بصری',
-    tabAccounts: 'کارت‌ها و حساب‌های بانکی',
-    tabDebts: 'دفتر قرض و طلب',
-    tabBudgets: 'سوخت و بودجه‌بندی',
+    tabOverview: 'پیشخوان',
+    tabLedger: 'تراکنش‌ها',
+    tabAnalytics: 'تحلیل‌ها',
+    tabAccounts: 'حساب‌ها',
+    tabDebts: 'دفتر قرض',
+    tabBudgets: 'بودجه',
     quickEntryBtn: 'ثبت سریع',
     quickEntryShortcut: 'کلید N',
 
@@ -678,6 +700,17 @@ export const translations: Record<Language, Translations> = {
     refreshTooltip: 'بارگذاری مجدد اطلاعات',
     periodLabel: 'دوره شمسی',
     liquidNetWorthBadge: 'ثروت نقد (Net Worth)',
+    range7d: '۷ روز',
+    range30d: '۳۰ روز',
+    rangeMonth: 'ماهانه',
+    range1y: '۱ سال',
+    rangeAll: 'همه',
+    range7dLabel: '۷ روز گذشته',
+    range30dLabel: '۳۰ روز گذشته',
+    range1yLabel: '۱ سال گذشته',
+    rangeAllLabel: 'کل دوره',
+    prevMonth: 'ماه قبل',
+    nextMonth: 'ماه بعد',
 
     // KPIs
     liquidNetWorth: 'کل ثروت نقد (Net Worth)',

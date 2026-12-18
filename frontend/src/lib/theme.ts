@@ -7,6 +7,8 @@
  */
 
 export const THEME_COLORS = {
+  fontFamily: "'YekanBakh', 'Inter', system-ui, sans-serif",
+
   // Surfaces
   bgSunken: '#04070C',
   bgCanvas: '#080E15',

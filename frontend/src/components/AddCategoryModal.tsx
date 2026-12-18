@@ -222,7 +222,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               dir="ltr"
-              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-xl py-2 px-3 text-xs font-mono text-secondary placeholder:text-disabled focus:outline-none text-left"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-xl py-2 px-3 text-xs tabular-nums text-secondary placeholder:text-disabled focus:outline-none text-left"
               placeholder="e.g. software-cloud"
               required
             />

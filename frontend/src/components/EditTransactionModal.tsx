@@ -302,7 +302,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-muted font-mono">
+              <p className="text-xs text-muted tabular-nums">
                 {formatDigits(effectiveJalaliDate || transaction.jalali_date, lang)}
               </p>
             </div>
@@ -337,7 +337,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted">{t.amountLabel}:</span>
-                <span className="font-mono font-bold text-primary">
+                <span className="tabular-nums font-bold text-primary">
                   {formatKToman(transaction.amount_ktoman, false, true, lang)}
                 </span>
               </div>
@@ -417,7 +417,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                   {hasValidAmount && (
                     <span
                       title={`${currentRials.toLocaleString('en-US')} IRR`}
-                      className="text-[11px] font-mono font-semibold text-accent-text bg-accent-subtle border border-accent-border px-2 py-0.5 rounded-md"
+                      className="text-[11px] tabular-nums font-semibold text-accent-text bg-accent-subtle border border-accent-border px-2 py-0.5 rounded-md"
                     >
                       = {formatDigits(equivalentTomans.toLocaleString('en-US'), lang)} {t.amountEquivalentToman}
                     </span>
@@ -434,10 +434,10 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                     onChange={(e) => setAmountKToman(e.target.value)}
                     placeholder="0"
                     dir="ltr"
-                    className="w-full bg-sunken border border-default focus:border-accent-solid rounded-xl py-3 pl-4 pr-20 text-2xl font-mono font-bold text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors text-left [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-full bg-sunken border border-default focus:border-accent-solid rounded-xl py-3 pl-4 pr-20 text-2xl tabular-nums font-bold text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors text-left [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     required
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono font-semibold text-muted bg-elevated px-2 py-1 rounded-md border border-subtle">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] tabular-nums font-semibold text-muted bg-elevated px-2 py-1 rounded-md border border-subtle">
                     {lang === 'fa' ? 'ک.ت' : 'k-Toman'}
                   </span>
                 </div>
@@ -458,7 +458,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                       key={q}
                       type="button"
                       onClick={() => handleQuickAdd(q)}
-                      className="px-2.5 py-1.5 text-xs font-mono font-medium rounded-lg bg-elevated border border-subtle text-secondary hover:text-primary hover:border-default hover:bg-hover active:scale-95 transition-colors cursor-pointer shrink-0"
+                      className="px-2.5 py-1.5 text-xs tabular-nums font-medium rounded-lg bg-elevated border border-subtle text-secondary hover:text-primary hover:border-default hover:bg-hover active:scale-95 transition-colors cursor-pointer shrink-0"
                     >
                       +{formatDigits(q, lang)}
                     </button>
@@ -482,7 +482,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                     <Calendar className="w-3.5 h-3.5 text-muted" />
                     <span>{t.dateLabel}</span>
                   </span>
-                  <span className="text-[11px] font-mono text-muted">
+                  <span className="text-[11px] tabular-nums text-muted">
                     {formatDigits(effectiveJalaliDate, lang)}
                   </span>
                 </div>
@@ -536,7 +536,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                         onChange={(e) => handleCustomJalaliChange(e.target.value)}
                         placeholder="1405/09/27"
                         dir="ltr"
-                        className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg px-3 py-2 text-xs font-mono text-primary focus:outline-none text-left"
+                        className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg px-3 py-2 text-xs tabular-nums text-primary focus:outline-none text-left"
                       />
                     </div>
                     <div>
@@ -546,7 +546,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                         value={customGregorianDate}
                         onChange={(e) => handleCustomGregorianChange(e.target.value)}
                         dir="ltr"
-                        className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg px-3 py-2 text-xs font-mono text-primary focus:outline-none"
+                        className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg px-3 py-2 text-xs tabular-nums text-primary focus:outline-none"
                       />
                     </div>
                   </div>
@@ -597,7 +597,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                         }`}
                       >
                         <span className="text-xs font-semibold whitespace-nowrap">{acc.name}</span>
-                        <span className="text-[10px] font-mono text-muted whitespace-nowrap">
+                        <span className="text-[10px] tabular-nums text-muted whitespace-nowrap">
                           {formatKToman(acc.balance_ktoman, false, true, lang)}
                         </span>
                       </button>
@@ -630,7 +630,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
                             }`}
                           >
                             <span className="text-xs font-semibold whitespace-nowrap">{acc.name}</span>
-                            <span className="text-[10px] font-mono text-muted whitespace-nowrap">
+                            <span className="text-[10px] tabular-nums text-muted whitespace-nowrap">
                               {formatKToman(acc.balance_ktoman, false, true, lang)}
                             </span>
                           </button>

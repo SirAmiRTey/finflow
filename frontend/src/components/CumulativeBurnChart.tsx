@@ -30,22 +30,29 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
 
   const option = {
     backgroundColor: 'transparent',
+    textStyle: {
+      fontFamily: THEME_COLORS.fontFamily,
+    },
     tooltip: {
       trigger: 'axis',
       backgroundColor: THEME_COLORS.chart.tooltipBg,
       borderColor: THEME_COLORS.chart.tooltipBorder,
       textStyle: {
         color: THEME_COLORS.chart.tooltipText,
-        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontFamily: THEME_COLORS.fontFamily,
       },
       formatter: (params: any[]) => {
         const dir = lang === 'fa' ? 'rtl' : 'ltr';
-        let text = `<div dir="${dir}" style="font-weight:bold;margin-bottom:4px;">${t.dayLabel} ${formatDigits(params[0].name.replace(/[^0-9]/g, ''), lang)}</div>`;
+        const rawName = String(params[0]?.name ?? '');
+        const headerLabel = rawName.includes('/')
+          ? formatDigits(rawName, lang)
+          : `${t.dayLabel} ${formatDigits(rawName.replace(/[^0-9]/g, ''), lang)}`;
+        let text = `<div dir="${dir}" style="font-weight:bold;margin-bottom:4px;">${headerLabel}</div>`;
         params.forEach((p) => {
           if (p.value !== null && p.value !== undefined) {
             text += `<div dir="${dir}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
               <span>${p.marker} ${p.seriesName}:</span>
-              <span style="font-family:monospace;font-weight:bold">${formatDigits(p.value, lang)} ${unit}</span>
+              <span style="font-variant-numeric:tabular-nums;font-weight:bold">${formatDigits(p.value, lang)} ${unit}</span>
             </div>`;
           }
         });
@@ -56,7 +63,7 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
       data: [t.actualSpendLegend, t.idealSpendLegend, t.projectedSpendLegend],
       textStyle: {
         color: THEME_COLORS.textMuted,
-        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontFamily: THEME_COLORS.fontFamily,
         fontSize: isMobile ? 10 : 12,
       },
       top: 0,
@@ -71,13 +78,13 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
     },
     xAxis: {
       type: 'category',
-      data: data.days.map((d) => `${t.dayLabel} ${d}`),
+      data: data.days,
       axisLine: { lineStyle: { color: THEME_COLORS.chart.axisLine } },
       axisLabel: {
         color: THEME_COLORS.textMuted,
-        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontFamily: THEME_COLORS.fontFamily,
         interval: isMobile ? 4 : 2,
-        formatter: (v: string) => formatDigits(v.replace(/[^0-9]/g, ''), lang),
+        formatter: (v: string) => formatDigits(v, lang),
       },
     },
     yAxis: {
@@ -85,7 +92,7 @@ export const CumulativeBurnChart: React.FC<CumulativeBurnChartProps> = ({ data, 
       splitLine: { lineStyle: { color: THEME_COLORS.chart.splitLine } },
       axisLabel: {
         color: THEME_COLORS.textMuted,
-        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontFamily: THEME_COLORS.fontFamily,
         formatter: (v: number) => `${formatDigits(v, lang)} ${unit}`,
       },
     },

@@ -121,7 +121,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
             <Flame className="w-5 h-5 text-accent-text" />
             <span>{t.budgetHeaderTitle}</span>
           </h3>
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold font-mono border border-accent-border">
+          <span className="text-xs px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold tabular-nums border border-accent-border">
             {formatJalaliMonthName(selectedYear, selectedMonth, lang)}
           </span>
         </div>
@@ -133,14 +133,14 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
               <span className="text-[10px] text-muted block">
                 {t.monthlyBudgetCeiling}
               </span>
-              <span className="font-mono font-bold text-sm text-primary tabular-nums">
+              <span className="font-bold text-sm text-primary tabular-nums">
                 {formatKToman(budgetRunway.total_budget_ktoman, false, true, lang)}
               </span>
             </div>
 
             <div className="bg-elevated/70 p-3 rounded-xl border border-subtle">
               <span className="text-[10px] text-muted block">{t.spentSoFar}</span>
-              <span className="font-mono font-bold text-sm text-expense-text tabular-nums">
+              <span className="font-bold text-sm text-expense-text tabular-nums">
                 {formatKToman(budgetRunway.spent_ktoman, false, true, lang)}
               </span>
             </div>
@@ -149,7 +149,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
               <span className="text-[10px] text-muted block">
                 {t.dailyRunwayAllowance}
               </span>
-              <span className="font-mono font-bold text-sm text-income-text tabular-nums">
+              <span className="font-bold text-sm text-income-text tabular-nums">
                 {formatKToman(budgetRunway.daily_runway_ktoman, false, true, lang)}
               </span>
             </div>
@@ -158,7 +158,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
               <span className="text-[10px] text-muted block">
                 {t.budgetExhaustionEstimate}
               </span>
-              <span className="font-mono font-bold text-sm text-primary tabular-nums">
+              <span className="font-bold text-sm text-primary tabular-nums">
                 {budgetRunway.days_to_exhaustion
                   ? t.dayOfMonth.replace('{day}', formatDigits(budgetRunway.days_to_exhaustion, lang))
                   : t.safeNoDeficit}
@@ -181,7 +181,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
 
           <div className="flex items-center gap-2 bg-elevated border border-default rounded-lg px-3 py-1.5 text-xs">
             <span className="text-muted">{t.budgetTotalBudgeted}:</span>
-            <span className="font-mono font-bold text-accent-text tabular-nums">
+            <span className="font-bold text-accent-text tabular-nums">
               {formatKToman(totalBudgetedKToman, false, true, lang)}
             </span>
           </div>
@@ -263,7 +263,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                       onChange={(e) => setCapInput(e.target.value)}
                       placeholder={t.budgetCapPlaceholder}
                       aria-label={`${cat.name} ${t.budgetCapLabel}`}
-                      className="flex-1 bg-sunken border border-accent-border focus:border-accent-solid rounded-lg px-2.5 py-1.5 text-xs font-mono text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex-1 bg-sunken border border-accent-border focus:border-accent-solid rounded-lg px-2.5 py-1.5 text-xs tabular-nums text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       autoFocus
                     />
                     <button

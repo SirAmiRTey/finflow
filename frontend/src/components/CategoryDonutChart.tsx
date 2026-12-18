@@ -41,13 +41,16 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
 
   const option = {
     backgroundColor: 'transparent',
+    textStyle: {
+      fontFamily: THEME_COLORS.fontFamily,
+    },
     tooltip: {
       trigger: 'item',
       backgroundColor: THEME_COLORS.chart.tooltipBg,
       borderColor: THEME_COLORS.chart.tooltipBorder,
       textStyle: {
         color: THEME_COLORS.chart.tooltipText,
-        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontFamily: THEME_COLORS.fontFamily,
       },
       formatter: (p: any) => {
         const dir = lang === 'fa' ? 'rtl' : 'ltr';
@@ -67,7 +70,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
           left: 'center',
           textStyle: {
             color: THEME_COLORS.textMuted,
-            fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+            fontFamily: THEME_COLORS.fontFamily,
             fontSize: 10,
           },
           formatter: (name: string) => name,
@@ -79,7 +82,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
           top: 'center',
           textStyle: {
             color: THEME_COLORS.textMuted,
-            fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+            fontFamily: THEME_COLORS.fontFamily,
             fontSize: 11,
           },
           formatter: (name: string) => name,
@@ -105,12 +108,12 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
               fontSize: isMobile ? 14 : 16,
               fontWeight: 'bold',
               color: THEME_COLORS.textPrimary,
-              fontFamily: 'monospace',
+              fontFamily: THEME_COLORS.fontFamily,
             },
             sub: {
               fontSize: isMobile ? 9 : 10,
               color: THEME_COLORS.textMuted,
-              fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+              fontFamily: THEME_COLORS.fontFamily,
               padding: [3, 0, 0, 0],
             },
           },

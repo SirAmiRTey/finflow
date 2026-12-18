@@ -1,4 +1,31 @@
+import { Language, translations } from './i18n';
+import { formatJalaliMonthName } from './jalali';
+
 const API_BASE = '/api/v1';
+
+export type TimeRange = 'month' | '7d' | '30d' | '1y' | 'all';
+
+export function getRangePeriodLabel(
+  range: TimeRange,
+  year: number,
+  month: number,
+  lang: Language
+): string {
+  const t = translations[lang];
+  switch (range) {
+    case '7d':
+      return t.range7dLabel;
+    case '30d':
+      return t.range30dLabel;
+    case '1y':
+      return t.range1yLabel;
+    case 'all':
+      return t.rangeAllLabel;
+    case 'month':
+    default:
+      return formatJalaliMonthName(year, month, lang);
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -212,11 +239,27 @@ export interface SankeyDTO {
   links: { source: string; target: string; value: number }[];
 }
 
+export interface JalaliHeatmapDayDTO {
+  day: number;
+  jalali_year?: number;
+  jalali_month?: number;
+  jalali_day?: number | null;
+  jalali_date?: string;
+  label?: string;
+  bucket_type?: 'day' | 'month';
+  amount_irr: number;
+  amount_ktoman: number;
+  count: number;
+}
+
 export interface JalaliHeatmapDTO {
   jalali_year: number;
   jalali_month: number;
   days_in_month: number;
-  daily_data: { day: number; amount_irr: number; amount_ktoman: number; count: number }[];
+  range?: TimeRange;
+  period_label?: string;
+  bucket_type?: 'day' | 'month';
+  daily_data: JalaliHeatmapDayDTO[];
 }
 
 export interface CumulativeBurnDTO {
@@ -256,6 +299,7 @@ export interface CategoryDonutDTO {
 export interface AnalyticsOverviewDTO {
   jalali_year: number;
   jalali_month: number;
+  range?: string;
   period_label: string;
   income_irr: number;
   income_ktoman: number;
@@ -269,6 +313,7 @@ export interface AnalyticsOverviewDTO {
 export interface CategoryDrillDTO {
   jalali_year: number;
   jalali_month: number;
+  range?: string;
   period_label: string;
   category: {
     id: string;
@@ -406,9 +451,14 @@ export const api = {
   }) => request<CategoryDTO>('/categories/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Transactions
-  getTransactions: (params?: { year?: number; month?: number; limit?: number }) =>
+  getTransactions: (params?: { year?: number; month?: number; limit?: number; range?: TimeRange }) =>
     request<TransactionDTO[]>(
-      `/transactions/${buildQuery({ year: params?.year, month: params?.month, limit: params?.limit })}`
+      `/transactions/${buildQuery({
+        range: params?.range,
+        year: params?.year,
+        month: params?.month,
+        limit: params?.limit,
+      })}`
     ),
 
   createQuickEntry: (data: {
@@ -478,29 +528,29 @@ export const api = {
     request<BudgetDTO>('/budgets/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Analytics Suite
-  getAnalyticsOverview: (year?: number, month?: number) =>
-    request<AnalyticsOverviewDTO>(`/analytics/overview${buildQuery({ year, month })}`),
+  getAnalyticsOverview: (year?: number, month?: number, range?: TimeRange) =>
+    request<AnalyticsOverviewDTO>(`/analytics/overview${buildQuery({ range, year, month })}`),
 
-  getCategoryDrill: (categoryId: string, year?: number, month?: number) =>
+  getCategoryDrill: (categoryId: string, year?: number, month?: number, range?: TimeRange) =>
     request<CategoryDrillDTO>(
-      `/analytics/category-drill${buildQuery({ category_id: categoryId, year, month })}`
+      `/analytics/category-drill${buildQuery({ category_id: categoryId, range, year, month })}`
     ),
 
   getHeatmapDay: (day: number, year?: number, month?: number) =>
     request<HeatmapDayDTO>(`/analytics/heatmap-day${buildQuery({ day, year, month })}`),
 
-  getSankey: (year?: number, month?: number) =>
-    request<SankeyDTO>(`/analytics/sankey${buildQuery({ year, month })}`),
+  getSankey: (year?: number, month?: number, range?: TimeRange) =>
+    request<SankeyDTO>(`/analytics/sankey${buildQuery({ range, year, month })}`),
 
-  getJalaliHeatmap: (year?: number, month?: number) =>
-    request<JalaliHeatmapDTO>(`/analytics/jalali-heatmap${buildQuery({ year, month })}`),
+  getJalaliHeatmap: (year?: number, month?: number, range?: TimeRange) =>
+    request<JalaliHeatmapDTO>(`/analytics/jalali-heatmap${buildQuery({ range, year, month })}`),
 
-  getCumulativeBurn: (year?: number, month?: number) =>
-    request<CumulativeBurnDTO>(`/analytics/cumulative-burn${buildQuery({ year, month })}`),
+  getCumulativeBurn: (year?: number, month?: number, range?: TimeRange) =>
+    request<CumulativeBurnDTO>(`/analytics/cumulative-burn${buildQuery({ range, year, month })}`),
 
-  getOutliers: (year?: number, month?: number) =>
-    request<OutlierDTO[]>(`/analytics/outliers${buildQuery({ year, month })}`),
+  getOutliers: (year?: number, month?: number, range?: TimeRange) =>
+    request<OutlierDTO[]>(`/analytics/outliers${buildQuery({ range, year, month })}`),
 
-  getCategoryDonut: (year?: number, month?: number) =>
-    request<CategoryDonutDTO>(`/analytics/category-donut${buildQuery({ year, month })}`),
+  getCategoryDonut: (year?: number, month?: number, range?: TimeRange) =>
+    request<CategoryDonutDTO>(`/analytics/category-donut${buildQuery({ range, year, month })}`),
 };

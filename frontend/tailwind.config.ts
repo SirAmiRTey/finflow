@@ -125,9 +125,9 @@ const config: Config = {
         border: token('--color-border-default'),
       },
       fontFamily: {
-        sans: ['Fira Sans', 'Vazirmatn', 'system-ui', 'sans-serif'],
-        mono: ['Fira Code', 'monospace'],
-        heading: ['Fira Code', 'Fira Sans', 'Vazirmatn', 'sans-serif'],
+        sans: ['var(--font-ui)'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        heading: ['var(--font-ui)'],
       },
       boxShadow: {
         sm: 'var(--shadow-sm)',

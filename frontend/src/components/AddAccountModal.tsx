@@ -183,7 +183,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
                   maxLength={19}
                   value={cardNumber}
                   onChange={(e) => setCardNumber(e.target.value)}
-                  className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring text-left dir-ltr"
+                  className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs tabular-nums text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring text-left dir-ltr"
                   placeholder="5022 2910 1234 5678"
                 />
               </div>
@@ -197,7 +197,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
               step="any"
               value={initialBalanceKToman}
               onChange={(e) => setInitialBalanceKToman(e.target.value)}
-              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring text-left dir-ltr"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm tabular-nums text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring text-left dir-ltr"
               placeholder="0"
             />
             <span className="text-[10px] text-muted block">{t.amountHelp}</span>

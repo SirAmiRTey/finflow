@@ -92,7 +92,7 @@ export const BankCardItem: React.FC<BankCardItemProps> = ({ account, lang = 'en'
         <div className="w-9 h-6 rounded bg-warning-subtle border border-warning-border flex items-center justify-center">
           <div className="w-5 h-3 border-t border-b border-warning-text/60" />
         </div>
-        <p className="font-mono text-sm tracking-widest text-secondary text-left dir-ltr">
+        <p className="tabular-nums text-sm tracking-widest text-secondary text-left dir-ltr">
           {account.card_number_masked
             ? account.card_number_masked.replace(/(\d{4})/g, '$1 ').trim()
             : account.card_last_4
@@ -105,12 +105,12 @@ export const BankCardItem: React.FC<BankCardItemProps> = ({ account, lang = 'en'
       <div className="flex items-end justify-between pt-2 border-t border-separator relative z-10">
         <div>
           <span className="text-[10px] text-muted block">{t.currentBalance}</span>
-          <span className="text-xl font-bold font-mono text-primary tracking-tight tabular-nums">
+          <span className="text-xl font-bold text-primary tracking-tight tabular-nums">
             {formattedBalance}
           </span>
         </div>
         <div className="text-left">
-          <span className="text-[10px] text-muted block font-mono tabular-nums">
+          <span className="text-[10px] text-muted block tabular-nums">
             {formatDigits(account.balance_cached.toLocaleString('en-US'), lang)} {lang === 'fa' ? 'ریال' : 'IRR'}
           </span>
         </div>

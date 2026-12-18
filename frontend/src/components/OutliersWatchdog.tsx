@@ -47,11 +47,11 @@ export const OutliersWatchdog: React.FC<OutliersWatchdogProps> = ({ outliers, la
                 <Tag className="w-3 h-3" />
                 <span>{item.category}</span>
               </span>
-              <span className="flex items-center gap-1 font-mono">
+              <span className="flex items-center gap-1 tabular-nums">
                 <Calendar className="w-3 h-3" />
                 <span>{formatDigits(item.jalali_date, lang)}</span>
               </span>
-              <span className="flex items-center gap-1 text-expense-text font-semibold">
+              <span className="flex items-center gap-1 text-expense-text font-semibold tabular-nums">
                 <TrendingUp className="w-3 h-3" />
                 <span>{t.shareOfTotal}: {formatDigits(item.percentage_of_total, lang)}%</span>
               </span>
@@ -59,7 +59,7 @@ export const OutliersWatchdog: React.FC<OutliersWatchdogProps> = ({ outliers, la
           </div>
 
           <div className="text-left">
-            <span className="text-base font-bold font-mono text-expense-text block">
+            <span className="text-base font-bold tabular-nums text-expense-text block">
               {formatKToman(item.amount_ktoman, false, true, lang)}
             </span>
             <span className="text-[10px] text-muted">{t.anomalySpike}</span>

@@ -22,6 +22,7 @@ import {
   JalaliHeatmapDTO,
   OutlierDTO,
   SankeyDTO,
+  TimeRange,
   TransactionDTO,
 } from './lib/api';
 import { formatDigits } from './lib/currency';
@@ -46,16 +47,18 @@ import { AddCategoryModal } from './components/AddCategoryModal';
 import { CategoryDrillDrawer } from './components/CategoryDrillDrawer';
 import { HeatmapDayInspector } from './components/HeatmapDayInspector';
 
-type AppTab = 'overview' | 'analytics' | 'transactions' | 'accounts' | 'debts' | 'budgets';
+type AppTab = 'overview' | 'debts' | 'transactions' | 'analytics' | 'accounts' | 'budgets';
 
 export default function App() {
   const currentJDate = getCurrentJalali();
+  const [selectedRange, setSelectedRange] = useState<TimeRange>('month');
   const [selectedYear, setSelectedYear] = useState<number>(currentJDate.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(currentJDate.month);
   const [activeTab, setActiveTab] = useState<AppTab>('overview');
 
   // Auth store
-  const { user, isAuthenticated, checkAuth, logout, clearUnauthorized } = useAuthStore();
+  const { user, isAuthenticated, isAuthChecking, checkAuth, logout, clearUnauthorized } =
+    useAuthStore();
 
   // Bilingual state - Default to English per user preference
   const [lang, setLang] = useState<Language>(() => {
@@ -85,7 +88,11 @@ export default function App() {
   const [topupDebtTarget, setTopupDebtTarget] = useState<DebtDTO | null>(null);
   const [editTxTarget, setEditTxTarget] = useState<TransactionDTO | null>(null);
   const [drillCategoryId, setDrillCategoryId] = useState<string | null>(null);
-  const [inspectDay, setInspectDay] = useState<number | null>(null);
+  const [inspectTarget, setInspectTarget] = useState<{
+    day: number;
+    year: number;
+    month: number;
+  } | null>(null);
 
   // Data states
   const [accounts, setAccounts] = useState<AccountDTO[]>([]);
@@ -158,12 +165,14 @@ export default function App() {
     });
   }, [accounts]);
 
-  // Fetch all core & analytics data only when authenticated
+  // Fetch all core & analytics data only when authenticated and auth check settled
   const fetchData = useCallback(async () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || isAuthChecking) {
       return;
     }
     setLoading(true);
+    const queryYear = selectedRange === 'month' ? selectedYear : undefined;
+    const queryMonth = selectedRange === 'month' ? selectedMonth : undefined;
     try {
       const [
         accs,
@@ -182,17 +191,24 @@ export default function App() {
       ] = await Promise.all([
         api.getAccounts().catch(() => []),
         api.getCategories().catch(() => []),
-        api.getTransactions({ year: selectedYear, month: selectedMonth, limit: 100 }).catch(() => []),
+        api
+          .getTransactions({
+            range: selectedRange,
+            year: queryYear,
+            month: queryMonth,
+            limit: 100,
+          })
+          .catch(() => []),
         api.getBalanceSheet().catch(() => null),
-        api.getAnalyticsOverview(selectedYear, selectedMonth).catch(() => null),
+        api.getAnalyticsOverview(queryYear, queryMonth, selectedRange).catch(() => null),
         api.getDebts().catch(() => []),
         api.getBudgets(selectedYear, selectedMonth).catch(() => []),
         api.getBudgetRunway(selectedYear, selectedMonth).catch(() => null),
-        api.getSankey(selectedYear, selectedMonth).catch(() => null),
-        api.getJalaliHeatmap(selectedYear, selectedMonth).catch(() => null),
-        api.getCumulativeBurn(selectedYear, selectedMonth).catch(() => null),
-        api.getOutliers(selectedYear, selectedMonth).catch(() => []),
-        api.getCategoryDonut(selectedYear, selectedMonth).catch(() => null),
+        api.getSankey(queryYear, queryMonth, selectedRange).catch(() => null),
+        api.getJalaliHeatmap(queryYear, queryMonth, selectedRange).catch(() => null),
+        api.getCumulativeBurn(queryYear, queryMonth, selectedRange).catch(() => null),
+        api.getOutliers(queryYear, queryMonth, selectedRange).catch(() => []),
+        api.getCategoryDonut(queryYear, queryMonth, selectedRange).catch(() => null),
       ]);
 
       setAccounts(accs);
@@ -213,13 +229,13 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated, selectedYear, selectedMonth]);
+  }, [isAuthenticated, isAuthChecking, selectedYear, selectedMonth, selectedRange]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isAuthChecking) {
       fetchData();
     }
-  }, [isAuthenticated, fetchData]);
+  }, [isAuthenticated, isAuthChecking, fetchData]);
 
   // Global N keyboard shortcut listener (authenticated only)
   useEffect(() => {
@@ -268,7 +284,7 @@ export default function App() {
     setCategoryDonut(null);
     setEditTxTarget(null);
     setDrillCategoryId(null);
-    setInspectDay(null);
+    setInspectTarget(null);
     logout();
   };
 
@@ -300,6 +316,8 @@ export default function App() {
       <Navbar
         lang={lang}
         onToggleLanguage={toggleLanguage}
+        range={selectedRange}
+        onChangeRange={setSelectedRange}
         selectedYear={selectedYear}
         selectedMonth={selectedMonth}
         onChangeYear={setSelectedYear}
@@ -316,11 +334,17 @@ export default function App() {
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6">
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-1.5 border-b border-separator pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-3 px-3 sm:mx-0 sm:px-0">
+        <div
+          role="tablist"
+          aria-label="Primary Navigation"
+          className="flex items-center gap-1.5 border-b border-separator pb-2 overflow-x-auto scrollbar-none scroll-smooth -mx-3 px-3 sm:mx-0 sm:px-0"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -332,8 +356,44 @@ export default function App() {
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'debts'}
+            onClick={() => setActiveTab('debts')}
+            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'debts'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
+            }`}
+          >
+            <HandCoins className="w-4 h-4" />
+            <span className="tabular-nums">
+              {t.tabDebts} ({formatDigits(debts.length, lang)})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'transactions'}
+            onClick={() => setActiveTab('transactions')}
+            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'transactions'
+                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
+            }`}
+          >
+            <ListFilter className="w-4 h-4" />
+            <span className="tabular-nums">
+              {t.tabLedger} ({formatDigits(transactions.length, lang)})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'analytics'}
             onClick={() => setActiveTab('analytics')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'analytics'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -345,53 +405,27 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('transactions')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'transactions'
-                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
-                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
-            }`}
-          >
-            <ListFilter className="w-4 h-4" />
-            <span>
-              {t.tabLedger} ({formatDigits(transactions.length, lang)})
-            </span>
-          </button>
-
-          <button
-            type="button"
+            role="tab"
+            aria-selected={activeTab === 'accounts'}
             onClick={() => setActiveTab('accounts')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'accounts'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
             }`}
           >
             <CreditCard className="w-4 h-4" />
-            <span>
+            <span className="tabular-nums">
               {t.tabAccounts} ({formatDigits(paymentAccounts.length, lang)})
             </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('debts')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'debts'
-                ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
-                : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
-            }`}
-          >
-            <HandCoins className="w-4 h-4" />
-            <span>
-              {t.tabDebts} ({formatDigits(debts.length, lang)})
-            </span>
-          </button>
-
-          <button
-            type="button"
+            role="tab"
+            aria-selected={activeTab === 'budgets'}
             onClick={() => setActiveTab('budgets')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'budgets'
                 ? 'bg-accent-subtle text-accent-text border border-accent-border shadow-sm'
                 : 'text-muted hover:text-primary hover:bg-hover/60 border border-transparent'
@@ -406,6 +440,7 @@ export default function App() {
         {activeTab === 'overview' && (
           <OverviewView
             lang={lang}
+            range={selectedRange}
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
             balanceSheet={balanceSheet}
@@ -426,23 +461,36 @@ export default function App() {
         {activeTab === 'analytics' && (
           <AnalyticsView
             lang={lang}
+            range={selectedRange}
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
-            onChangeYear={setSelectedYear}
-            onChangeMonth={setSelectedMonth}
             sankeyData={sankeyData}
             categoryDonut={categoryDonut}
             heatmapData={heatmapData}
             cumulativeBurnData={cumulativeBurnData}
             outliers={outliers}
             onSelectCategory={(catId) => setDrillCategoryId(catId)}
-            onSelectDay={(day) => setInspectDay(day)}
+            onSelectDay={(day, year, month) =>
+              setInspectTarget({
+                day,
+                year: year ?? selectedYear,
+                month: month ?? selectedMonth,
+              })
+            }
+            onSelectMonth={(year, month) => {
+              setSelectedYear(year);
+              setSelectedMonth(month);
+              setSelectedRange('month');
+            }}
           />
         )}
 
         {activeTab === 'transactions' && (
           <TransactionsView
             lang={lang}
+            range={selectedRange}
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
             transactions={transactions}
             accounts={accounts}
             categories={categories}
@@ -580,16 +628,17 @@ export default function App() {
         categoryId={drillCategoryId}
         year={selectedYear}
         month={selectedMonth}
+        range={selectedRange}
         onClose={() => setDrillCategoryId(null)}
         lang={lang}
       />
 
       <HeatmapDayInspector
-        isOpen={inspectDay !== null}
-        day={inspectDay}
-        year={selectedYear}
-        month={selectedMonth}
-        onClose={() => setInspectDay(null)}
+        isOpen={inspectTarget !== null}
+        day={inspectTarget?.day ?? null}
+        year={inspectTarget?.year ?? selectedYear}
+        month={inspectTarget?.month ?? selectedMonth}
+        onClose={() => setInspectTarget(null)}
         lang={lang}
       />
 

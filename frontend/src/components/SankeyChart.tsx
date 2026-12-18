@@ -42,6 +42,9 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
 
   const option = {
     backgroundColor: 'transparent',
+    textStyle: {
+      fontFamily: THEME_COLORS.fontFamily,
+    },
     tooltip: {
       trigger: 'item',
       triggerOn: 'mousemove',
@@ -49,7 +52,7 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
       borderColor: THEME_COLORS.chart.tooltipBorder,
       textStyle: {
         color: THEME_COLORS.chart.tooltipText,
-        fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+        fontFamily: THEME_COLORS.fontFamily,
       },
       formatter: (params: any) => {
         const valFormatted = `${formatDigits(params.value.toLocaleString('en-US'), lang)} ${lang === 'fa' ? 'ک.ت' : 'k-Toman'}`;
@@ -64,6 +67,10 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
       {
         type: 'sankey',
         layout: 'none',
+        left: lang === 'fa' ? 124 : 20,
+        right: lang === 'fa' ? 20 : 124,
+        top: 12,
+        bottom: 12,
         emphasis: { focus: 'adjacency' },
         nodeAlign: lang === 'fa' ? 'right' : 'left',
         nodeWidth: 14,
@@ -75,9 +82,11 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
         },
         label: {
           position: lang === 'fa' ? 'left' : 'right',
-          color: THEME_COLORS.textPrimary,
-          fontFamily: lang === 'fa' ? 'Vazirmatn, sans-serif' : 'Fira Sans, sans-serif',
+          color: THEME_COLORS.textSecondary,
+          fontFamily: THEME_COLORS.fontFamily,
           fontSize: 11,
+          width: 108,
+          overflow: 'truncate',
         },
         data: coloredNodes,
         links: data.links,

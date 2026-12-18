@@ -256,7 +256,7 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
                 type="text"
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-xs tabular-nums text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 placeholder="0912..."
               />
             </div>
@@ -270,7 +270,7 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
               step="any"
               value={amountKToman}
               onChange={(e) => setAmountKToman(e.target.value)}
-              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm tabular-nums text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="0"
               required
             />

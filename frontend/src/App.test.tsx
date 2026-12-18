@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import App from './App';
 import { api } from './lib/api';
+import { THEME_COLORS } from './lib/theme';
 import { useAuthStore } from './store/useAuthStore';
 import { getCurrentJalali, getTehranJalaliOffset } from './lib/jalali';
 
@@ -10,7 +11,10 @@ vi.mock('echarts-for-react', () => ({
     const firstSeries = option?.series?.[0];
     const items = Array.isArray(firstSeries?.data) ? firstSeries.data : [];
     return (
-      <div data-testid="mock-echarts">
+      <div
+        data-testid="mock-echarts"
+        data-font-family={option?.textStyle?.fontFamily ?? ''}
+      >
         {items.map((item: any, idx: number) =>
           item?.categoryId ? (
             <button
@@ -90,20 +94,12 @@ const VOIDED_TX = {
   status: 'VOIDED',
 };
 
-vi.mock('./lib/api', () => {
-  class ApiError extends Error {
-    status: number;
-    detail?: unknown;
-    constructor(message: string, status: number, detail?: unknown) {
-      super(message);
-      this.name = 'ApiError';
-      this.status = status;
-      this.detail = detail;
-    }
-  }
+vi.mock('./lib/api', async () => {
+  const actual = await vi.importActual<typeof import('./lib/api')>('./lib/api');
 
   return {
-    ApiError,
+    ApiError: actual.ApiError,
+    getRangePeriodLabel: actual.getRangePeriodLabel,
     api: {
       auth: {
         login: vi.fn().mockResolvedValue({
@@ -364,12 +360,30 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     render(<App />);
     await waitFor(() => {
       expect(screen.getByText('FinFlow')).toBeInTheDocument();
-      expect(screen.getByText('Executive Overview')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
       expect(screen.getAllByText('Liquid Net Worth').length).toBeGreaterThan(0);
       expect(document.documentElement.dir).toBe('ltr');
       // Uses /analytics/overview (1,200 / 350) instead of all-time balanceSheet (9,900 / 4,400)
-      expect(screen.getByTestId('monthly-inflow-value')).toHaveTextContent('1,200 k-Toman');
-      expect(screen.getByTestId('monthly-outflow-value')).toHaveTextContent('350 k-Toman');
+      const inflowEl = screen.getByTestId('monthly-inflow-value');
+      const outflowEl = screen.getByTestId('monthly-outflow-value');
+      expect(inflowEl).toHaveTextContent('1,200 k-Toman');
+      expect(outflowEl).toHaveTextContent('350 k-Toman');
+      expect(inflowEl.className).toContain('tabular-nums');
+      expect(inflowEl.className).not.toContain('font-mono');
+    });
+  });
+
+  it('renders concise navigation tabs in strict order (Overview -> Debts -> Transactions -> Analytics -> Accounts -> Budgets)', async () => {
+    render(<App />);
+    await waitFor(() => {
+      const tabs = screen.getAllByRole('tab');
+      expect(tabs).toHaveLength(6);
+      expect(tabs[0]).toHaveTextContent('Overview');
+      expect(tabs[1]).toHaveTextContent(/^Debts/);
+      expect(tabs[2]).toHaveTextContent(/^Transactions/);
+      expect(tabs[3]).toHaveTextContent('Analytics');
+      expect(tabs[4]).toHaveTextContent(/^Accounts/);
+      expect(tabs[5]).toHaveTextContent('Budgets');
     });
   });
 
@@ -397,7 +411,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
     await waitFor(() => {
       expect(document.documentElement.dir).toBe('rtl');
-      expect(screen.getByText('پیش‌خوان و تراز کلی')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'پیشخوان' })).toBeInTheDocument();
       expect(screen.getByText('کل ثروت نقد (Net Worth)')).toBeInTheDocument();
       expect(screen.getByText('English')).toBeInTheDocument();
     });
@@ -406,7 +420,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
     await waitFor(() => {
       expect(document.documentElement.dir).toBe('ltr');
-      expect(screen.getByText('Executive Overview')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
     });
   });
 
@@ -453,7 +467,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
     render(<App />);
 
-    const ledgerTab = screen.getByText(/Double-Entry Journal/i);
+    const ledgerTab = screen.getByRole('tab', { name: /Transactions/i });
     fireEvent.click(ledgerTab);
 
     await waitFor(() => {
@@ -493,7 +507,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   it('allows setting a category budget cap in BudgetsView and calls api.upsertBudget', async () => {
     render(<App />);
 
-    const budgetsTab = screen.getByText(/Runway & Budgets/i);
+    const budgetsTab = screen.getByRole('tab', { name: /Budgets/i });
     fireEvent.click(budgetsTab);
 
     await waitFor(() => {
@@ -537,7 +551,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
     render(<App />);
 
-    const analyticsTab = screen.getByText(/Visual Intelligence/i);
+    const analyticsTab = screen.getByRole('tab', { name: /Analytics/i });
     fireEvent.click(analyticsTab);
 
     await waitFor(() => {
@@ -550,7 +564,8 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       expect(api.getCategoryDrill).toHaveBeenCalledWith(
         'cat-1',
         expect.any(Number),
-        expect.any(Number)
+        expect.any(Number),
+        'month'
       );
       expect(screen.getByText('Category Breakdown')).toBeInTheDocument();
     });
@@ -559,7 +574,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   it('navigates to Debts tab, displays debt with origin badge, and opens Top-Up modal', async () => {
     render(<App />);
 
-    const debtsTab = screen.getByText(/Debts & Loans Ledger/i);
+    const debtsTab = screen.getByRole('tab', { name: /^Debts/i });
     fireEvent.click(debtsTab);
 
     await waitFor(() => {
@@ -579,7 +594,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   it('opens AddDebtModal with dual receivable origin toggles', async () => {
     render(<App />);
 
-    const debtsTab = screen.getByText(/Debts & Loans Ledger/i);
+    const debtsTab = screen.getByRole('tab', { name: /^Debts/i });
     fireEvent.click(debtsTab);
 
     await waitFor(() => {
@@ -712,5 +727,156 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     expect(transportIdx).toBeGreaterThan(-1);
     expect(groceriesIdx).toBeGreaterThan(-1);
     expect(transportIdx).toBeLessThan(groceriesIdx);
+  });
+
+  it('switches PeriodRangeSelector to 30d, updates period_label across views, and calls multi-range APIs', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('range-btn-30d')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('range-btn-30d'));
+
+    await waitFor(() => {
+      expect(api.getAnalyticsOverview).toHaveBeenCalledWith(undefined, undefined, '30d');
+      expect(api.getTransactions).toHaveBeenCalledWith({
+        range: '30d',
+        year: undefined,
+        month: undefined,
+        limit: 100,
+      });
+      expect(api.getJalaliHeatmap).toHaveBeenCalledWith(undefined, undefined, '30d');
+      expect(screen.getByTestId('overview-inflow-period')).toHaveTextContent('Last 30 Days');
+      expect(screen.getByTestId('overview-period-badge')).toHaveTextContent('Last 30 Days');
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('transactions-period-badge')).toHaveTextContent('Last 30 Days');
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('analytics-period-badge')).toHaveTextContent('Last 30 Days');
+      expect(screen.queryByLabelText('Analytics Month')).not.toBeInTheDocument();
+    });
+  });
+
+  it('passes exact (jalali_year, jalali_month, jalali_day) to HeatmapDayInspector in 30d cross-month mode and drills month in 1y mode', async () => {
+    vi.mocked(api.getJalaliHeatmap).mockImplementation(async (_y, _m, range) => {
+      if (range === '30d') {
+        return {
+          jalali_year: 1405,
+          jalali_month: 1,
+          days_in_month: 30,
+          range: '30d',
+          period_label: '۳۰ روز گذشته',
+          bucket_type: 'day',
+          daily_data: [
+            {
+              day: 1,
+              jalali_year: 1404,
+              jalali_month: 12,
+              jalali_day: 29,
+              jalali_date: '1404/12/29',
+              label: '12/29',
+              bucket_type: 'day',
+              amount_irr: 1000000,
+              amount_ktoman: 100,
+              count: 1,
+            },
+          ],
+        };
+      }
+      if (range === '1y') {
+        return {
+          jalali_year: 1405,
+          jalali_month: 1,
+          days_in_month: 1,
+          range: '1y',
+          period_label: '۱ سال گذشته',
+          bucket_type: 'month',
+          daily_data: [
+            {
+              day: 1,
+              jalali_year: 1405,
+              jalali_month: 3,
+              jalali_day: null,
+              jalali_date: '1405/03',
+              label: '1405/03',
+              bucket_type: 'month',
+              amount_irr: 5000000,
+              amount_ktoman: 500,
+              count: 3,
+            },
+          ],
+        };
+      }
+      return {
+        jalali_year: 1405,
+        jalali_month: 1,
+        days_in_month: 31,
+        range: 'month',
+        bucket_type: 'day',
+        daily_data: [],
+      };
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
+    fireEvent.click(screen.getByTestId('range-btn-30d'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('heatmap-day-grid')).toBeInTheDocument();
+    });
+
+    const crossMonthDayBtns = screen.getAllByText('12/29');
+    fireEvent.click(crossMonthDayBtns[0]);
+
+    await waitFor(() => {
+      expect(api.getHeatmapDay).toHaveBeenCalledWith(29, 1404, 12);
+    });
+
+    // Close day inspector if open, then test 1y monthly rollup drill
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    fireEvent.click(screen.getByTestId('range-btn-1y'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('heatmap-month-grid')).toBeInTheDocument();
+    });
+
+    fireEvent.click(within(screen.getByTestId('heatmap-month-grid')).getByText('Khordad 1405'));
+
+    await waitFor(() => {
+      expect(api.getAnalyticsOverview).toHaveBeenCalledWith(1405, 3, 'month');
+      expect(screen.getByTestId('analytics-period-badge')).toHaveTextContent('Khordad 1405');
+    });
+  });
+
+  it('syncs ECharts textStyle.fontFamily with THEME_COLORS.fontFamily', async () => {
+    vi.mocked(api.getCategoryDonut).mockResolvedValue({
+      total_irr: 2500000,
+      total_ktoman: 250,
+      total_formatted: '250 k-Toman',
+      series: [
+        {
+          category_id: 'cat-1',
+          name: 'Groceries & Market',
+          value: 250,
+          amount_irr: 2500000,
+          color: '#84B7F9',
+          percentage: 100,
+        },
+      ],
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      const charts = screen.getAllByTestId('mock-echarts');
+      expect(charts.length).toBeGreaterThan(0);
+      expect(charts[0]).toHaveAttribute('data-font-family', THEME_COLORS.fontFamily);
+    });
   });
 });

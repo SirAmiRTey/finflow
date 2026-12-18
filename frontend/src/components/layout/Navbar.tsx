@@ -1,7 +1,6 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import {
   Layers,
-  Calendar,
   Sparkles,
   RotateCw,
   Globe,
@@ -10,17 +9,22 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { BalanceSheetDTO, UserDTO } from '../../lib/api';
-import { formatKToman, formatDigits } from '../../lib/currency';
-import {
-  getCurrentJalali,
-  JALALI_MONTH_NAMES_EN,
-  JALALI_MONTH_NAMES_FA,
-} from '../../lib/jalali';
+import { formatKToman } from '../../lib/currency';
 import { Language, translations } from '../../lib/i18n';
+import {
+  PeriodRangeSelector,
+  TimeRange,
+  getDynamicJalaliYears,
+} from './PeriodRangeSelector';
+
+export { getDynamicJalaliYears };
+export type { TimeRange };
 
 export interface NavbarProps {
   lang: Language;
   onToggleLanguage: () => void;
+  range?: TimeRange;
+  onChangeRange?: (r: TimeRange) => void;
   selectedYear: number;
   selectedMonth: number;
   onChangeYear: (year: number) => void;
@@ -34,16 +38,13 @@ export interface NavbarProps {
   onLogout: () => void;
 }
 
-export function getDynamicJalaliYears(): number[] {
-  const curYear = getCurrentJalali().year;
-  const minYear = Math.min(1400, curYear - 3);
-  const maxYear = Math.max(1405, curYear + 2);
-  return Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i);
-}
+const NOOP_CHANGE_RANGE = () => {};
 
 export const Navbar: React.FC<NavbarProps> = ({
   lang,
   onToggleLanguage,
+  range = 'month',
+  onChangeRange = NOOP_CHANGE_RANGE,
   selectedYear,
   selectedMonth,
   onChangeYear,
@@ -57,38 +58,48 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout,
 }) => {
   const t = translations[lang];
-  const monthNames = lang === 'fa' ? JALALI_MONTH_NAMES_FA : JALALI_MONTH_NAMES_EN;
-  const jalaliYears = useMemo(() => getDynamicJalaliYears(), []);
-
   const displayUser = user?.full_name || user?.username || user?.email || '';
 
   return (
-    <header className="border-b border-separator bg-surface/95 backdrop-blur-md sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3.5">
-      <div className="max-w-7xl mx-auto space-y-2 sm:space-y-0">
-        {/* Desktop Single-Row & Mobile Top-Row */}
-        <div className="flex items-center justify-between gap-2 sm:gap-4">
+    <header className="border-b border-separator bg-surface/95 backdrop-blur-md sticky top-0 z-40 px-3 sm:px-6 py-2.5 sm:py-3">
+      <div className="max-w-7xl mx-auto space-y-2 lg:space-y-0">
+        {/* Top Row: Brand & Primary Actions */}
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
           {/* Logo & Brand */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-subtle border border-accent-border flex items-center justify-center text-accent-text shadow-sm flex-shrink-0">
               <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-accent-text" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold font-mono tracking-tight text-primary">
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-primary">
                   {t.brandName}
                 </h1>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold border border-accent-border hidden xs:inline">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold border border-accent-border hidden xs:inline tabular-nums">
                   {lang === 'fa' ? 'فین‌فلو' : 'v2.0'}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-muted hidden sm:block">
+              <p className="text-[10px] sm:text-[11px] text-muted hidden 2xl:block">
                 {t.brandTagline}
               </p>
             </div>
           </div>
 
-          {/* Desktop Controls */}
-          <div className="hidden sm:flex items-center gap-2 sm:gap-2.5">
+          {/* Desktop Center/Right Period & Range Selector (>= lg) */}
+          <div className="hidden lg:flex items-center">
+            <PeriodRangeSelector
+              range={range}
+              onChangeRange={onChangeRange}
+              selectedYear={selectedYear}
+              selectedMonth={selectedMonth}
+              onChangeYear={onChangeYear}
+              onChangeMonth={onChangeMonth}
+              lang={lang}
+            />
+          </div>
+
+          {/* Desktop Controls (>= sm) */}
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
             {/* Add Category Button */}
             <button
               type="button"
@@ -97,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               title={t.newCategoryTitle}
             >
               <Tag className="w-3.5 h-3.5 text-accent-text" />
-              <span>{t.addCategoryBtn}</span>
+              <span className="hidden xl:inline">{t.addCategoryBtn}</span>
             </button>
 
             {/* Language Switcher Button */}
@@ -111,41 +122,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{t.languageSwitch}</span>
             </button>
 
-            {/* Jalali Period Selector */}
-            <div className="flex items-center bg-elevated border border-default rounded-lg px-2.5 py-1 text-xs text-muted">
-              <Calendar className="w-3.5 h-3.5 me-1.5 text-accent-text" />
-              <select
-                aria-label={`${t.periodLabel} Month`}
-                value={selectedMonth}
-                onChange={(e) => onChangeMonth(Number(e.target.value))}
-                className="bg-transparent text-primary font-semibold focus:outline-none cursor-pointer text-xs"
-              >
-                {monthNames.map((name, idx) => (
-                  <option key={name} value={idx + 1} className="bg-surface text-primary">
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label={`${t.periodLabel} Year`}
-                data-testid="jalali-year-select"
-                value={selectedYear}
-                onChange={(e) => onChangeYear(Number(e.target.value))}
-                className="bg-transparent text-primary font-mono font-semibold focus:outline-none cursor-pointer ms-1 text-xs"
-              >
-                {jalaliYears.map((yr) => (
-                  <option key={yr} value={yr} className="bg-surface text-primary">
-                    {formatDigits(yr, lang)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             {/* Liquid Net Worth Badge */}
             {balanceSheet && (
-              <div className="hidden xl:flex flex-col text-left px-3 py-1 bg-elevated/70 border border-subtle rounded-lg">
+              <div className="hidden xl:flex flex-col text-start px-3 py-1 bg-elevated/70 border border-subtle rounded-lg">
                 <span className="text-[9px] text-muted">{t.liquidNetWorthBadge}</span>
-                <span className="text-xs font-mono font-bold text-accent-text tabular-nums">
+                <span className="text-xs font-bold text-accent-text tabular-nums">
                   {formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)}
                 </span>
               </div>
@@ -170,14 +151,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Sparkles className="w-4 h-4" />
               <span className="font-semibold">{t.quickEntryBtn}</span>
-              <span className="font-mono text-[11px] opacity-80">[N]</span>
+              <span className="text-[11px] opacity-80 tabular-nums">[N]</span>
             </button>
 
             {/* User Pill & Sign Out */}
             <div className="flex items-center gap-1.5 ps-1 border-s border-separator">
               {displayUser && (
                 <div
-                  className="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-elevated/70 border border-subtle text-xs text-muted max-w-[130px]"
+                  className="hidden 2xl:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-elevated/70 border border-subtle text-xs text-muted max-w-[130px]"
                   title={user?.email || displayUser}
                 >
                   <UserIcon className="w-3.5 h-3.5 text-accent-text flex-shrink-0" />
@@ -192,12 +173,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-expense-subtle border border-default hover:border-expense-border text-xs font-semibold text-muted hover:text-expense-text flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">{t.authLogout}</span>
+                <span className="hidden 2xl:inline">{t.authLogout}</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile Row 1 Controls (Compact) */}
+          {/* Mobile Row 1 Controls (< sm) */}
           <div className="flex sm:hidden items-center gap-1.5">
             <button
               type="button"
@@ -235,42 +216,25 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Mobile Row 2: Month Picker & Fast Action */}
-        <div className="flex sm:hidden items-center justify-between gap-2 pt-1 border-t border-separator">
-          {/* Jalali Month Selector */}
-          <div className="flex items-center bg-elevated border border-default rounded-lg px-2 py-1 text-xs text-muted flex-1">
-            <Calendar className="w-3 h-3 me-1 text-accent-text flex-shrink-0" />
-            <select
-              aria-label={`${t.periodLabel} Month Mobile`}
-              value={selectedMonth}
-              onChange={(e) => onChangeMonth(Number(e.target.value))}
-              className="bg-transparent text-primary font-semibold focus:outline-none cursor-pointer text-xs w-full"
-            >
-              {monthNames.map((name, idx) => (
-                <option key={name} value={idx + 1} className="bg-surface text-primary">
-                  {name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={`${t.periodLabel} Year Mobile`}
-              value={selectedYear}
-              onChange={(e) => onChangeYear(Number(e.target.value))}
-              className="bg-transparent text-primary font-mono font-semibold focus:outline-none cursor-pointer ms-1 text-xs"
-            >
-              {jalaliYears.map((yr) => (
-                <option key={yr} value={yr} className="bg-surface text-primary">
-                  {formatDigits(yr, lang)}
-                </option>
-              ))}
-            </select>
+        {/* Tablet & Mobile Row 2 (< lg): Period/Range Selector + Mobile Fast Entry */}
+        <div className="flex lg:hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-separator">
+          <div className="flex-1 min-w-0">
+            <PeriodRangeSelector
+              range={range}
+              onChangeRange={onChangeRange}
+              selectedYear={selectedYear}
+              selectedMonth={selectedMonth}
+              onChangeYear={onChangeYear}
+              onChangeMonth={onChangeMonth}
+              lang={lang}
+              compact
+            />
           </div>
 
-          {/* Fast Action CTA */}
           <button
             type="button"
             onClick={onOpenQuickEntry}
-            className="btn-primary text-xs py-1.5 px-3 flex-shrink-0"
+            className="btn-primary sm:hidden text-xs py-1.5 px-3 flex-shrink-0 ms-auto"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="font-semibold">{t.quickEntryBtn}</span>

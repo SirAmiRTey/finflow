@@ -84,13 +84,13 @@ export const DebtItem: React.FC<DebtItemProps> = ({ debt, onOpenSettle, onOpenTo
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-muted pt-0.5">
             {debt.contact_phone && (
-              <span className="flex items-center gap-1 font-mono">
+              <span className="flex items-center gap-1 tabular-nums">
                 <Phone className="w-3 h-3" />
                 <span>{formatDigits(debt.contact_phone, lang)}</span>
               </span>
             )}
             {debt.jalali_due_date && (
-              <span className="flex items-center gap-1 font-mono">
+              <span className="flex items-center gap-1 tabular-nums">
                 <Calendar className="w-3 h-3" />
                 <span>{t.dueDateLabel}: {formatDigits(debt.jalali_due_date, lang)}</span>
               </span>
@@ -104,7 +104,7 @@ export const DebtItem: React.FC<DebtItemProps> = ({ debt, onOpenSettle, onOpenTo
           <div className="text-start sm:text-end">
             <span className="text-[10px] text-muted block">{t.remainingLabel}</span>
             <span
-              className={`text-base font-bold font-mono tabular-nums ${
+              className={`text-base font-bold tabular-nums ${
                 isSettled ? 'text-muted line-through' : isReceivable ? 'text-accent-text' : 'text-warning-text'
               }`}
             >
@@ -156,7 +156,7 @@ export const DebtItem: React.FC<DebtItemProps> = ({ debt, onOpenSettle, onOpenTo
             style={{ width: `${Math.min(100, Math.max(0, settledRatio))}%` }}
           />
         </div>
-        <span className="text-[11px] font-mono text-muted font-semibold tabular-nums">
+        <span className="text-[11px] text-muted font-semibold tabular-nums">
           {formatDigits(settledRatio, lang)}% {t.repaidRatio}
         </span>
       </div>

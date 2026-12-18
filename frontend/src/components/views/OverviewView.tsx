@@ -20,10 +20,11 @@ import {
   BudgetRunwayDTO,
   CategoryDonutDTO,
   CumulativeBurnDTO,
+  getRangePeriodLabel,
+  TimeRange,
   TransactionDTO,
 } from '../../lib/api';
 import { formatDigits, formatKToman } from '../../lib/currency';
-import { formatJalaliMonthName } from '../../lib/jalali';
 import { Language, translations } from '../../lib/i18n';
 import { CategoryDonutChart } from '../CategoryDonutChart';
 import { CumulativeBurnChart } from '../CumulativeBurnChart';
@@ -32,6 +33,7 @@ import { isTransactionEditable } from './TransactionsView';
 
 export interface OverviewViewProps {
   lang: Language;
+  range?: TimeRange;
   selectedYear: number;
   selectedMonth: number;
   balanceSheet: BalanceSheetDTO | null;
@@ -50,6 +52,7 @@ export interface OverviewViewProps {
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
   lang,
+  range = 'month',
   selectedYear,
   selectedMonth,
   balanceSheet,
@@ -66,6 +69,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onSelectCategory,
 }) => {
   const t = translations[lang];
+  const activePeriodLabel = getRangePeriodLabel(range, selectedYear, selectedMonth, lang);
 
   const monthlyInflowKToman = analyticsOverview?.income_ktoman ?? 0;
   const monthlyOutflowKToman = analyticsOverview?.expense_ktoman ?? 0;
@@ -84,7 +88,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-accent-text tabular-nums">
+            <div className="text-2xl font-bold text-accent-text tabular-nums">
               {balanceSheet
                 ? formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)
                 : formatKToman(0, false, true, lang)}
@@ -93,32 +97,48 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
 
-        {/* KPI 2: Monthly Inflow (from /analytics/overview) */}
+        {/* KPI 2: Period Inflow (from /analytics/overview) */}
         <div className="card p-4 sm:p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted">{t.monthlyInflow}</span>
-            <div className="w-7 h-7 rounded-lg bg-income-subtle border border-income-border text-income-text flex items-center justify-center">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-xs text-muted truncate">{t.monthlyInflow}</span>
+              <span
+                data-testid="overview-inflow-period"
+                className="text-[10px] px-1.5 py-0.5 rounded-full bg-elevated border border-subtle text-muted tabular-nums whitespace-nowrap"
+              >
+                {activePeriodLabel}
+              </span>
+            </div>
+            <div className="w-7 h-7 rounded-lg bg-income-subtle border border-income-border text-income-text flex items-center justify-center shrink-0">
               <ArrowUpRight className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-income-text tabular-nums" data-testid="monthly-inflow-value">
+            <div className="text-2xl font-bold text-income-text tabular-nums" data-testid="monthly-inflow-value">
               {formatKToman(monthlyInflowKToman, false, true, lang)}
             </div>
             <span className="text-[11px] text-muted">{t.monthlyInflowDesc}</span>
           </div>
         </div>
 
-        {/* KPI 3: Monthly Outflow (from /analytics/overview) */}
+        {/* KPI 3: Period Outflow (from /analytics/overview) */}
         <div className="card p-4 sm:p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted">{t.monthlyOutflow}</span>
-            <div className="w-7 h-7 rounded-lg bg-expense-subtle border border-expense-border text-expense-text flex items-center justify-center">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-xs text-muted truncate">{t.monthlyOutflow}</span>
+              <span
+                data-testid="overview-outflow-period"
+                className="text-[10px] px-1.5 py-0.5 rounded-full bg-elevated border border-subtle text-muted tabular-nums whitespace-nowrap"
+              >
+                {activePeriodLabel}
+              </span>
+            </div>
+            <div className="w-7 h-7 rounded-lg bg-expense-subtle border border-expense-border text-expense-text flex items-center justify-center shrink-0">
               <ArrowDownLeft className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-expense-text tabular-nums" data-testid="monthly-outflow-value">
+            <div className="text-2xl font-bold text-expense-text tabular-nums" data-testid="monthly-outflow-value">
               {formatKToman(monthlyOutflowKToman, false, true, lang)}
             </div>
             <span className="text-[11px] text-muted">{t.monthlyOutflowDesc}</span>
@@ -134,13 +154,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-accent-text flex items-center gap-1.5 tabular-nums">
+            <div className="text-2xl font-bold text-accent-text flex items-center gap-1.5 tabular-nums">
               <span>{formatDigits('100%', lang)}</span>
               <span className={`text-xs ${isBalanced ? 'text-muted' : 'text-expense-text'}`}>
                 {isBalanced ? t.balanced : t.imbalanced}
               </span>
             </div>
-            <span className="text-[11px] text-muted font-mono">
+            <span className="text-[11px] text-muted">
               Assets = Liabilities + Equity
             </span>
           </div>
@@ -154,18 +174,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <Calendar className="w-5 h-5 text-accent-text" />
             <h3 className="font-bold text-sm text-primary flex items-center gap-1.5">
               <span>{t.jalaliPeriodTitle}</span>
-              <span className="text-muted font-normal">
-                ({formatJalaliMonthName(selectedYear, selectedMonth, lang)})
-              </span>
             </h3>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold font-mono border border-accent-border">
-              {formatDigits(selectedYear, lang)}
+            <span
+              data-testid="overview-period-badge"
+              className="text-xs px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold tabular-nums border border-accent-border"
+            >
+              {activePeriodLabel}
             </span>
           </div>
           <p className="text-xs text-muted">{t.jalaliPeriodDesc}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
           {analyticsOverview && (
             <>
               <div>
@@ -241,12 +261,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   </div>
                   <div>
                     <span className="text-xs font-bold text-primary block">{acc.name}</span>
-                    <span className="text-[10px] text-muted font-mono">
+                    <span className="text-[10px] text-muted tabular-nums">
                       {acc.card_last_4 ? `...${acc.card_last_4}` : acc.bank_name || 'Account'}
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-bold font-mono text-primary tabular-nums">
+                <span className="text-xs font-bold text-primary tabular-nums">
                   {formatKToman(acc.balance_ktoman, false, true, lang)}
                 </span>
               </div>
@@ -264,7 +284,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <button
               type="button"
               onClick={onViewAllTransactions}
-              className="text-xs text-accent-text hover:underline cursor-pointer"
+              className="text-xs text-accent-text hover:underline cursor-pointer tabular-nums"
             >
               {t.viewAll} ({formatDigits(transactions.length, lang)})
             </button>
@@ -285,7 +305,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       className="p-3 sm:p-3.5 flex items-center justify-between hover:bg-hover/40 transition-colors gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <span className="text-[10px] sm:text-[11px] font-mono text-muted flex-shrink-0 tabular-nums">
+                        <span className="text-[10px] sm:text-[11px] text-muted flex-shrink-0 tabular-nums">
                           {formatDigits(tx.jalali_date, lang)}
                         </span>
                         <div className="min-w-0 flex-1 space-y-1">
@@ -308,7 +328,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                        <span className="text-xs font-mono font-bold text-primary tabular-nums">
+                        <span className="text-xs font-bold text-primary tabular-nums">
                           {formatKToman(tx.amount_ktoman, false, true, lang)}
                         </span>
                         {editable && (

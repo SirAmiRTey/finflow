@@ -116,7 +116,7 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
               <h3 id="heatmap-day-inspector-title" className="font-semibold text-base text-primary truncate">
                 {t.dayInspectorTitle}
               </h3>
-              <p className="text-xs text-muted font-mono truncate">
+              <p className="text-xs text-muted tabular-nums truncate">
                 {dateSubtitle}
                 {data ? ` • ${formatDigits(data.transaction_count, lang)} ${t.txCount}` : ''}
               </p>
@@ -150,13 +150,13 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="p-3 rounded-xl bg-sunken border border-subtle text-center">
                   <span className="text-[10px] text-muted block">{t.dayInspectorIncome}</span>
-                  <span className="text-xs sm:text-sm font-bold font-mono text-income-text mt-1 block">
+                  <span className="text-xs sm:text-sm font-bold tabular-nums text-income-text mt-1 block">
                     +{formatKToman(data.income_ktoman, false, true, lang)}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-sunken border border-subtle text-center">
                   <span className="text-[10px] text-muted block">{t.dayInspectorExpense}</span>
-                  <span className="text-xs sm:text-sm font-bold font-mono text-expense-text mt-1 block">
+                  <span className="text-xs sm:text-sm font-bold tabular-nums text-expense-text mt-1 block">
                     -{formatKToman(data.expense_ktoman, false, true, lang)}
                   </span>
                 </div>
@@ -166,7 +166,7 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
                     <span>{t.dayInspectorNet}</span>
                   </span>
                   <span
-                    className={`text-xs sm:text-sm font-bold font-mono mt-1 block ${
+                    className={`text-xs sm:text-sm font-bold tabular-nums mt-1 block ${
                       data.net_ktoman >= 0 ? 'text-income-text' : 'text-expense-text'
                     }`}
                   >
@@ -220,7 +220,7 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
                               </span>
                             )}
                             <div
-                              className={`text-end font-mono font-bold text-xs flex items-center gap-1 ${
+                              className={`text-end tabular-nums font-bold text-xs flex items-center gap-1 ${
                                 kind === 'INCOME'
                                   ? 'text-income-text'
                                   : kind === 'TRANSFER'

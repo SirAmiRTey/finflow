@@ -96,7 +96,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
               {verifyResult.is_valid ? t.balanced : t.imbalanced} — {verifyResult.message}
             </span>
           </div>
-          <span className="font-mono text-[11px] tabular-nums">
+          <span className="text-[11px] tabular-nums">
             {formatDigits(verifyResult.total_transactions_verified, lang)} {t.txCount}
           </span>
         </div>

@@ -1,47 +1,41 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Activity, Calendar, PieChart, Flame, AlertTriangle } from 'lucide-react';
 import {
   CategoryDonutDTO,
   CumulativeBurnDTO,
+  getRangePeriodLabel,
   JalaliHeatmapDTO,
   OutlierDTO,
   SankeyDTO,
+  TimeRange,
 } from '../../lib/api';
-import { formatDigits } from '../../lib/currency';
-import {
-  formatJalaliMonthName,
-  JALALI_MONTH_NAMES_EN,
-  JALALI_MONTH_NAMES_FA,
-} from '../../lib/jalali';
 import { Language, translations } from '../../lib/i18n';
 import { SankeyChart } from '../SankeyChart';
 import { CategoryDonutChart } from '../CategoryDonutChart';
 import { JalaliHeatmapChart } from '../JalaliHeatmapChart';
 import { CumulativeBurnChart } from '../CumulativeBurnChart';
 import { OutliersWatchdog } from '../OutliersWatchdog';
-import { getDynamicJalaliYears } from '../layout/Navbar';
 
 export interface AnalyticsViewProps {
   lang: Language;
+  range?: TimeRange;
   selectedYear: number;
   selectedMonth: number;
-  onChangeYear: (year: number) => void;
-  onChangeMonth: (month: number) => void;
   sankeyData: SankeyDTO | null;
   categoryDonut: CategoryDonutDTO | null;
   heatmapData: JalaliHeatmapDTO | null;
   cumulativeBurnData: CumulativeBurnDTO | null;
   outliers: OutlierDTO[];
   onSelectCategory: (categoryId: string, categoryName: string) => void;
-  onSelectDay: (day: number) => void;
+  onSelectDay: (day: number, year?: number, month?: number) => void;
+  onSelectMonth?: (year: number, month: number) => void;
 }
 
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   lang,
+  range = 'month',
   selectedYear,
   selectedMonth,
-  onChangeYear,
-  onChangeMonth,
   sankeyData,
   categoryDonut,
   heatmapData,
@@ -49,14 +43,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   outliers,
   onSelectCategory,
   onSelectDay,
+  onSelectMonth,
 }) => {
   const t = translations[lang];
-  const monthNames = lang === 'fa' ? JALALI_MONTH_NAMES_FA : JALALI_MONTH_NAMES_EN;
-  const jalaliYears = useMemo(() => getDynamicJalaliYears(), []);
+  const activePeriodLabel = getRangePeriodLabel(range, selectedYear, selectedMonth, lang);
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
-      {/* Dynamic Jalali Period Header Bar */}
+      {/* Synchronized Period Header Bar */}
       <div className="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="font-bold text-sm sm:text-base text-primary">{t.tabAnalytics}</h3>
@@ -68,35 +62,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-elevated border border-default rounded-lg px-2.5 py-1 text-xs text-muted">
-            <Calendar className="w-3.5 h-3.5 me-1.5 text-accent-text" />
-            <select
-              aria-label={`${t.tabAnalytics} Month`}
-              value={selectedMonth}
-              onChange={(e) => onChangeMonth(Number(e.target.value))}
-              className="bg-transparent text-primary font-semibold focus:outline-none cursor-pointer text-xs"
-            >
-              {monthNames.map((name, idx) => (
-                <option key={name} value={idx + 1} className="bg-surface text-primary">
-                  {name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={`${t.tabAnalytics} Year`}
-              value={selectedYear}
-              onChange={(e) => onChangeYear(Number(e.target.value))}
-              className="bg-transparent text-primary font-mono font-semibold focus:outline-none cursor-pointer ms-1 text-xs"
-            >
-              {jalaliYears.map((yr) => (
-                <option key={yr} value={yr} className="bg-surface text-primary">
-                  {formatDigits(yr, lang)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <span className="text-xs bg-accent-subtle text-accent-text px-3 py-1 rounded-full font-mono border border-accent-border font-semibold">
-            {formatJalaliMonthName(selectedYear, selectedMonth, lang)}
+          <span
+            data-testid="analytics-period-badge"
+            className="text-xs bg-accent-subtle text-accent-text px-3 py-1.5 rounded-full tabular-nums border border-accent-border font-semibold inline-flex items-center gap-1.5"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{activePeriodLabel}</span>
           </span>
         </div>
       </div>
@@ -141,7 +112,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             <Calendar className="w-4 h-4 text-accent-text" />
             <span>{t.heatmapTitle}</span>
           </h4>
-          <span className="text-[10px] text-muted font-mono hidden sm:inline">
+          <span className="text-[10px] text-muted tabular-nums hidden sm:inline">
             {t.heatmapDesc}
           </span>
         </div>
@@ -149,7 +120,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <JalaliHeatmapChart
             data={heatmapData}
             lang={lang}
-            onSelectDay={(day) => onSelectDay(day)}
+            onSelectDay={(day, year, month) => onSelectDay(day, year, month)}
+            onSelectMonth={onSelectMonth}
           />
         )}
       </div>

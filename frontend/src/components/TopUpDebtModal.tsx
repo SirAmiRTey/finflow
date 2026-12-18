@@ -134,13 +134,13 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
           <div className="p-3.5 rounded-xl bg-elevated/60 border border-subtle space-y-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-muted">{t.remainingLabel}:</span>
-              <span className="font-bold font-mono text-primary text-sm tabular-nums">
+              <span className="font-bold text-primary text-sm tabular-nums">
                 {formatKToman(debt.remaining_amount_ktoman, false, true, lang)}
               </span>
             </div>
             <div className="flex items-center justify-between text-muted">
               <span>{t.totalLabel}:</span>
-              <span className="font-mono tabular-nums">{formatKToman(debt.total_amount_ktoman, false, true, lang)}</span>
+              <span className="tabular-nums">{formatKToman(debt.total_amount_ktoman, false, true, lang)}</span>
             </div>
             <div className="flex items-center justify-between pt-1 border-t border-separator text-[11px]">
               <span className="text-muted">{t.originTypeLabel}:</span>
@@ -158,7 +158,7 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
               step="any"
               value={additionalAmountKToman}
               onChange={(e) => setAdditionalAmountKToman(e.target.value)}
-              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm font-mono text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full bg-sunken border border-default focus:border-accent-solid rounded-lg py-2 px-3 text-sm tabular-nums text-primary placeholder:text-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="e.g. 500"
               required
             />
@@ -217,13 +217,13 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
               </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-muted">{t.totalLabel}:</span>
-                <span className="font-mono font-bold text-primary tabular-nums">
+                <span className="font-bold text-primary tabular-nums">
                   {formatKToman(newTotal, false, true, lang)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted">{t.remainingLabel}:</span>
-                <span className="font-mono font-bold text-accent-text tabular-nums">
+                <span className="font-bold text-accent-text tabular-nums">
                   {formatKToman(newRemaining, false, true, lang)}
                 </span>
               </div>

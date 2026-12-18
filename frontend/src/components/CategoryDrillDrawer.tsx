@@ -10,9 +10,8 @@ import {
   ArrowUpRight,
   Target,
 } from 'lucide-react';
-import { api, CategoryDrillDTO } from '../lib/api';
+import { api, CategoryDrillDTO, getRangePeriodLabel, TimeRange } from '../lib/api';
 import { formatDigits, formatKToman } from '../lib/currency';
-import { formatJalaliMonthName } from '../lib/jalali';
 import { Language, translations } from '../lib/i18n';
 import { CategoryBadge } from './CategoryBadge';
 
@@ -21,6 +20,7 @@ export interface CategoryDrillDrawerProps {
   categoryId: string | null;
   year: number;
   month: number;
+  range?: TimeRange;
   onClose: () => void;
   lang?: Language;
 }
@@ -30,6 +30,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
   categoryId,
   year,
   month,
+  range = 'month',
   onClose,
   lang = 'en',
 }) => {
@@ -46,7 +47,12 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
       setLoading(true);
       setError(null);
       try {
-        const res = await api.getCategoryDrill(categoryId, year, month);
+        const res = await api.getCategoryDrill(
+          categoryId,
+          range === 'month' ? year : undefined,
+          range === 'month' ? month : undefined,
+          range
+        );
         if (!cancelled) {
           setData(res);
         }
@@ -65,7 +71,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, categoryId, year, month]);
+  }, [isOpen, categoryId, year, month, range]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -80,7 +86,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
 
   if (!isOpen || !categoryId) return null;
 
-  const periodLabel = data?.period_label || formatJalaliMonthName(year, month, lang);
+  const periodLabel = getRangePeriodLabel(range, year, month, lang);
   const budgetPct = data?.budget_percentage ?? null;
   const hasBudget =
     data?.budget_cap_ktoman !== null &&
@@ -165,13 +171,13 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3.5 rounded-xl bg-sunken border border-subtle">
                   <span className="text-[11px] text-muted block">{t.drillTotalSpent}</span>
-                  <span className="text-base font-bold font-mono text-primary mt-1 block">
+                  <span className="text-base font-bold tabular-nums text-primary mt-1 block">
                     {formatKToman(data.total_ktoman, false, true, lang)}
                   </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-sunken border border-subtle">
                   <span className="text-[11px] text-muted block">{t.drillTxCount}</span>
-                  <span className="text-base font-bold font-mono text-accent-text mt-1 block">
+                  <span className="text-base font-bold tabular-nums text-accent-text mt-1 block">
                     {formatDigits(data.transaction_count, lang)}
                   </span>
                 </div>
@@ -186,7 +192,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
                   </span>
                   {hasBudget && budgetPct !== null && (
                     <span
-                      className={`font-mono font-bold ${
+                      className={`tabular-nums font-bold ${
                         budgetPct >= 100
                           ? 'text-expense-text'
                           : budgetPct >= 80
@@ -213,7 +219,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
                         style={{ width: `${Math.min(100, Math.max(0, budgetPct ?? 0))}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-muted font-mono">
+                    <div className="flex items-center justify-between text-[11px] text-muted tabular-nums">
                       <span>
                         {t.budgetSpentLabel}: {formatKToman(data.total_ktoman, false, true, lang)}
                       </span>
@@ -256,7 +262,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
                               {tx.description || data.category.name}
                             </p>
                             <div className="flex items-center gap-2 mt-1 text-[11px] text-muted">
-                              <span className="font-mono px-1.5 py-0.5 rounded bg-elevated border border-subtle text-[10px] text-secondary">
+                              <span className="tabular-nums px-1.5 py-0.5 rounded bg-elevated border border-subtle text-[10px] text-secondary">
                                 {formatDigits(tx.jalali_date, lang)}
                               </span>
                               {bankEntry?.account_name && (
@@ -268,7 +274,7 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
                             </div>
                           </div>
                           <div
-                            className={`text-end font-mono font-bold text-xs flex items-center gap-1 shrink-0 ${
+                            className={`text-end tabular-nums font-bold text-xs flex items-center gap-1 shrink-0 ${
                               isIncomeCategory ? 'text-income-text' : 'text-expense-text'
                             }`}
                           >

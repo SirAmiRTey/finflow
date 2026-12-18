@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Plus, Trash2, Pencil, Lock } from 'lucide-react';
-import { AccountDTO, CategoryDTO, TransactionDTO } from '../../lib/api';
+import { Search, Plus, Trash2, Pencil, Lock, Calendar } from 'lucide-react';
+import { AccountDTO, CategoryDTO, getRangePeriodLabel, TimeRange, TransactionDTO } from '../../lib/api';
 import { formatDigits, formatKToman } from '../../lib/currency';
+import { getCurrentJalali } from '../../lib/jalali';
 import { Language, translations } from '../../lib/i18n';
 import { CategoryBadge } from '../CategoryBadge';
 
@@ -30,6 +31,9 @@ export function isTransactionEditable(tx: TransactionDTO, accounts: AccountDTO[]
 
 export interface TransactionsViewProps {
   lang: Language;
+  range?: TimeRange;
+  selectedYear?: number;
+  selectedMonth?: number;
   transactions: TransactionDTO[];
   accounts: AccountDTO[];
   categories: CategoryDTO[];
@@ -42,6 +46,9 @@ export interface TransactionsViewProps {
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
   lang,
+  range = 'month',
+  selectedYear,
+  selectedMonth,
   transactions,
   accounts,
   categories,
@@ -53,6 +60,13 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 }) => {
   const t = translations[lang];
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL');
+  const currentJDate = getCurrentJalali();
+  const activePeriodLabel = getRangePeriodLabel(
+    range,
+    selectedYear ?? currentJDate.year,
+    selectedMonth ?? currentJDate.month,
+    lang
+  );
 
   const categoryById = useMemo(() => {
     const map = new Map<string, CategoryDTO>();
@@ -110,6 +124,14 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               </option>
             ))}
           </select>
+
+          <span
+            data-testid="transactions-period-badge"
+            className="text-xs bg-accent-subtle text-accent-text px-3 py-2 rounded-lg border border-accent-border font-semibold whitespace-nowrap tabular-nums inline-flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{activePeriodLabel}</span>
+          </span>
         </div>
 
         <button
@@ -149,7 +171,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         size="sm"
                         lang={lang}
                       />
-                      <span className="text-[10px] text-muted font-mono tabular-nums">
+                      <span className="text-[10px] text-muted tabular-nums">
                         {formatDigits(tx.jalali_date, lang)}
                       </span>
                       {!editable && (
@@ -164,7 +186,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <span className="text-xs font-mono font-bold text-accent-text block tabular-nums">
+                    <span className="text-xs font-bold text-accent-text block tabular-nums">
                       {formatKToman(tx.amount_ktoman, false, true, lang)}
                     </span>
                     <div className="flex items-center justify-end gap-1 mt-1">
@@ -229,7 +251,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 
                   return (
                     <tr key={tx.id} className="hover:bg-hover/35 transition-colors">
-                      <td className="p-3.5 font-mono text-muted tabular-nums">
+                      <td className="p-3.5 text-muted tabular-nums">
                         {formatDigits(tx.jalali_date, lang)}
                       </td>
                       <td className="p-3.5 font-semibold text-primary">
@@ -258,7 +280,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                       <td className="p-3.5 text-muted text-[11px]">
                         {tx.source === 'SMS_PARSER' ? t.sourceSms : t.sourceManual}
                       </td>
-                      <td className="p-3.5 font-mono font-bold text-primary tabular-nums">
+                      <td className="p-3.5 font-bold text-primary tabular-nums">
                         {formatKToman(tx.amount_ktoman, false, true, lang)}
                       </td>
                       <td className="p-3.5 text-center">
