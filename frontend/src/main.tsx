@@ -8,17 +8,15 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 
 if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker) {
-  let reloading = false;
-  const hadController = Boolean(navigator.serviceWorker.controller);
-
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || reloading) return;
-    reloading = true;
-    window.location.reload();
-  });
-
-  registerSW({
+  const updateSW = registerSW({
     immediate: true,
+    onNeedRefresh() {
+      window.dispatchEvent(
+        new CustomEvent('finflow:sw-update', {
+          detail: { updateSW: () => updateSW(true) },
+        })
+      );
+    },
     onRegisteredSW(_swUrl, registration) {
       if (registration) {
         registration.update().catch(() => {});

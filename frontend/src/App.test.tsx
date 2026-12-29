@@ -9,7 +9,7 @@ import { useAuthStore } from './store/useAuthStore';
 import { getCurrentJalali, getTehranJalaliOffset } from './lib/jalali';
 import { resolveCategoryIcon } from './components/CategoryIcon';
 
-vi.mock('echarts-for-react', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: ({ option, onEvents }: { option?: any; onEvents?: Record<string, (p: any) => void> }) => {
     const firstSeries = option?.series?.[0];
     const items = Array.isArray(firstSeries?.data) ? firstSeries.data : [];
@@ -619,15 +619,18 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
     fireEvent.click(screen.getByTestId('donut-slice-cat-1'));
 
-    await waitFor(() => {
-      expect(api.getCategoryDrill).toHaveBeenCalledWith(
-        'cat-1',
-        expect.any(Number),
-        expect.any(Number),
-        'month'
-      );
-      expect(screen.getByText('Category Breakdown')).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(api.getCategoryDrill).toHaveBeenCalledWith(
+          'cat-1',
+          expect.any(Number),
+          expect.any(Number),
+          'month'
+        );
+        expect(screen.getByText('Category Breakdown')).toBeInTheDocument();
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('navigates to Debts tab, displays debt with origin badge, and opens Top-Up modal', async () => {

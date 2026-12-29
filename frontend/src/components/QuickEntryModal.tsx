@@ -445,7 +445,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
                 placeholder={t.smsPlaceholder}
                 rows={3}
                 className="w-full bg-surface border border-default focus:border-accent-solid rounded-lg p-2.5 text-xs font-mono text-primary placeholder:text-disabled focus:outline-none transition-colors"
-                dir={lang === 'fa' ? 'rtl' : 'ltr'}
+                dir="auto"
               />
 
               {parsedSms && (

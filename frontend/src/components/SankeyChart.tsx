@@ -1,5 +1,6 @@
 import React from 'react';
-import ReactECharts from 'echarts-for-react';
+import ReactEChartsCore from 'echarts-for-react/lib/core';
+import echarts from '../lib/echarts';
 import { SankeyDTO } from '../lib/api';
 import { formatDigits } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
@@ -94,5 +95,5 @@ export const SankeyChart: React.FC<SankeyChartProps> = ({ data, lang = 'en' }) =
     ],
   };
 
-  return <ReactECharts option={option} style={{ height: '300px', width: '100%' }} />;
+  return <ReactEChartsCore echarts={echarts} option={option} style={{ height: '300px', width: '100%' }} />;
 };

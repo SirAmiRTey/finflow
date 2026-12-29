@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import {
   Wallet,
   CheckCircle2,
@@ -38,22 +38,8 @@ import { useAuthStore } from './store/useAuthStore';
 import { Navbar } from './components/layout/Navbar';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { OverviewView } from './components/views/OverviewView';
-import { AnalyticsView } from './components/views/AnalyticsView';
-import { TransactionsView } from './components/views/TransactionsView';
-import { AccountsView } from './components/views/AccountsView';
-import { DebtsView } from './components/views/DebtsView';
-import { BudgetsView } from './components/views/BudgetsView';
 import { AuthModal } from './components/AuthModal';
-import { QuickEntryModal } from './components/QuickEntryModal';
-import { EditTransactionModal } from './components/EditTransactionModal';
-import { SettleModal } from './components/SettleModal';
-import { AddAccountModal } from './components/AddAccountModal';
-import { AddDebtModal } from './components/AddDebtModal';
-import { TopUpDebtModal } from './components/TopUpDebtModal';
-import { AddCategoryModal } from './components/AddCategoryModal';
-import { CategoryDrillDrawer } from './components/CategoryDrillDrawer';
-import { HeatmapDayInspector } from './components/HeatmapDayInspector';
-import { ConfirmModal } from './components/ConfirmModal';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import {
   AccountsSkeleton,
   AnalyticsSkeleton,
@@ -62,6 +48,52 @@ import {
   OverviewSkeleton,
   TransactionsSkeleton,
 } from './components/views/ViewSkeletons';
+
+const AnalyticsView = lazy(() =>
+  import('./components/views/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const TransactionsView = lazy(() =>
+  import('./components/views/TransactionsView').then((m) => ({ default: m.TransactionsView }))
+);
+const AccountsView = lazy(() =>
+  import('./components/views/AccountsView').then((m) => ({ default: m.AccountsView }))
+);
+const DebtsView = lazy(() =>
+  import('./components/views/DebtsView').then((m) => ({ default: m.DebtsView }))
+);
+const BudgetsView = lazy(() =>
+  import('./components/views/BudgetsView').then((m) => ({ default: m.BudgetsView }))
+);
+const QuickEntryModal = lazy(() =>
+  import('./components/QuickEntryModal').then((m) => ({ default: m.QuickEntryModal }))
+);
+const EditTransactionModal = lazy(() =>
+  import('./components/EditTransactionModal').then((m) => ({ default: m.EditTransactionModal }))
+);
+const SettleModal = lazy(() =>
+  import('./components/SettleModal').then((m) => ({ default: m.SettleModal }))
+);
+const AddAccountModal = lazy(() =>
+  import('./components/AddAccountModal').then((m) => ({ default: m.AddAccountModal }))
+);
+const AddDebtModal = lazy(() =>
+  import('./components/AddDebtModal').then((m) => ({ default: m.AddDebtModal }))
+);
+const TopUpDebtModal = lazy(() =>
+  import('./components/TopUpDebtModal').then((m) => ({ default: m.TopUpDebtModal }))
+);
+const AddCategoryModal = lazy(() =>
+  import('./components/AddCategoryModal').then((m) => ({ default: m.AddCategoryModal }))
+);
+const CategoryDrillDrawer = lazy(() =>
+  import('./components/CategoryDrillDrawer').then((m) => ({ default: m.CategoryDrillDrawer }))
+);
+const HeatmapDayInspector = lazy(() =>
+  import('./components/HeatmapDayInspector').then((m) => ({ default: m.HeatmapDayInspector }))
+);
+const ConfirmModal = lazy(() =>
+  import('./components/ConfirmModal').then((m) => ({ default: m.ConfirmModal }))
+);
 
 type AppTab = 'overview' | 'debts' | 'transactions' | 'analytics' | 'accounts' | 'budgets';
 
@@ -851,213 +883,247 @@ export default function App() {
           (showInitialSkeleton ? (
             <AnalyticsSkeleton />
           ) : (
-            <AnalyticsView
-              lang={lang}
-              range={selectedRange}
-              selectedYear={selectedYear}
-              selectedMonth={selectedMonth}
-              sankeyData={sankeyData}
-              categoryDonut={categoryDonut}
-              heatmapData={heatmapData}
-              cumulativeBurnData={cumulativeBurnData}
-              outliers={outliers}
-              onSelectCategory={(catId) => setDrillCategoryId(catId)}
-              onSelectDay={(day, year, month) =>
-                setInspectTarget({
-                  day,
-                  year: year ?? selectedYear,
-                  month: month ?? selectedMonth,
-                })
-              }
-              onSelectMonth={(year, month) => {
-                setSelectedYear(year);
-                setSelectedMonth(month);
-                setSelectedRange('month');
-              }}
-            />
+            <Suspense fallback={<AnalyticsSkeleton />}>
+              <AnalyticsView
+                lang={lang}
+                range={selectedRange}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                sankeyData={sankeyData}
+                categoryDonut={categoryDonut}
+                heatmapData={heatmapData}
+                cumulativeBurnData={cumulativeBurnData}
+                outliers={outliers}
+                onSelectCategory={(catId) => setDrillCategoryId(catId)}
+                onSelectDay={(day, year, month) =>
+                  setInspectTarget({
+                    day,
+                    year: year ?? selectedYear,
+                    month: month ?? selectedMonth,
+                  })
+                }
+                onSelectMonth={(year, month) => {
+                  setSelectedYear(year);
+                  setSelectedMonth(month);
+                  setSelectedRange('month');
+                }}
+              />
+            </Suspense>
           ))}
 
         {activeTab === 'transactions' &&
           (showInitialSkeleton ? (
             <TransactionsSkeleton />
           ) : (
-            <TransactionsView
-              lang={lang}
-              range={selectedRange}
-              selectedYear={selectedYear}
-              selectedMonth={selectedMonth}
-              transactions={transactions}
-              totalCount={resolvedTransactionsTotal}
-              loadingMore={loadingMoreTransactions}
-              onLoadMore={handleLoadMoreTransactions}
-              accounts={accounts}
-              categories={categories}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
-              onEditTransaction={(tx) => setEditTxTarget(tx)}
-              onDeleteTransaction={handleDeleteTransaction}
-            />
+            <Suspense fallback={<TransactionsSkeleton />}>
+              <TransactionsView
+                lang={lang}
+                range={selectedRange}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                transactions={transactions}
+                totalCount={resolvedTransactionsTotal}
+                loadingMore={loadingMoreTransactions}
+                onLoadMore={handleLoadMoreTransactions}
+                accounts={accounts}
+                categories={categories}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
+                onEditTransaction={(tx) => setEditTxTarget(tx)}
+                onDeleteTransaction={handleDeleteTransaction}
+              />
+            </Suspense>
           ))}
 
         {activeTab === 'accounts' &&
           (showInitialSkeleton ? (
             <AccountsSkeleton />
           ) : (
-            <AccountsView
-              lang={lang}
-              paymentAccounts={paymentAccounts}
-              balanceSheet={balanceSheet}
-              onOpenAddAccount={() => setIsAddAccountOpen(true)}
-              onNotify={showToast}
-            />
+            <Suspense fallback={<AccountsSkeleton />}>
+              <AccountsView
+                lang={lang}
+                paymentAccounts={paymentAccounts}
+                balanceSheet={balanceSheet}
+                onOpenAddAccount={() => setIsAddAccountOpen(true)}
+                onNotify={showToast}
+              />
+            </Suspense>
           ))}
 
         {activeTab === 'debts' &&
           (showInitialSkeleton ? (
             <DebtsSkeleton />
           ) : (
-            <DebtsView
-              lang={lang}
-              debts={debts}
-              onOpenAddDebt={() => setIsAddDebtOpen(true)}
-              onOpenSettle={(target) => setSettleDebtTarget(target)}
-              onOpenTopUp={(target) => setTopupDebtTarget(target)}
-            />
+            <Suspense fallback={<DebtsSkeleton />}>
+              <DebtsView
+                lang={lang}
+                debts={debts}
+                onOpenAddDebt={() => setIsAddDebtOpen(true)}
+                onOpenSettle={(target) => setSettleDebtTarget(target)}
+                onOpenTopUp={(target) => setTopupDebtTarget(target)}
+              />
+            </Suspense>
           ))}
 
         {activeTab === 'budgets' &&
           (showInitialSkeleton ? (
             <BudgetsSkeleton />
           ) : (
-            <BudgetsView
-              lang={lang}
-              selectedYear={selectedYear}
-              selectedMonth={selectedMonth}
-              budgetRunway={budgetRunway}
-              budgets={budgets}
-              categories={categories}
-              categoryDonut={categoryDonut}
-              onOpenAddCategory={() => setIsAddCategoryOpen(true)}
-              onBudgetSaved={() => {
-                showToast(t.budgetCapSavedSuccess);
-                fetchData();
-              }}
-            />
+            <Suspense fallback={<BudgetsSkeleton />}>
+              <BudgetsView
+                lang={lang}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                budgetRunway={budgetRunway}
+                budgets={budgets}
+                categories={categories}
+                categoryDonut={categoryDonut}
+                onOpenAddCategory={() => setIsAddCategoryOpen(true)}
+                onBudgetSaved={() => {
+                  showToast(t.budgetCapSavedSuccess);
+                  fetchData();
+                }}
+              />
+            </Suspense>
           ))}
       </main>
 
       {/* Global Modals & Drawers */}
-      <QuickEntryModal
-        isOpen={isQuickEntryOpen}
-        onClose={() => setIsQuickEntryOpen(false)}
-        onSuccess={() => {
-          showToast(t.txCreatedSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        categories={categories}
-        recentTransactions={transactions}
-        lang={lang}
-        onOpenAddCategory={() => setIsAddCategoryOpen(true)}
-      />
+      <Suspense fallback={null}>
+        {isQuickEntryOpen && (
+          <QuickEntryModal
+            isOpen={isQuickEntryOpen}
+            onClose={() => setIsQuickEntryOpen(false)}
+            onSuccess={() => {
+              showToast(t.txCreatedSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            categories={categories}
+            recentTransactions={transactions}
+            lang={lang}
+            onOpenAddCategory={() => setIsAddCategoryOpen(true)}
+          />
+        )}
 
-      <EditTransactionModal
-        isOpen={editTxTarget !== null}
-        onClose={() => setEditTxTarget(null)}
-        onSuccess={() => {
-          showToast(t.editTxSuccess);
-          fetchData();
-        }}
-        transaction={editTxTarget}
-        accounts={paymentAccounts}
-        categories={categories}
-        lang={lang}
-      />
+        {editTxTarget !== null && (
+          <EditTransactionModal
+            isOpen={editTxTarget !== null}
+            onClose={() => setEditTxTarget(null)}
+            onSuccess={() => {
+              showToast(t.editTxSuccess);
+              fetchData();
+            }}
+            transaction={editTxTarget}
+            accounts={paymentAccounts}
+            categories={categories}
+            lang={lang}
+          />
+        )}
 
-      <AddAccountModal
-        isOpen={isAddAccountOpen}
-        onClose={() => setIsAddAccountOpen(false)}
-        onSuccess={() => {
-          showToast(t.accountCreatedSuccess);
-          fetchData();
-        }}
-        lang={lang}
-      />
+        {isAddAccountOpen && (
+          <AddAccountModal
+            isOpen={isAddAccountOpen}
+            onClose={() => setIsAddAccountOpen(false)}
+            onSuccess={() => {
+              showToast(t.accountCreatedSuccess);
+              fetchData();
+            }}
+            lang={lang}
+          />
+        )}
 
-      <AddDebtModal
-        isOpen={isAddDebtOpen}
-        onClose={() => setIsAddDebtOpen(false)}
-        onSuccess={() => {
-          showToast(t.debtCreatedSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        categories={categories}
-        lang={lang}
-      />
+        {isAddDebtOpen && (
+          <AddDebtModal
+            isOpen={isAddDebtOpen}
+            onClose={() => setIsAddDebtOpen(false)}
+            onSuccess={() => {
+              showToast(t.debtCreatedSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            categories={categories}
+            lang={lang}
+          />
+        )}
 
-      <TopUpDebtModal
-        debt={topupDebtTarget}
-        isOpen={topupDebtTarget !== null}
-        onClose={() => setTopupDebtTarget(null)}
-        onSuccess={() => {
-          showToast(t.topupSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        lang={lang}
-      />
+        {topupDebtTarget !== null && (
+          <TopUpDebtModal
+            debt={topupDebtTarget}
+            isOpen={topupDebtTarget !== null}
+            onClose={() => setTopupDebtTarget(null)}
+            onSuccess={() => {
+              showToast(t.topupSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            lang={lang}
+          />
+        )}
 
-      <AddCategoryModal
-        isOpen={isAddCategoryOpen}
-        onClose={() => setIsAddCategoryOpen(false)}
-        onSuccess={() => {
-          showToast(t.categoryCreatedSuccess);
-          fetchData();
-        }}
-        lang={lang}
-      />
+        {isAddCategoryOpen && (
+          <AddCategoryModal
+            isOpen={isAddCategoryOpen}
+            onClose={() => setIsAddCategoryOpen(false)}
+            onSuccess={() => {
+              showToast(t.categoryCreatedSuccess);
+              fetchData();
+            }}
+            lang={lang}
+          />
+        )}
 
-      <SettleModal
-        debt={settleDebtTarget}
-        isOpen={settleDebtTarget !== null}
-        onClose={() => setSettleDebtTarget(null)}
-        onSuccess={() => {
-          showToast(t.debtSettledSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        lang={lang}
-      />
+        {settleDebtTarget !== null && (
+          <SettleModal
+            debt={settleDebtTarget}
+            isOpen={settleDebtTarget !== null}
+            onClose={() => setSettleDebtTarget(null)}
+            onSuccess={() => {
+              showToast(t.debtSettledSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            lang={lang}
+          />
+        )}
 
-      <CategoryDrillDrawer
-        isOpen={drillCategoryId !== null}
-        categoryId={drillCategoryId}
-        year={selectedYear}
-        month={selectedMonth}
-        range={selectedRange}
-        onClose={() => setDrillCategoryId(null)}
-        lang={lang}
-      />
+        {drillCategoryId !== null && (
+          <CategoryDrillDrawer
+            isOpen={drillCategoryId !== null}
+            categoryId={drillCategoryId}
+            year={selectedYear}
+            month={selectedMonth}
+            range={selectedRange}
+            onClose={() => setDrillCategoryId(null)}
+            lang={lang}
+          />
+        )}
 
-      <HeatmapDayInspector
-        isOpen={inspectTarget !== null}
-        day={inspectTarget?.day ?? null}
-        year={inspectTarget?.year ?? selectedYear}
-        month={inspectTarget?.month ?? selectedMonth}
-        onClose={() => setInspectTarget(null)}
-        lang={lang}
-      />
+        {inspectTarget !== null && (
+          <HeatmapDayInspector
+            isOpen={inspectTarget !== null}
+            day={inspectTarget?.day ?? null}
+            year={inspectTarget?.year ?? selectedYear}
+            month={inspectTarget?.month ?? selectedMonth}
+            onClose={() => setInspectTarget(null)}
+            lang={lang}
+          />
+        )}
 
-      <ConfirmModal
-        isOpen={deleteTxTargetId !== null}
-        message={t.confirmDeleteTx}
-        loading={isDeletingTx}
-        lang={lang}
-        onConfirm={handleConfirmDeleteTransaction}
-        onCancel={() => setDeleteTxTargetId(null)}
-      />
+        {deleteTxTargetId !== null && (
+          <ConfirmModal
+            isOpen={deleteTxTargetId !== null}
+            message={t.confirmDeleteTx}
+            loading={isDeletingTx}
+            lang={lang}
+            onConfirm={handleConfirmDeleteTransaction}
+            onCancel={() => setDeleteTxTargetId(null)}
+          />
+        )}
+      </Suspense>
+
+      <PwaUpdateBanner lang={lang} />
 
       {/* Mobile Bottom Navigation Bar (< md) */}
       <MobileBottomNav
