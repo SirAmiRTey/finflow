@@ -48,10 +48,15 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 
+is_prod = settings.ENVIRONMENT == "production"
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="سیستم مدیریت مالی و حسابداری شخصی دوطرفه FinFlow (مخصوص ایران)",
     version="2.3.0",
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
     lifespan=lifespan
 )
 
@@ -70,13 +75,13 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["system"])
 async def health_check():
-    return {"status": "healthy"}
+    return {"status": "healthy", "version": app.version}
 
 
 @app.get("/", tags=["system"])
 async def root():
     return {
         "message": "به سرویس مدیریت مالی FinFlow خوش آمدید.",
-        "docs_url": "/docs",
+        "docs_url": None if is_prod else "/docs",
         "api_v1": settings.API_V1_STR
     }
