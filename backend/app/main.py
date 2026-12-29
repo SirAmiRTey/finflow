@@ -1,13 +1,16 @@
+import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from backend.app.core.config import settings
-from backend.app.core.database import engine, Base, AsyncSessionLocal
+from backend.app.core.database import engine, Base, AsyncSessionLocal, get_db
 from backend.app.api.v1.router import api_router
 from backend.app.models import *  # Import all models for declarative registration
 from backend.app.services.seed import seed_user_defaults
 from backend.app.core.security import get_password_hash
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @asynccontextmanager
@@ -84,6 +87,16 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 @app.get("/health", tags=["system"])
 async def health_check():
     return {"status": "healthy", "version": app.version}
+
+
+@app.get("/readyz", tags=["system"])
+async def readiness_check(db: AsyncSession = Depends(get_db)):
+    try:
+        async with asyncio.timeout(2):
+            await db.execute(text("SELECT 1"))
+        return {"status": "ready"}
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "not_ready"})
 
 
 @app.get("/", tags=["system"])

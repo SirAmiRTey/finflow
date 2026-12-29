@@ -48,3 +48,60 @@ async def test_production_disables_docs_and_openapi(monkeypatch):
     finally:
         monkeypatch.undo()
         importlib.reload(main_mod)
+
+
+@pytest.mark.asyncio
+async def test_readyz_healthy(client: AsyncClient):
+    """Test GET /readyz returns 200 when database executes SELECT 1."""
+    response = await client.get("/readyz")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+
+
+@pytest.mark.asyncio
+async def test_readyz_db_failure():
+    """Test GET /readyz returns 503 when database check raises an error."""
+    from backend.app.core.database import get_db
+    from backend.app.main import app
+
+    class FailingSession:
+        async def execute(self, *args, **kwargs):
+            raise RuntimeError("database unavailable")
+
+    async def override_get_db():
+        yield FailingSession()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            response = await ac.get("/readyz")
+        assert response.status_code == 503
+        assert response.json() == {"status": "not_ready"}
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_readyz_timeout():
+    """Test GET /readyz returns 503 when database check exceeds 2s timeout."""
+    import asyncio
+    from backend.app.core.database import get_db
+    from backend.app.main import app
+
+    class HangingSession:
+        async def execute(self, *args, **kwargs):
+            await asyncio.sleep(3)
+
+    async def override_get_db():
+        yield HangingSession()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            response = await ac.get("/readyz")
+        assert response.status_code == 503
+        assert response.json() == {"status": "not_ready"}
+    finally:
+        app.dependency_overrides.clear()

@@ -336,7 +336,7 @@ def main() -> int:
     pytest_args = [
         str(test_dir),
         "-o", "asyncio_mode=auto",
-        "-o", "asyncio_default_fixture_loop_scope=fixture-scope",
+        "-o", "asyncio_default_fixture_loop_scope=function",
     ]
 
     if args.verbose:
