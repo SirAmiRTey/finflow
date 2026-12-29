@@ -104,3 +104,11 @@ FinFlow follows the **OLED Dark Obsidian** design system specified in `design-sy
 - **Accent / CTA:** `#22C55E` (Emerald Green)
 - **Primary / Border:** `#0F172A` / `#334155`
 - **Typography:** `Vazirmatn` (Persian UI) & `Fira Code` (Financial figures & monospace)
+
+---
+
+## Documentation & Author
+
+- **Live Demo:** [finflow.noxt.ir](https://finflow.noxt.ir)
+- **Case Study:** [English](https://siramirtey.ir/en/projects/finflow) · [فارسی](https://siramirtey.ir/projects/finflow)
+- **Author:** [Amirhossein Teymourzadeh (SirAmiRTey)](https://siramirtey.ir)
