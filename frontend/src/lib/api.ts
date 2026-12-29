@@ -431,22 +431,86 @@ function extractErrorMessage(errorData: unknown, status: number): string {
   return status >= 500 ? 'خطا در ارتباط با سرور.' : `Request failed (${status})`;
 }
 
-// Fetch helper
-async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('finflow_token') : null;
+type RefreshOutcome =
+  | { ok: true; data: AuthResponseDTO }
+  | { ok: false; status: number; message: string; detail?: unknown };
 
+// Single shared in-flight refresh promise across api.auth.refresh(), request(), and fetchTransactionsWithMeta().
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
+
+function isAuthEndpoint(endpoint: string): boolean {
+  return endpoint.startsWith('/auth/');
+}
+
+function dispatchUnauthorized(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('finflow:unauthorized'));
+  }
+}
+
+function performSingleFlightRefresh(): Promise<RefreshOutcome> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  refreshInFlight = (async (): Promise<RefreshOutcome> => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        return {
+          ok: false,
+          status: res.status,
+          message: extractErrorMessage(errorData, res.status),
+          detail: (errorData as { detail?: unknown })?.detail,
+        };
+      }
+      const data = (await res.json()) as AuthResponseDTO;
+      return { ok: true, data };
+    } catch (err) {
+      return {
+        ok: false,
+        status: 0,
+        message: err instanceof Error ? err.message : 'Network error',
+      };
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+async function fetchWithCookieAuth(
+  endpoint: string,
+  options?: RequestInit,
+  isRetry = false
+): Promise<Response> {
   const response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   });
 
+  if (response.status === 401 && !isAuthEndpoint(endpoint) && !isRetry) {
+    const refreshed = await performSingleFlightRefresh();
+    if (refreshed.ok) {
+      return fetchWithCookieAuth(endpoint, options, true);
+    }
+    if (refreshed.status === 401 || refreshed.status === 403) {
+      dispatchUnauthorized();
+    }
+    throw new ApiError(refreshed.message, refreshed.status || 401, refreshed.detail);
+  }
+
   if (!response.ok) {
-    if (response.status === 401 && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('finflow:unauthorized'));
+    if (response.status === 401 && !isAuthEndpoint(endpoint)) {
+      dispatchUnauthorized();
     }
     const errorData = await response.json().catch(() => ({}));
     throw new ApiError(
@@ -455,6 +519,13 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
       (errorData as { detail?: unknown })?.detail
     );
   }
+
+  return response;
+}
+
+// Fetch helper
+async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const response = await fetchWithCookieAuth(endpoint, options);
 
   if (response.status === 204) {
     return undefined as T;
@@ -477,7 +548,6 @@ export interface TransactionsQueryParams {
 async function fetchTransactionsWithMeta(
   params?: TransactionsQueryParams
 ): Promise<{ items: TransactionDTO[]; totalCount?: number }> {
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('finflow_token') : null;
   const query = buildQuery({
     range: params?.range,
     year: params?.year,
@@ -489,24 +559,7 @@ async function fetchTransactionsWithMeta(
     account_id: params?.account_id,
   });
 
-  const response = await fetch(`${API_BASE}/transactions/${query}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-
-  if (!response.ok) {
-    if (response.status === 401 && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('finflow:unauthorized'));
-    }
-    const errorData = await response.json().catch(() => ({}));
-    throw new ApiError(
-      extractErrorMessage(errorData, response.status),
-      response.status,
-      (errorData as { detail?: unknown })?.detail
-    );
-  }
+  const response = await fetchWithCookieAuth(`/transactions/${query}`);
 
   const rawTotal = response.headers.get('X-Total-Count');
   const parsedTotal =
@@ -529,6 +582,14 @@ export const api = {
       username?: string;
       currency_preference?: string;
     }) => request<AuthResponseDTO>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+    refresh: async (): Promise<AuthResponseDTO> => {
+      const outcome = await performSingleFlightRefresh();
+      if (!outcome.ok) {
+        throw new ApiError(outcome.message, outcome.status, outcome.detail);
+      }
+      return outcome.data;
+    },
+    logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' }),
     me: () => request<UserDTO>('/auth/me'),
   },
 

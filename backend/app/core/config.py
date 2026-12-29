@@ -25,7 +25,12 @@ class Settings(BaseSettings):
     ALLOW_PUBLIC_REGISTRATION: Optional[bool] = None
 
     SECRET_KEY: str = DEFAULT_INSECURE_SECRET
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    ACCESS_COOKIE_NAME: str = "finflow_access"
+    REFRESH_COOKIE_NAME: str = "finflow_refresh"
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+    COOKIE_SECURE: Optional[bool] = None
     ALGORITHM: str = "HS256"
 
     # Database
