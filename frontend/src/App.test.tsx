@@ -2,13 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { Cigarette, Coffee, Folder, Utensils } from 'lucide-react';
 import App from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { api, BudgetRunwayDTO, TransactionListResult } from './lib/api';
 import { THEME_COLORS } from './lib/theme';
 import { useAuthStore } from './store/useAuthStore';
 import { getCurrentJalali, getTehranJalaliOffset } from './lib/jalali';
 import { resolveCategoryIcon } from './components/CategoryIcon';
 
-vi.mock('echarts-for-react', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: ({ option, onEvents }: { option?: any; onEvents?: Record<string, (p: any) => void> }) => {
     const firstSeries = option?.series?.[0];
     const items = Array.isArray(firstSeries?.data) ? firstSeries.data : [];
@@ -341,6 +342,24 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     localStorage.clear();
     vi.mocked(api.getTransactions).mockResolvedValue([]);
     vi.mocked(api.getBudgetRunway).mockResolvedValue(null as unknown as BudgetRunwayDTO);
+    vi.mocked(api.getBalanceSheet).mockResolvedValue({
+      assets_total_irr: 10000000,
+      assets_total_ktoman: 1000.0,
+      liabilities_total_irr: 0,
+      liabilities_total_ktoman: 0,
+      equity_total_irr: 10000000,
+      equity_total_ktoman: 1000.0,
+      income_total_irr: 99000000,
+      income_total_ktoman: 9900.0,
+      expense_total_irr: 44000000,
+      expense_total_ktoman: 4400.0,
+      net_income_irr: 55000000,
+      net_income_ktoman: 5500.0,
+      liquid_net_worth_irr: 10000000,
+      liquid_net_worth_ktoman: 1000.0,
+      is_balanced: true,
+      discrepancy_irr: 0,
+    });
     vi.mocked(api.getAnalyticsOverview).mockResolvedValue({
       jalali_year: 1405,
       jalali_month: 1,
@@ -525,7 +544,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     });
 
     // Update description and submit
-    const descInput = screen.getByDisplayValue('Hyperstar Groceries');
+    const descInput = await screen.findByDisplayValue('Hyperstar Groceries');
     fireEvent.change(descInput, { target: { value: 'Hyperstar Updated' } });
 
     const saveBtn = screen.getByText('Save Changes');
@@ -600,15 +619,18 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
     fireEvent.click(screen.getByTestId('donut-slice-cat-1'));
 
-    await waitFor(() => {
-      expect(api.getCategoryDrill).toHaveBeenCalledWith(
-        'cat-1',
-        expect.any(Number),
-        expect.any(Number),
-        'month'
-      );
-      expect(screen.getByText('Category Breakdown')).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(api.getCategoryDrill).toHaveBeenCalledWith(
+          'cat-1',
+          expect.any(Number),
+          expect.any(Number),
+          'month'
+        );
+        expect(screen.getByText(/Category Breakdown/i)).toBeInTheDocument();
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('navigates to Debts tab, displays debt with origin badge, and opens Top-Up modal', async () => {
@@ -1085,5 +1107,130 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       expect(screen.queryByText(/Manual$/i)).not.toBeInTheDocument();
       expect(screen.getAllByText('Pasargad Bank').length).toBeGreaterThan(0);
     });
+  });
+
+  it('shows Retry banner, unknown ledger badge, and em-dash instead of fake 0 k-Toman when balance-sheet rejects (500)', async () => {
+    vi.mocked(api.getBalanceSheet).mockRejectedValue(new Error('500 Internal Server Error'));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('partial-error-banner')).toBeInTheDocument();
+      expect(screen.getByTestId('retry-fetch-btn')).toBeInTheDocument();
+      const liquidEl = screen.getByTestId('liquid-net-worth-value');
+      expect(liquidEl).toHaveTextContent('—');
+      expect(liquidEl).not.toHaveTextContent('0 k-Toman');
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Accounts/i }));
+
+    await waitFor(() => {
+      const pill = screen.getByTestId('accounts-ledger-invariant-pill');
+      expect(pill).toHaveAttribute('data-status', 'unknown');
+      expect(pill).toHaveTextContent('Unavailable');
+      expect(pill).not.toHaveTextContent('100% Balanced');
+    });
+  });
+
+  it('shows Retry banner and em-dash instead of fake 0 k-Toman when /analytics/overview rejects (500)', async () => {
+    vi.mocked(api.getAnalyticsOverview).mockRejectedValue(new Error('500 Internal Server Error'));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('partial-error-banner')).toBeInTheDocument();
+      expect(screen.getByTestId('monthly-inflow-value')).toHaveTextContent('—');
+      expect(screen.getByTestId('monthly-outflow-value')).toHaveTextContent('—');
+      expect(screen.getByTestId('period-net-savings-value')).toHaveTextContent('—');
+      expect(screen.getByTestId('daily-avg-spend-value')).toHaveTextContent('—');
+      expect(screen.getByTestId('monthly-inflow-value')).not.toHaveTextContent('0 k-Toman');
+      expect(screen.getByTestId('monthly-outflow-value')).not.toHaveTextContent('0 k-Toman');
+    });
+  });
+
+  it('preserves last known good data on transient refresh failure while showing Retry banner', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('monthly-inflow-value')).toHaveTextContent('1,200 k-Toman');
+      expect(screen.queryByTestId('partial-error-banner')).not.toBeInTheDocument();
+    });
+
+    vi.mocked(api.getAnalyticsOverview).mockRejectedValue(new Error('503 Service Unavailable'));
+    fireEvent.click(screen.getAllByTitle('Reload Live Data')[0]);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('partial-error-banner')).toBeInTheDocument();
+      expect(screen.getByTestId('monthly-inflow-value')).toHaveTextContent('1,200 k-Toman');
+    });
+  });
+
+  it('uses in-app ConfirmModal and error toast instead of window.confirm/window.alert when deleting a transaction', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm');
+    const alertSpy = vi.spyOn(window, 'alert');
+    vi.mocked(api.getTransactions).mockResolvedValue([SAMPLE_TX]);
+    vi.mocked(api.deleteTransaction).mockRejectedValueOnce(new Error('Delete rejected by server'));
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Hyperstar Groceries').length).toBeGreaterThan(0);
+    });
+
+    const deleteButtons = screen.getAllByTitle('Delete Entry & Revert Balance');
+    fireEvent.click(deleteButtons[0]);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('confirm-modal')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('confirm-modal-confirm-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('app-toast')).toHaveTextContent('Delete rejected by server');
+    });
+
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+    alertSpy.mockRestore();
+  });
+
+  it('shows and hides offline banner in response to browser offline/online events', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('offline-banner')).not.toBeInTheDocument();
+    });
+
+    fireEvent(window, new Event('offline'));
+    await waitFor(() => {
+      expect(screen.getByTestId('offline-banner')).toBeInTheDocument();
+    });
+
+    fireEvent(window, new Event('online'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('offline-banner')).not.toBeInTheDocument();
+    });
+  });
+
+  it('ErrorBoundary catches render errors and displays fallback UI', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const ThrowingChild = () => {
+      throw new Error('Boom render crash');
+    };
+
+    render(
+      <ErrorBoundary>
+        <ThrowingChild />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByTestId('error-boundary-fallback')).toBeInTheDocument();
+    expect(screen.getByText('Boom render crash')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reload page/i })).toBeInTheDocument();
+    consoleSpy.mockRestore();
   });
 });

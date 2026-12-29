@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, ShieldCheck, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { Plus, ShieldCheck, CheckCircle2, AlertTriangle, HelpCircle, Loader2 } from 'lucide-react';
 import { api, AccountDTO, BalanceSheetDTO } from '../../lib/api';
 import { formatDigits } from '../../lib/currency';
 import { Language, translations } from '../../lib/i18n';
@@ -28,7 +28,8 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     message: string;
   } | null>(null);
 
-  const isBalanced = balanceSheet?.is_balanced ?? true;
+  const ledgerStatus: 'balanced' | 'imbalanced' | 'unknown' =
+    balanceSheet == null ? 'unknown' : balanceSheet.is_balanced ? 'balanced' : 'imbalanced';
 
   const handleVerifyLedger = async () => {
     setVerifying(true);
@@ -60,24 +61,35 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
           {/* Double-Entry Invariant Status Pill */}
           <div
             data-testid="accounts-ledger-invariant-pill"
+            data-status={ledgerStatus}
             title={
               lang === 'fa'
                 ? 'دارایی = بدهی + سرمایه'
                 : 'Assets = Liabilities + Equity'
             }
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold tabular-nums ${
-              isBalanced
+              ledgerStatus === 'balanced'
                 ? 'bg-income-subtle border-income-border text-income-text'
-                : 'bg-expense-subtle border-expense-border text-expense-text'
+                : ledgerStatus === 'imbalanced'
+                ? 'bg-expense-subtle border-expense-border text-expense-text'
+                : 'bg-warning-subtle border-warning-border text-warning-text'
             }`}
           >
-            {isBalanced ? (
+            {ledgerStatus === 'balanced' ? (
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            ) : (
+            ) : ledgerStatus === 'imbalanced' ? (
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <HelpCircle className="w-3.5 h-3.5 shrink-0" />
             )}
             <span>{t.ledgerIntegrity}:</span>
-            <span>{isBalanced ? t.balanced : t.imbalanced}</span>
+            <span>
+              {ledgerStatus === 'balanced'
+                ? t.balanced
+                : ledgerStatus === 'imbalanced'
+                ? t.imbalanced
+                : t.ledgerUnavailable}
+            </span>
           </div>
 
           <button

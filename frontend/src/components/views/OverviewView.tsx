@@ -45,6 +45,7 @@ export interface OverviewViewProps {
   debts?: DebtDTO[];
   transactions: TransactionDTO[];
   totalTransactionsCount?: number;
+  debtsUnavailable?: boolean;
   categoryDonut: CategoryDonutDTO | null;
   cumulativeBurnData: CumulativeBurnDTO | null;
   onOpenAddAccount: () => void;
@@ -67,6 +68,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   debts = [],
   transactions,
   totalTransactionsCount,
+  debtsUnavailable = false,
   categoryDonut,
   cumulativeBurnData,
   onOpenAddAccount,
@@ -78,11 +80,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const t = translations[lang];
   const activePeriodLabel = getRangePeriodLabel(range, selectedYear, selectedMonth, lang);
 
+  const hasOverview = analyticsOverview !== null;
   const monthlyInflowKToman = analyticsOverview?.income_ktoman ?? 0;
   const monthlyOutflowKToman = analyticsOverview?.expense_ktoman ?? 0;
   const netSavingsKToman = analyticsOverview?.net_savings_ktoman ?? 0;
   const periodTxCount =
-    analyticsOverview?.transaction_count ?? totalTransactionsCount ?? transactions.length;
+    analyticsOverview?.transaction_count ?? totalTransactionsCount ?? (transactions.length > 0 ? transactions.length : null);
   const viewAllCount =
     totalTransactionsCount ?? analyticsOverview?.transaction_count ?? transactions.length;
 
@@ -203,10 +206,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-accent-text tabular-nums">
+            <div
+              data-testid="liquid-net-worth-value"
+              className={`text-2xl font-bold tabular-nums ${
+                balanceSheet ? 'text-accent-text' : 'text-muted'
+              }`}
+            >
               {balanceSheet
                 ? formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)
-                : formatKToman(0, false, true, lang)}
+                : t.dataUnavailableShort}
             </div>
             <span className="text-[11px] text-muted">{t.liquidNetWorthDesc}</span>
           </div>
@@ -230,10 +238,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
           <div>
             <div
-              className="text-2xl font-bold text-income-text tabular-nums"
+              className={`text-2xl font-bold tabular-nums ${
+                hasOverview ? 'text-income-text' : 'text-muted'
+              }`}
               data-testid="monthly-inflow-value"
             >
-              {formatKToman(monthlyInflowKToman, false, true, lang)}
+              {hasOverview
+                ? formatKToman(monthlyInflowKToman, false, true, lang)
+                : t.dataUnavailableShort}
             </div>
             <span className="text-[11px] text-muted">{t.monthlyInflowDesc}</span>
           </div>
@@ -257,10 +269,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
           <div>
             <div
-              className="text-2xl font-bold text-expense-text tabular-nums"
+              className={`text-2xl font-bold tabular-nums ${
+                hasOverview ? 'text-expense-text' : 'text-muted'
+              }`}
               data-testid="monthly-outflow-value"
             >
-              {formatKToman(monthlyOutflowKToman, false, true, lang)}
+              {hasOverview
+                ? formatKToman(monthlyOutflowKToman, false, true, lang)
+                : t.dataUnavailableShort}
             </div>
             <span className="text-[11px] text-muted">{t.monthlyOutflowDesc}</span>
           </div>
@@ -278,23 +294,31 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <div
               data-testid="net-debts-value"
               className={`text-2xl font-bold tabular-nums ${
-                netDebtsKToman > 0
+                debtsUnavailable
+                  ? 'text-muted'
+                  : netDebtsKToman > 0
                   ? 'text-income-text'
                   : netDebtsKToman < 0
                   ? 'text-expense-text'
                   : 'text-primary'
               }`}
             >
-              {netDebtsKToman > 0 ? '+' : ''}
-              {formatKToman(netDebtsKToman, false, true, lang)}
+              {debtsUnavailable
+                ? t.dataUnavailableShort
+                : `${netDebtsKToman > 0 ? '+' : ''}${formatKToman(netDebtsKToman, false, true, lang)}`}
             </div>
             <span
               data-testid="net-debts-breakdown"
               className="text-[11px] text-muted tabular-nums block truncate"
-              title={`${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, true, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, true, lang)}`}
+              title={
+                debtsUnavailable
+                  ? t.ledgerUnavailable
+                  : `${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, true, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, true, lang)}`
+              }
             >
-              {t.owedToYou}: {formatKToman(totalReceivablesKToman, false, false, lang)} • {t.youOwe}:{' '}
-              {formatKToman(totalPayablesKToman, false, false, lang)}
+              {debtsUnavailable
+                ? t.ledgerUnavailable
+                : `${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, false, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, false, lang)}`}
             </span>
           </div>
         </div>
@@ -353,11 +377,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span
               data-testid="period-net-savings-value"
               className={`text-sm sm:text-base font-bold tabular-nums mt-0.5 block ${
-                netSavingsKToman >= 0 ? 'text-income-text' : 'text-expense-text'
+                !hasOverview
+                  ? 'text-muted'
+                  : netSavingsKToman >= 0
+                  ? 'text-income-text'
+                  : 'text-expense-text'
               }`}
             >
-              {netSavingsKToman > 0 ? '+' : ''}
-              {formatKToman(netSavingsKToman, false, true, lang)}
+              {hasOverview
+                ? `${netSavingsKToman > 0 ? '+' : ''}${formatKToman(netSavingsKToman, false, true, lang)}`
+                : t.dataUnavailableShort}
             </span>
           </div>
 
@@ -365,10 +394,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span className="text-[11px] text-muted block">{t.dailyAvgSpend}</span>
             <span
               data-testid="daily-avg-spend-value"
-              className="text-sm sm:text-base font-bold text-primary tabular-nums mt-0.5 block"
+              className={`text-sm sm:text-base font-bold tabular-nums mt-0.5 block ${
+                hasOverview ? 'text-primary' : 'text-muted'
+              }`}
             >
-              {formatKToman(dailyAvgSpendKToman, false, true, lang)}{' '}
-              <span className="text-[10px] font-normal text-muted">{t.dailyAvgPerDay}</span>
+              {hasOverview ? (
+                <>
+                  {formatKToman(dailyAvgSpendKToman, false, true, lang)}{' '}
+                  <span className="text-[10px] font-normal text-muted">{t.dailyAvgPerDay}</span>
+                </>
+              ) : (
+                t.dataUnavailableShort
+              )}
             </span>
           </div>
 
@@ -376,9 +413,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span className="text-[11px] text-muted block">{t.periodTxCount}</span>
             <span
               data-testid="period-tx-count-value"
-              className="text-sm sm:text-base font-bold text-primary tabular-nums mt-0.5 block"
+              className={`text-sm sm:text-base font-bold tabular-nums mt-0.5 block ${
+                periodTxCount !== null ? 'text-primary' : 'text-muted'
+              }`}
             >
-              {formatDigits(periodTxCount, lang)}
+              {periodTxCount !== null
+                ? formatDigits(periodTxCount, lang)
+                : t.dataUnavailableShort}
             </span>
           </div>
         </div>

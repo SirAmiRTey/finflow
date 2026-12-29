@@ -113,6 +113,19 @@ class LedgerEngine:
                 f"Ledger Imbalance: Total Debits ({total_debit} IRR) != Total Credits ({total_credit} IRR). Difference: {total_debit - total_credit}"
             )
 
+        # Validate and lock all unique target accounts in deterministic ascending UUID order
+        unique_account_ids = sorted({entry["account_id"] for entry in entries_data})
+        acc_res = await session.execute(
+            select(Account)
+            .where(Account.id.in_(unique_account_ids), Account.user_id == user_id)
+            .order_by(Account.id.asc())
+            .with_for_update()
+        )
+        accounts_map = {acc.id: acc for acc in acc_res.scalars().all()}
+        if len(accounts_map) != len(unique_account_ids):
+            missing_ids = [str(aid) for aid in unique_account_ids if aid not in accounts_map]
+            raise ValueError(f"Account not found for user {user_id}: {', '.join(missing_ids)}")
+
         # Jalali dates
         j_year, j_month, j_day, j_date_str = gregorian_to_jalali(tx_date)
 
@@ -140,14 +153,7 @@ class LedgerEngine:
             account_id = entry["account_id"]
             amt = entry["amount"]
             etype = entry["entry_type"].upper()
-
-            # Query account
-            acc_result = await session.execute(
-                select(Account).where(Account.id == account_id, Account.user_id == user_id)
-            )
-            account = acc_result.scalar_one_or_none()
-            if not account:
-                raise ValueError(f"Account {account_id} not found for user {user_id}")
+            account = accounts_map[account_id]
 
             ledger_entry = LedgerEntry(
                 transaction_id=transaction.id,
@@ -268,6 +274,9 @@ class LedgerEngine:
         - DEBIT: Destination Account (+Asset)
         - CREDIT: Source Account (-Asset)
         """
+        if from_account_id == to_account_id:
+            raise ValueError("Source and destination accounts cannot be the same.")
+
         if not tx_date:
             tx_date = tehran_today()
 

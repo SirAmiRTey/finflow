@@ -15,7 +15,7 @@ class DebtLoan(Base):
     type: Mapped[str] = mapped_column(String(20), nullable=False)  # RECEIVABLE (Talab), PAYABLE (Qarz)
     total_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)  # in IRR
     remaining_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)  # in IRR
-    account_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False)
+    account_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False, index=True)
     origin_type: Mapped[str] = mapped_column(String(30), default="CASH_OUTFLOW", nullable=False)  # CASH_OUTFLOW, SERVICE_INCOME
     income_category_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -52,7 +52,7 @@ class DebtSettlement(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     debt_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("debts_loans.id", ondelete="CASCADE"), nullable=False, index=True)
-    transaction_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("transactions.id", ondelete="CASCADE"), nullable=False)
+    transaction_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("transactions.id", ondelete="RESTRICT"), nullable=False, index=True)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     settlement_date: Mapped[date] = mapped_column(Date, nullable=False)
     jalali_settlement_date: Mapped[str] = mapped_column(String(10), nullable=False)

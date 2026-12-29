@@ -1,7 +1,7 @@
 import json
 import os
 import warnings
-from typing import List, Union
+from typing import List, Literal, Optional, Union
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator, model_validator
 
@@ -19,9 +19,10 @@ _KNOWN_INSECURE_SECRETS = {
 class Settings(BaseSettings):
     PROJECT_NAME: str = "FinFlow"
     API_V1_STR: str = "/api/v1"
-    ENVIRONMENT: str = "development"  # development, test, staging, production
+    ENVIRONMENT: Literal["development", "test", "staging", "production"] = "development"
     SEED_DEMO_DATA: bool = False
     ALLOW_DEMO_AUTH_FALLBACK: bool = False
+    ALLOW_PUBLIC_REGISTRATION: Optional[bool] = None
 
     SECRET_KEY: str = DEFAULT_INSECURE_SECRET
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
@@ -45,10 +46,10 @@ class Settings(BaseSettings):
 
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
-    def normalize_environment(cls, v: str) -> str:
+    def normalize_environment(cls, v):
         if isinstance(v, str):
             return v.strip().lower()
-        return "development"
+        return v
 
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
@@ -67,6 +68,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_security(self) -> "Settings":
+        if self.ALLOW_PUBLIC_REGISTRATION is None:
+            self.ALLOW_PUBLIC_REGISTRATION = self.ENVIRONMENT != "production"
+
         has_wildcard = any(origin == "*" for origin in self.BACKEND_CORS_ORIGINS)
         if self.ENVIRONMENT == "production":
             if has_wildcard:
@@ -92,7 +96,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         case_sensitive=True,
         env_file=".env",
-        extra="allow",
+        extra="ignore",
     )
 
 

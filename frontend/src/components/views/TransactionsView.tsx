@@ -110,18 +110,14 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search
-              className={`w-4 h-4 text-muted absolute ${
-                lang === 'fa' ? 'right-3' : 'left-3'
-              } top-1/2 -translate-y-1/2`}
+              className="w-4 h-4 text-muted absolute start-3 top-1/2 -translate-y-1/2"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className={`w-full bg-surface border border-default focus:border-accent-solid rounded-lg py-2 ${
-                lang === 'fa' ? 'pr-9 pl-3' : 'pl-9 pr-3'
-              } text-xs text-primary placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+              className="w-full bg-surface border border-default focus:border-accent-solid rounded-lg py-2 ps-9 pe-3 text-xs text-primary placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 

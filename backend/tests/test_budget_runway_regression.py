@@ -197,7 +197,11 @@ async def test_budget_runway_api_with_postgres_decimal_zero_and_nonzero_spent(
     assert no_budget_past["status"] == "NO_BUDGET"
     assert no_budget_past["day_of_month"] == 30
 
-    future_runway = await BudgetEngine.get_monthly_runway(proxy_session, test_user.id, 1405, 10)
+    from backend.app.services.jalali import current_jalali
+
+    cur_y, cur_m, _, _ = current_jalali()
+    fut_y, fut_m = (cur_y + 1, 1) if cur_m == 12 else (cur_y, cur_m + 1)
+    future_runway = await BudgetEngine.get_monthly_runway(proxy_session, test_user.id, fut_y, fut_m)
     assert future_runway["status"] == "NO_BUDGET"
     assert future_runway["day_of_month"] == 1
 

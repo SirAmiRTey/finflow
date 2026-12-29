@@ -1,7 +1,10 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import {
   Wallet,
   CheckCircle2,
+  AlertTriangle,
+  RefreshCw,
+  WifiOff,
   CreditCard,
   HandCoins,
   BarChart3,
@@ -35,23 +38,85 @@ import { useAuthStore } from './store/useAuthStore';
 import { Navbar } from './components/layout/Navbar';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { OverviewView } from './components/views/OverviewView';
-import { AnalyticsView } from './components/views/AnalyticsView';
-import { TransactionsView } from './components/views/TransactionsView';
-import { AccountsView } from './components/views/AccountsView';
-import { DebtsView } from './components/views/DebtsView';
-import { BudgetsView } from './components/views/BudgetsView';
 import { AuthModal } from './components/AuthModal';
-import { QuickEntryModal } from './components/QuickEntryModal';
-import { EditTransactionModal } from './components/EditTransactionModal';
-import { SettleModal } from './components/SettleModal';
-import { AddAccountModal } from './components/AddAccountModal';
-import { AddDebtModal } from './components/AddDebtModal';
-import { TopUpDebtModal } from './components/TopUpDebtModal';
-import { AddCategoryModal } from './components/AddCategoryModal';
-import { CategoryDrillDrawer } from './components/CategoryDrillDrawer';
-import { HeatmapDayInspector } from './components/HeatmapDayInspector';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner';
+import {
+  AccountsSkeleton,
+  AnalyticsSkeleton,
+  BudgetsSkeleton,
+  DebtsSkeleton,
+  OverviewSkeleton,
+  TransactionsSkeleton,
+} from './components/views/ViewSkeletons';
+
+const AnalyticsView = lazy(() =>
+  import('./components/views/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const TransactionsView = lazy(() =>
+  import('./components/views/TransactionsView').then((m) => ({ default: m.TransactionsView }))
+);
+const AccountsView = lazy(() =>
+  import('./components/views/AccountsView').then((m) => ({ default: m.AccountsView }))
+);
+const DebtsView = lazy(() =>
+  import('./components/views/DebtsView').then((m) => ({ default: m.DebtsView }))
+);
+const BudgetsView = lazy(() =>
+  import('./components/views/BudgetsView').then((m) => ({ default: m.BudgetsView }))
+);
+const QuickEntryModal = lazy(() =>
+  import('./components/QuickEntryModal').then((m) => ({ default: m.QuickEntryModal }))
+);
+const EditTransactionModal = lazy(() =>
+  import('./components/EditTransactionModal').then((m) => ({ default: m.EditTransactionModal }))
+);
+const SettleModal = lazy(() =>
+  import('./components/SettleModal').then((m) => ({ default: m.SettleModal }))
+);
+const AddAccountModal = lazy(() =>
+  import('./components/AddAccountModal').then((m) => ({ default: m.AddAccountModal }))
+);
+const AddDebtModal = lazy(() =>
+  import('./components/AddDebtModal').then((m) => ({ default: m.AddDebtModal }))
+);
+const TopUpDebtModal = lazy(() =>
+  import('./components/TopUpDebtModal').then((m) => ({ default: m.TopUpDebtModal }))
+);
+const AddCategoryModal = lazy(() =>
+  import('./components/AddCategoryModal').then((m) => ({ default: m.AddCategoryModal }))
+);
+const CategoryDrillDrawer = lazy(() =>
+  import('./components/CategoryDrillDrawer').then((m) => ({ default: m.CategoryDrillDrawer }))
+);
+const HeatmapDayInspector = lazy(() =>
+  import('./components/HeatmapDayInspector').then((m) => ({ default: m.HeatmapDayInspector }))
+);
+const ConfirmModal = lazy(() =>
+  import('./components/ConfirmModal').then((m) => ({ default: m.ConfirmModal }))
+);
 
 type AppTab = 'overview' | 'debts' | 'transactions' | 'analytics' | 'accounts' | 'budgets';
+
+type DataSectionKey =
+  | 'accounts'
+  | 'categories'
+  | 'transactions'
+  | 'balanceSheet'
+  | 'analyticsOverview'
+  | 'debts'
+  | 'budgets'
+  | 'budgetRunway'
+  | 'sankey'
+  | 'heatmap'
+  | 'cumulativeBurn'
+  | 'outliers'
+  | 'categoryDonut'
+  | 'alerts';
+
+interface ToastState {
+  message: string;
+  variant: 'success' | 'error';
+}
 
 export default function App() {
   const currentJDate = getCurrentJalali();
@@ -138,16 +203,23 @@ export default function App() {
   }, [pendingAlertKeys]);
 
   const [loading, setLoading] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(false);
+  const [failedSections, setFailedSections] = useState<DataSectionKey[]>([]);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [deleteTxTargetId, setDeleteTxTargetId] = useState<string | null>(null);
+  const [isDeletingTx, setIsDeletingTx] = useState<boolean>(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
+  const showToast = useCallback((message: string, variant: 'success' | 'error' = 'success') => {
+    setToast({ message, variant });
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
     }
-    toastTimerRef.current = setTimeout(() => setToastMessage(null), 4000);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
   useEffect(() => {
@@ -155,6 +227,18 @@ export default function App() {
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
       }
+    };
+  }, []);
+
+  // Track browser online/offline state
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, []);
 
@@ -201,69 +285,136 @@ export default function App() {
     const queryMonth = selectedRange === 'month' ? selectedMonth : undefined;
     try {
       const [
-        accs,
-        cats,
-        txs,
-        sheet,
-        overview,
-        dList,
-        bList,
-        runway,
-        sankey,
-        heatmap,
-        burn,
-        outs,
-        donut,
+        accsRes,
+        catsRes,
+        txsRes,
+        sheetRes,
+        overviewRes,
+        debtsRes,
+        budgetsRes,
+        runwayRes,
+        sankeyRes,
+        heatmapRes,
+        burnRes,
+        outliersRes,
+        donutRes,
         alertsRes,
-      ] = await Promise.all([
-        api.getAccounts().catch(() => []),
-        api.getCategories().catch(() => []),
-        api
-          .getTransactions({
-            range: selectedRange,
-            year: queryYear,
-            month: queryMonth,
-            limit: 100,
-          })
-          .catch(() => []),
-        api.getBalanceSheet().catch(() => null),
-        api.getAnalyticsOverview(queryYear, queryMonth, selectedRange).catch(() => null),
-        api.getDebts().catch(() => []),
-        api.getBudgets(selectedYear, selectedMonth).catch(() => []),
-        api.getBudgetRunway(selectedYear, selectedMonth).catch(() => null),
-        api.getSankey(queryYear, queryMonth, selectedRange).catch(() => null),
-        api.getJalaliHeatmap(queryYear, queryMonth, selectedRange).catch(() => null),
-        api.getCumulativeBurn(queryYear, queryMonth, selectedRange).catch(() => null),
-        api.getOutliers(queryYear, queryMonth, selectedRange).catch(() => []),
-        api.getCategoryDonut(queryYear, queryMonth, selectedRange).catch(() => null),
-        api.getAlerts().catch(() => null),
+      ] = await Promise.allSettled([
+        api.getAccounts(),
+        api.getCategories(),
+        api.getTransactions({
+          range: selectedRange,
+          year: queryYear,
+          month: queryMonth,
+          limit: 100,
+        }),
+        api.getBalanceSheet(),
+        api.getAnalyticsOverview(queryYear, queryMonth, selectedRange),
+        api.getDebts(),
+        api.getBudgets(selectedYear, selectedMonth),
+        api.getBudgetRunway(selectedYear, selectedMonth),
+        api.getSankey(queryYear, queryMonth, selectedRange),
+        api.getJalaliHeatmap(queryYear, queryMonth, selectedRange),
+        api.getCumulativeBurn(queryYear, queryMonth, selectedRange),
+        api.getOutliers(queryYear, queryMonth, selectedRange),
+        api.getCategoryDonut(queryYear, queryMonth, selectedRange),
+        api.getAlerts(),
       ]);
 
-      const headerTotal =
-        typeof (txs as TransactionListResult)?.totalCount === 'number'
-          ? (txs as TransactionListResult).totalCount!
-          : null;
+      const nextFailed: DataSectionKey[] = [];
 
-      setAccounts(accs);
-      setCategories(cats);
-      setTransactions(txs);
-      setTransactionsTotalCount(headerTotal);
-      setBalanceSheet(sheet);
-      setAnalyticsOverview(overview);
-      setDebts(dList);
-      setBudgets(bList);
-      setBudgetRunway(runway);
-      setSankeyData(sankey);
-      setHeatmapData(heatmap);
-      setCumulativeBurnData(burn);
-      setOutliers(outs);
-      setCategoryDonut(donut);
-      if (alertsRes) {
-        setAlerts(alertsRes.alerts);
+      if (accsRes.status === 'fulfilled') {
+        setAccounts(accsRes.value);
+      } else {
+        nextFailed.push('accounts');
       }
-    } catch (err) {
-      console.error('Error fetching data:', err);
+
+      if (catsRes.status === 'fulfilled') {
+        setCategories(catsRes.value);
+      } else {
+        nextFailed.push('categories');
+      }
+
+      if (txsRes.status === 'fulfilled') {
+        const headerTotal =
+          typeof (txsRes.value as TransactionListResult)?.totalCount === 'number'
+            ? (txsRes.value as TransactionListResult).totalCount!
+            : null;
+        setTransactions(txsRes.value);
+        setTransactionsTotalCount(headerTotal);
+      } else {
+        nextFailed.push('transactions');
+      }
+
+      if (sheetRes.status === 'fulfilled') {
+        setBalanceSheet(sheetRes.value);
+      } else {
+        nextFailed.push('balanceSheet');
+      }
+
+      if (overviewRes.status === 'fulfilled') {
+        setAnalyticsOverview(overviewRes.value);
+      } else {
+        nextFailed.push('analyticsOverview');
+      }
+
+      if (debtsRes.status === 'fulfilled') {
+        setDebts(debtsRes.value);
+      } else {
+        nextFailed.push('debts');
+      }
+
+      if (budgetsRes.status === 'fulfilled') {
+        setBudgets(budgetsRes.value);
+      } else {
+        nextFailed.push('budgets');
+      }
+
+      if (runwayRes.status === 'fulfilled') {
+        setBudgetRunway(runwayRes.value);
+      } else {
+        nextFailed.push('budgetRunway');
+      }
+
+      if (sankeyRes.status === 'fulfilled') {
+        setSankeyData(sankeyRes.value);
+      } else {
+        nextFailed.push('sankey');
+      }
+
+      if (heatmapRes.status === 'fulfilled') {
+        setHeatmapData(heatmapRes.value);
+      } else {
+        nextFailed.push('heatmap');
+      }
+
+      if (burnRes.status === 'fulfilled') {
+        setCumulativeBurnData(burnRes.value);
+      } else {
+        nextFailed.push('cumulativeBurn');
+      }
+
+      if (outliersRes.status === 'fulfilled') {
+        setOutliers(outliersRes.value);
+      } else {
+        nextFailed.push('outliers');
+      }
+
+      if (donutRes.status === 'fulfilled') {
+        setCategoryDonut(donutRes.value);
+      } else {
+        nextFailed.push('categoryDonut');
+      }
+
+      if (alertsRes.status === 'fulfilled' && alertsRes.value) {
+        setAlerts(alertsRes.value.alerts);
+      } else if (alertsRes.status === 'rejected') {
+        nextFailed.push('alerts');
+      }
+
+      setFailedSections(nextFailed);
     } finally {
+      setHasLoadedOnce(true);
       setLoading(false);
     }
   }, [isAuthenticated, isAuthChecking, selectedYear, selectedMonth, selectedRange]);
@@ -326,16 +477,28 @@ export default function App() {
     }
   }, [isAuthenticated, loadingMoreTransactions, selectedRange, selectedYear, selectedMonth, transactions.length]);
 
-  const handleDeleteTransaction = async (id: string) => {
-    if (!window.confirm(t.confirmDeleteTx)) return;
+  const handleDeleteTransaction = useCallback((id: string) => {
+    setDeleteTxTargetId(id);
+  }, []);
+
+  const handleConfirmDeleteTransaction = useCallback(async () => {
+    if (!deleteTxTargetId || isDeletingTx) return;
+    setIsDeletingTx(true);
     try {
-      await api.deleteTransaction(id);
-      showToast(t.txDeletedSuccess);
+      await api.deleteTransaction(deleteTxTargetId);
+      setDeleteTxTargetId(null);
+      showToast(translations[lang].txDeletedSuccess);
       fetchData();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Error deleting transaction.');
+      setDeleteTxTargetId(null);
+      showToast(
+        err instanceof Error && err.message ? err.message : translations[lang].txDeletedError,
+        'error'
+      );
+    } finally {
+      setIsDeletingTx(false);
     }
-  };
+  }, [deleteTxTargetId, fetchData, isDeletingTx, lang, showToast]);
 
   const handleMarkAlertRead = useCallback(
     async (alertKey: string) => {
@@ -457,18 +620,30 @@ export default function App() {
     setPendingAlertKeys(new Set());
     setIsMarkingAllAlerts(false);
     setEditTxTarget(null);
+    setDeleteTxTargetId(null);
     setDrillCategoryId(null);
     setInspectTarget(null);
+    setFailedSections([]);
+    setHasLoadedOnce(false);
     logout();
   };
 
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-canvas text-primary flex flex-col font-sans transition-colors">
-        {toastMessage && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0" />
-            <span className="text-xs font-semibold">{toastMessage}</span>
+        {toast && (
+          <div
+            role={toast.variant === 'error' ? 'alert' : 'status'}
+            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-elevated border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 ${
+              toast.variant === 'error' ? 'border-expense-border' : 'border-accent-border'
+            }`}
+          >
+            {toast.variant === 'error' ? (
+              <AlertTriangle className="w-5 h-5 text-expense-text flex-shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0" />
+            )}
+            <span className="text-xs font-semibold">{toast.message}</span>
           </div>
         )}
         <AuthModal isOpen={true} lang={lang} />
@@ -478,14 +653,27 @@ export default function App() {
 
   const resolvedTransactionsTotal =
     transactionsTotalCount ?? analyticsOverview?.transaction_count ?? transactions.length;
+  const showInitialSkeleton = loading && !hasLoadedOnce;
+  const debtsUnavailable =
+    balanceSheet === null && debts.length === 0 && failedSections.includes('debts');
 
   return (
     <div className="min-h-screen bg-canvas text-primary flex flex-col font-sans transition-colors">
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 animate-fade-in">
-          <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0" />
-          <span className="text-xs font-semibold">{toastMessage}</span>
+      {toast && (
+        <div
+          role={toast.variant === 'error' ? 'alert' : 'status'}
+          data-testid="app-toast"
+          className={`fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-elevated border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 animate-fade-in ${
+            toast.variant === 'error' ? 'border-expense-border' : 'border-accent-border'
+          }`}
+        >
+          {toast.variant === 'error' ? (
+            <AlertTriangle className="w-5 h-5 text-expense-text flex-shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0" />
+          )}
+          <span className="text-xs font-semibold">{toast.message}</span>
         </div>
       )}
 
@@ -621,218 +809,321 @@ export default function App() {
           </button>
         </div>
 
+        {/* Offline Status Banner */}
+        {isOffline && (
+          <div
+            role="status"
+            data-testid="offline-banner"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-warning-subtle border border-warning-border text-warning-text text-xs font-medium"
+          >
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span>{t.offlineBannerText}</span>
+          </div>
+        )}
+
+        {/* Partial Fetch Error & Retry Banner */}
+        {failedSections.length > 0 && (
+          <div
+            role="alert"
+            data-testid="partial-error-banner"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-expense-subtle border border-expense-border text-expense-text text-xs font-medium"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span className="break-words">
+                {t.partialErrorBannerText.replace(
+                  '{count}',
+                  formatDigits(failedSections.length, lang)
+                )}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="retry-fetch-btn"
+              onClick={() => fetchData()}
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-expense-border text-expense-text hover:bg-elevated transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>{t.retryBtn}</span>
+            </button>
+          </div>
+        )}
+
         {/* Active View */}
-        {activeTab === 'overview' && (
-          <OverviewView
-            lang={lang}
-            range={selectedRange}
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-            balanceSheet={balanceSheet}
-            analyticsOverview={analyticsOverview}
-            budgetRunway={budgetRunway}
-            paymentAccounts={paymentAccounts}
-            categories={categories}
-            debts={debts}
-            transactions={transactions}
-            totalTransactionsCount={resolvedTransactionsTotal}
-            categoryDonut={categoryDonut}
-            cumulativeBurnData={cumulativeBurnData}
-            onOpenAddAccount={() => setIsAddAccountOpen(true)}
-            onViewAllTransactions={() => setActiveTab('transactions')}
-            onEditTransaction={(tx) => setEditTxTarget(tx)}
-            onDeleteTransaction={handleDeleteTransaction}
-            onSelectCategory={(catId) => setDrillCategoryId(catId)}
-          />
-        )}
+        {activeTab === 'overview' &&
+          (showInitialSkeleton ? (
+            <OverviewSkeleton />
+          ) : (
+            <OverviewView
+              lang={lang}
+              range={selectedRange}
+              selectedYear={selectedYear}
+              selectedMonth={selectedMonth}
+              balanceSheet={balanceSheet}
+              analyticsOverview={analyticsOverview}
+              budgetRunway={budgetRunway}
+              paymentAccounts={paymentAccounts}
+              categories={categories}
+              debts={debts}
+              transactions={transactions}
+              totalTransactionsCount={resolvedTransactionsTotal}
+              debtsUnavailable={debtsUnavailable}
+              categoryDonut={categoryDonut}
+              cumulativeBurnData={cumulativeBurnData}
+              onOpenAddAccount={() => setIsAddAccountOpen(true)}
+              onViewAllTransactions={() => setActiveTab('transactions')}
+              onEditTransaction={(tx) => setEditTxTarget(tx)}
+              onDeleteTransaction={handleDeleteTransaction}
+              onSelectCategory={(catId) => setDrillCategoryId(catId)}
+            />
+          ))}
 
-        {activeTab === 'analytics' && (
-          <AnalyticsView
-            lang={lang}
-            range={selectedRange}
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-            sankeyData={sankeyData}
-            categoryDonut={categoryDonut}
-            heatmapData={heatmapData}
-            cumulativeBurnData={cumulativeBurnData}
-            outliers={outliers}
-            onSelectCategory={(catId) => setDrillCategoryId(catId)}
-            onSelectDay={(day, year, month) =>
-              setInspectTarget({
-                day,
-                year: year ?? selectedYear,
-                month: month ?? selectedMonth,
-              })
-            }
-            onSelectMonth={(year, month) => {
-              setSelectedYear(year);
-              setSelectedMonth(month);
-              setSelectedRange('month');
-            }}
-          />
-        )}
+        {activeTab === 'analytics' &&
+          (showInitialSkeleton ? (
+            <AnalyticsSkeleton />
+          ) : (
+            <Suspense fallback={<AnalyticsSkeleton />}>
+              <AnalyticsView
+                lang={lang}
+                range={selectedRange}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                sankeyData={sankeyData}
+                categoryDonut={categoryDonut}
+                heatmapData={heatmapData}
+                cumulativeBurnData={cumulativeBurnData}
+                outliers={outliers}
+                onSelectCategory={(catId) => setDrillCategoryId(catId)}
+                onSelectDay={(day, year, month) =>
+                  setInspectTarget({
+                    day,
+                    year: year ?? selectedYear,
+                    month: month ?? selectedMonth,
+                  })
+                }
+                onSelectMonth={(year, month) => {
+                  setSelectedYear(year);
+                  setSelectedMonth(month);
+                  setSelectedRange('month');
+                }}
+              />
+            </Suspense>
+          ))}
 
-        {activeTab === 'transactions' && (
-          <TransactionsView
-            lang={lang}
-            range={selectedRange}
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-            transactions={transactions}
-            totalCount={resolvedTransactionsTotal}
-            loadingMore={loadingMoreTransactions}
-            onLoadMore={handleLoadMoreTransactions}
-            accounts={accounts}
-            categories={categories}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
-            onEditTransaction={(tx) => setEditTxTarget(tx)}
-            onDeleteTransaction={handleDeleteTransaction}
-          />
-        )}
+        {activeTab === 'transactions' &&
+          (showInitialSkeleton ? (
+            <TransactionsSkeleton />
+          ) : (
+            <Suspense fallback={<TransactionsSkeleton />}>
+              <TransactionsView
+                lang={lang}
+                range={selectedRange}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                transactions={transactions}
+                totalCount={resolvedTransactionsTotal}
+                loadingMore={loadingMoreTransactions}
+                onLoadMore={handleLoadMoreTransactions}
+                accounts={accounts}
+                categories={categories}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
+                onEditTransaction={(tx) => setEditTxTarget(tx)}
+                onDeleteTransaction={handleDeleteTransaction}
+              />
+            </Suspense>
+          ))}
 
-        {activeTab === 'accounts' && (
-          <AccountsView
-            lang={lang}
-            paymentAccounts={paymentAccounts}
-            balanceSheet={balanceSheet}
-            onOpenAddAccount={() => setIsAddAccountOpen(true)}
-            onNotify={showToast}
-          />
-        )}
+        {activeTab === 'accounts' &&
+          (showInitialSkeleton ? (
+            <AccountsSkeleton />
+          ) : (
+            <Suspense fallback={<AccountsSkeleton />}>
+              <AccountsView
+                lang={lang}
+                paymentAccounts={paymentAccounts}
+                balanceSheet={balanceSheet}
+                onOpenAddAccount={() => setIsAddAccountOpen(true)}
+                onNotify={showToast}
+              />
+            </Suspense>
+          ))}
 
-        {activeTab === 'debts' && (
-          <DebtsView
-            lang={lang}
-            debts={debts}
-            onOpenAddDebt={() => setIsAddDebtOpen(true)}
-            onOpenSettle={(target) => setSettleDebtTarget(target)}
-            onOpenTopUp={(target) => setTopupDebtTarget(target)}
-          />
-        )}
+        {activeTab === 'debts' &&
+          (showInitialSkeleton ? (
+            <DebtsSkeleton />
+          ) : (
+            <Suspense fallback={<DebtsSkeleton />}>
+              <DebtsView
+                lang={lang}
+                debts={debts}
+                onOpenAddDebt={() => setIsAddDebtOpen(true)}
+                onOpenSettle={(target) => setSettleDebtTarget(target)}
+                onOpenTopUp={(target) => setTopupDebtTarget(target)}
+              />
+            </Suspense>
+          ))}
 
-        {activeTab === 'budgets' && (
-          <BudgetsView
-            lang={lang}
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-            budgetRunway={budgetRunway}
-            budgets={budgets}
-            categories={categories}
-            categoryDonut={categoryDonut}
-            onOpenAddCategory={() => setIsAddCategoryOpen(true)}
-            onBudgetSaved={() => {
-              showToast(t.budgetCapSavedSuccess);
-              fetchData();
-            }}
-          />
-        )}
+        {activeTab === 'budgets' &&
+          (showInitialSkeleton ? (
+            <BudgetsSkeleton />
+          ) : (
+            <Suspense fallback={<BudgetsSkeleton />}>
+              <BudgetsView
+                lang={lang}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                budgetRunway={budgetRunway}
+                budgets={budgets}
+                categories={categories}
+                categoryDonut={categoryDonut}
+                onOpenAddCategory={() => setIsAddCategoryOpen(true)}
+                onBudgetSaved={() => {
+                  showToast(t.budgetCapSavedSuccess);
+                  fetchData();
+                }}
+              />
+            </Suspense>
+          ))}
       </main>
 
       {/* Global Modals & Drawers */}
-      <QuickEntryModal
-        isOpen={isQuickEntryOpen}
-        onClose={() => setIsQuickEntryOpen(false)}
-        onSuccess={() => {
-          showToast(t.txCreatedSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        categories={categories}
-        recentTransactions={transactions}
-        lang={lang}
-        onOpenAddCategory={() => setIsAddCategoryOpen(true)}
-      />
+      <Suspense fallback={null}>
+        {isQuickEntryOpen && (
+          <QuickEntryModal
+            isOpen={isQuickEntryOpen}
+            onClose={() => setIsQuickEntryOpen(false)}
+            onSuccess={() => {
+              showToast(t.txCreatedSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            categories={categories}
+            recentTransactions={transactions}
+            lang={lang}
+            onOpenAddCategory={() => setIsAddCategoryOpen(true)}
+          />
+        )}
 
-      <EditTransactionModal
-        isOpen={editTxTarget !== null}
-        onClose={() => setEditTxTarget(null)}
-        onSuccess={() => {
-          showToast(t.editTxSuccess);
-          fetchData();
-        }}
-        transaction={editTxTarget}
-        accounts={paymentAccounts}
-        categories={categories}
-        lang={lang}
-      />
+        {editTxTarget !== null && (
+          <EditTransactionModal
+            isOpen={editTxTarget !== null}
+            onClose={() => setEditTxTarget(null)}
+            onSuccess={() => {
+              showToast(t.editTxSuccess);
+              fetchData();
+            }}
+            transaction={editTxTarget}
+            accounts={paymentAccounts}
+            categories={categories}
+            lang={lang}
+          />
+        )}
 
-      <AddAccountModal
-        isOpen={isAddAccountOpen}
-        onClose={() => setIsAddAccountOpen(false)}
-        onSuccess={() => {
-          showToast(t.accountCreatedSuccess);
-          fetchData();
-        }}
-        lang={lang}
-      />
+        {isAddAccountOpen && (
+          <AddAccountModal
+            isOpen={isAddAccountOpen}
+            onClose={() => setIsAddAccountOpen(false)}
+            onSuccess={() => {
+              showToast(t.accountCreatedSuccess);
+              fetchData();
+            }}
+            lang={lang}
+          />
+        )}
 
-      <AddDebtModal
-        isOpen={isAddDebtOpen}
-        onClose={() => setIsAddDebtOpen(false)}
-        onSuccess={() => {
-          showToast(t.debtCreatedSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        categories={categories}
-        lang={lang}
-      />
+        {isAddDebtOpen && (
+          <AddDebtModal
+            isOpen={isAddDebtOpen}
+            onClose={() => setIsAddDebtOpen(false)}
+            onSuccess={() => {
+              showToast(t.debtCreatedSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            categories={categories}
+            lang={lang}
+          />
+        )}
 
-      <TopUpDebtModal
-        debt={topupDebtTarget}
-        isOpen={topupDebtTarget !== null}
-        onClose={() => setTopupDebtTarget(null)}
-        onSuccess={() => {
-          showToast(t.topupSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        lang={lang}
-      />
+        {topupDebtTarget !== null && (
+          <TopUpDebtModal
+            debt={topupDebtTarget}
+            isOpen={topupDebtTarget !== null}
+            onClose={() => setTopupDebtTarget(null)}
+            onSuccess={() => {
+              showToast(t.topupSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            lang={lang}
+          />
+        )}
 
-      <AddCategoryModal
-        isOpen={isAddCategoryOpen}
-        onClose={() => setIsAddCategoryOpen(false)}
-        onSuccess={() => {
-          showToast(t.categoryCreatedSuccess);
-          fetchData();
-        }}
-        lang={lang}
-      />
+        {isAddCategoryOpen && (
+          <AddCategoryModal
+            isOpen={isAddCategoryOpen}
+            onClose={() => setIsAddCategoryOpen(false)}
+            onSuccess={() => {
+              showToast(t.categoryCreatedSuccess);
+              fetchData();
+            }}
+            lang={lang}
+          />
+        )}
 
-      <SettleModal
-        debt={settleDebtTarget}
-        isOpen={settleDebtTarget !== null}
-        onClose={() => setSettleDebtTarget(null)}
-        onSuccess={() => {
-          showToast(t.debtSettledSuccess);
-          fetchData();
-        }}
-        accounts={paymentAccounts}
-        lang={lang}
-      />
+        {settleDebtTarget !== null && (
+          <SettleModal
+            debt={settleDebtTarget}
+            isOpen={settleDebtTarget !== null}
+            onClose={() => setSettleDebtTarget(null)}
+            onSuccess={() => {
+              showToast(t.debtSettledSuccess);
+              fetchData();
+            }}
+            accounts={paymentAccounts}
+            lang={lang}
+          />
+        )}
 
-      <CategoryDrillDrawer
-        isOpen={drillCategoryId !== null}
-        categoryId={drillCategoryId}
-        year={selectedYear}
-        month={selectedMonth}
-        range={selectedRange}
-        onClose={() => setDrillCategoryId(null)}
-        lang={lang}
-      />
+        {drillCategoryId !== null && (
+          <CategoryDrillDrawer
+            isOpen={drillCategoryId !== null}
+            categoryId={drillCategoryId}
+            year={selectedYear}
+            month={selectedMonth}
+            range={selectedRange}
+            onClose={() => setDrillCategoryId(null)}
+            lang={lang}
+          />
+        )}
 
-      <HeatmapDayInspector
-        isOpen={inspectTarget !== null}
-        day={inspectTarget?.day ?? null}
-        year={inspectTarget?.year ?? selectedYear}
-        month={inspectTarget?.month ?? selectedMonth}
-        onClose={() => setInspectTarget(null)}
-        lang={lang}
-      />
+        {inspectTarget !== null && (
+          <HeatmapDayInspector
+            isOpen={inspectTarget !== null}
+            day={inspectTarget?.day ?? null}
+            year={inspectTarget?.year ?? selectedYear}
+            month={inspectTarget?.month ?? selectedMonth}
+            onClose={() => setInspectTarget(null)}
+            lang={lang}
+          />
+        )}
+
+        {deleteTxTargetId !== null && (
+          <ConfirmModal
+            isOpen={deleteTxTargetId !== null}
+            message={t.confirmDeleteTx}
+            loading={isDeletingTx}
+            lang={lang}
+            onConfirm={handleConfirmDeleteTransaction}
+            onCancel={() => setDeleteTxTargetId(null)}
+          />
+        )}
+      </Suspense>
+
+      <PwaUpdateBanner lang={lang} />
 
       {/* Mobile Bottom Navigation Bar (< md) */}
       <MobileBottomNav

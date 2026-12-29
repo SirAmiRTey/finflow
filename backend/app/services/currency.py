@@ -1,4 +1,9 @@
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Union
+
+_TEN_THOUSAND = Decimal("10000")
+_KTOMAN_QUANT = Decimal("0.0001")
+_ONE = Decimal("1")
 
 PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 ASCII_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -16,12 +21,12 @@ def to_ascii_digits(text: str) -> str:
 
 def rials_to_ktoman(rials: int) -> float:
     """1 k-Toman = 1000 Tomans = 10,000 Rials."""
-    return round(float(rials) / 10000.0, 4)
+    return float((Decimal(rials) / _TEN_THOUSAND).quantize(_KTOMAN_QUANT, rounding=ROUND_HALF_UP))
 
 
-def ktoman_to_rials(ktoman: Union[float, int]) -> int:
-    """Convert k-Toman to exact integer Iranian Rials."""
-    return int(round(float(ktoman) * 10000.0))
+def ktoman_to_rials(ktoman: Union[float, int, Decimal]) -> int:
+    """Convert k-Toman to exact integer Iranian Rials using ROUND_HALF_UP."""
+    return int((Decimal(str(ktoman)) * _TEN_THOUSAND).quantize(_ONE, rounding=ROUND_HALF_UP))
 
 
 def format_ktoman(

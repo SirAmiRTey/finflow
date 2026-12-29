@@ -1,6 +1,8 @@
 @font-face {
   font-family: 'YekanBakh';
-  src: url('/fonts/yekan-bakh-regular.woff') format('woff');
+  src:
+    url('/fonts/yekan-bakh-regular.woff2') format('woff2'),
+    url('/fonts/yekan-bakh-regular.woff') format('woff');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -8,7 +10,9 @@
 
 @font-face {
   font-family: 'YekanBakh';
-  src: url('/fonts/yekan-bakh-medium.woff') format('woff');
+  src:
+    url('/fonts/yekan-bakh-medium.woff2') format('woff2'),
+    url('/fonts/yekan-bakh-medium.woff') format('woff');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -16,7 +20,9 @@
 
 @font-face {
   font-family: 'YekanBakh';
-  src: url('/fonts/yekan-bakh-bold.woff') format('woff');
+  src:
+    url('/fonts/yekan-bakh-bold.woff2') format('woff2'),
+    url('/fonts/yekan-bakh-bold.woff') format('woff');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -24,7 +30,9 @@
 
 @font-face {
   font-family: 'YekanBakh';
-  src: url('/fonts/yekan-bakh-heavy.woff') format('woff');
+  src:
+    url('/fonts/yekan-bakh-heavy.woff2') format('woff2'),
+    url('/fonts/yekan-bakh-heavy.woff') format('woff');
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -36,7 +44,7 @@
 
 :root {
   color-scheme: dark;
-  --font-ui: 'Inter', 'YekanBakh', system-ui, sans-serif;
+  --font-ui: 'YekanBakh', system-ui, sans-serif;
 
   /* Tier 1: Primitives (Linear Minimal Graphite, OKLCH -> sRGB gamut-safe hexes) */
   /* Neutral Graphite (0% neon, crisp neutral dark) */
@@ -139,12 +147,12 @@
 
 html[lang="en"],
 [dir="ltr"] {
-  --font-ui: 'Inter', 'YekanBakh', system-ui, sans-serif;
+  --font-ui: 'YekanBakh', system-ui, sans-serif;
 }
 
 html[lang="fa"],
 [dir="rtl"] {
-  --font-ui: 'YekanBakh', 'Inter', system-ui, sans-serif;
+  --font-ui: 'YekanBakh', system-ui, sans-serif;
 }
 
 body {

@@ -5,16 +5,27 @@ from backend.app.core.config import settings
 
 # Engine setup
 connect_args = {}
+engine_kwargs = {
+    "echo": False,
+    "future": True,
+}
 if "sqlite" in settings.DATABASE_URL:
     connect_args = {"check_same_thread": False}
 elif "postgresql" in settings.DATABASE_URL:
     connect_args = {"server_settings": {"search_path": "finflow,public"}}
 
+if "sqlite" not in settings.DATABASE_URL:
+    engine_kwargs.update(
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=10,
+        pool_recycle=1800,
+    )
+
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=False,
-    future=True,
-    connect_args=connect_args
+    connect_args=connect_args,
+    **engine_kwargs,
 )
 
 AsyncSessionLocal = async_sessionmaker(

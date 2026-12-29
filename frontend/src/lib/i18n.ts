@@ -387,6 +387,21 @@ export interface Translations {
   alertOutlierMsg: string;
   alertOutlierFallbackCategory: string;
 
+  // Error Resilience & Offline States
+  errorBoundaryTitle: string;
+  errorBoundaryDesc: string;
+  errorBoundaryTryAgain: string;
+  errorBoundaryReload: string;
+  offlineBannerText: string;
+  partialErrorBannerText: string;
+  retryBtn: string;
+  ledgerUnavailable: string;
+  dataUnavailableShort: string;
+  confirmModalTitle: string;
+  confirmModalConfirm: string;
+  confirmModalCancel: string;
+  txDeletedError: string;
+
   // Footer
   footerText: string;
 }
@@ -779,6 +794,21 @@ export const translations: Record<Language, Translations> = {
     alertOutlierMsg: '{amount} ({multiplier}x median, {pct}% of monthly spend).',
     alertOutlierFallbackCategory: 'Spending',
 
+    // Error Resilience & Offline States
+    errorBoundaryTitle: 'Something went wrong',
+    errorBoundaryDesc: 'An unexpected interface error occurred. Your saved ledger data is safe.',
+    errorBoundaryTryAgain: 'Try again',
+    errorBoundaryReload: 'Reload page',
+    offlineBannerText: 'You are offline. Showing last loaded data; live updates are paused.',
+    partialErrorBannerText: 'Some sections failed to refresh ({count}). Showing last available data.',
+    retryBtn: 'Retry',
+    ledgerUnavailable: 'Unavailable',
+    dataUnavailableShort: '—',
+    confirmModalTitle: 'Confirm action',
+    confirmModalConfirm: 'Delete',
+    confirmModalCancel: 'Cancel',
+    txDeletedError: 'Could not delete transaction. Please try again.',
+
     // Footer
     footerText: 'FinFlow Executive Wealth OS • Double-Entry Kernel & Native Solar Calendar',
   },
@@ -1168,6 +1198,21 @@ export const translations: Record<Language, Translations> = {
     alertOutlierTitle: 'هزینه غیرعادی در {category}',
     alertOutlierMsg: 'مبلغ {amount} ({multiplier} برابر میانه، {pct}٪ هزینه ماه).',
     alertOutlierFallbackCategory: 'سایر',
+
+    // Error Resilience & Offline States
+    errorBoundaryTitle: 'خطای غیرمنتظره در رابط کاربری',
+    errorBoundaryDesc: 'در نمایش این بخش مشکلی پیش آمد. اطلاعات ثبت‌شده شما در دفتر کل محفوظ است.',
+    errorBoundaryTryAgain: 'تلاش مجدد',
+    errorBoundaryReload: 'بارگذاری مجدد صفحه',
+    offlineBannerText: 'اتصال اینترنت قطع است. آخرین اطلاعات ذخیره‌شده نمایش داده می‌شود.',
+    partialErrorBannerText: 'به‌روزرسانی {count} بخش ناموفق بود. آخرین اطلاعات موجود نمایش داده می‌شود.',
+    retryBtn: 'تلاش مجدد',
+    ledgerUnavailable: 'نامشخص',
+    dataUnavailableShort: '—',
+    confirmModalTitle: 'تأیید عملیات',
+    confirmModalConfirm: 'حذف',
+    confirmModalCancel: 'انصراف',
+    txDeletedError: 'حذف تراکنش انجام نشد. دوباره تلاش کنید.',
 
     // Footer
     footerText: 'فین‌فلو — سیستم مدیریت دارایی و دفتر کل دوطرفه با تقویم خورشیدی',

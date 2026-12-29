@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import ReactECharts from 'echarts-for-react';
+import ReactEChartsCore from 'echarts-for-react/lib/core';
+import echarts from '../lib/echarts';
 import { CategoryDonutDTO } from '../lib/api';
 import { formatDigits } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
@@ -141,7 +142,8 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
     : undefined;
 
   return (
-    <ReactECharts
+    <ReactEChartsCore
+      echarts={echarts}
       option={option}
       onEvents={handleEvents}
       style={{ height: isMobile ? '310px' : '300px', width: '100%' }}
