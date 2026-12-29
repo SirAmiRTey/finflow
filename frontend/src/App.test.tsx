@@ -241,6 +241,20 @@ vi.mock('./lib/api', async () => {
         total_formatted: '0 k-Toman',
         series: [],
       }),
+      getAlerts: vi.fn().mockResolvedValue({
+        unread_count: 0,
+        total_count: 0,
+        alerts: [],
+      }),
+      setAlertState: vi.fn().mockResolvedValue({
+        alert_key: 'budget:11111111-1111-1111-1111-111111111111:1405-01:warning',
+        state: 'READ',
+        updated_at: '2026-04-04T10:00:00Z',
+      }),
+      markAllAlertsRead: vi.fn().mockResolvedValue({
+        marked_count: 0,
+        unread_count: 0,
+      }),
       getCategoryDrill: vi.fn().mockResolvedValue({
         jalali_year: 1405,
         jalali_month: 1,
@@ -906,11 +920,11 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     });
   });
 
-  it('renders v2.2 version pill, non-clipping wrapped desktop nav, and MobileBottomNav with More sheet', async () => {
+  it('renders v2.3 version pill, non-clipping wrapped desktop nav, and MobileBottomNav with More sheet', async () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('v2.2')).toBeInTheDocument();
+      expect(screen.getByText('v2.3')).toBeInTheDocument();
     });
 
     // Desktop nav uses flex-wrap instead of horizontal clipping

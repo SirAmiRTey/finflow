@@ -11,6 +11,8 @@ import {
 import {
   api,
   AccountDTO,
+  AlertItemDTO,
+  AlertTargetTab,
   AnalyticsOverviewDTO,
   BalanceSheetDTO,
   BudgetDTO,
@@ -115,6 +117,26 @@ export default function App() {
   const [outliers, setOutliers] = useState<OutlierDTO[]>([]);
   const [categoryDonut, setCategoryDonut] = useState<CategoryDonutDTO | null>(null);
 
+  // Alert Center states
+  const [alerts, setAlerts] = useState<AlertItemDTO[]>([]);
+  const [pendingAlertKeys, setPendingAlertKeys] = useState<Set<string>>(() => new Set());
+  const [isMarkingAllAlerts, setIsMarkingAllAlerts] = useState<boolean>(false);
+  const alertsRef = useRef<AlertItemDTO[]>([]);
+  const pendingAlertKeysRef = useRef<Set<string>>(new Set());
+
+  const alertsUnreadCount = useMemo(
+    () => alerts.reduce((sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum), 0),
+    [alerts]
+  );
+
+  useEffect(() => {
+    alertsRef.current = alerts;
+  }, [alerts]);
+
+  useEffect(() => {
+    pendingAlertKeysRef.current = pendingAlertKeys;
+  }, [pendingAlertKeys]);
+
   const [loading, setLoading] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -192,6 +214,7 @@ export default function App() {
         burn,
         outs,
         donut,
+        alertsRes,
       ] = await Promise.all([
         api.getAccounts().catch(() => []),
         api.getCategories().catch(() => []),
@@ -213,6 +236,7 @@ export default function App() {
         api.getCumulativeBurn(queryYear, queryMonth, selectedRange).catch(() => null),
         api.getOutliers(queryYear, queryMonth, selectedRange).catch(() => []),
         api.getCategoryDonut(queryYear, queryMonth, selectedRange).catch(() => null),
+        api.getAlerts().catch(() => null),
       ]);
 
       const headerTotal =
@@ -234,6 +258,9 @@ export default function App() {
       setCumulativeBurnData(burn);
       setOutliers(outs);
       setCategoryDonut(donut);
+      if (alertsRes) {
+        setAlerts(alertsRes.alerts);
+      }
     } catch (err) {
       console.error('Error fetching data:', err);
     } finally {
@@ -310,6 +337,107 @@ export default function App() {
     }
   };
 
+  const handleMarkAlertRead = useCallback(
+    async (alertKey: string) => {
+      if (pendingAlertKeysRef.current.has(alertKey)) return;
+      const prevItem = alertsRef.current.find((a) => a.alert_key === alertKey);
+      if (!prevItem || prevItem.state === 'READ') return;
+
+      setPendingAlertKeys((prev) => {
+        const next = new Set(prev);
+        next.add(alertKey);
+        return next;
+      });
+      setAlerts((prev) =>
+        prev.map((item) =>
+          item.alert_key === alertKey ? { ...item, state: 'READ' as const } : item
+        )
+      );
+
+      try {
+        await api.setAlertState(alertKey, 'READ');
+      } catch {
+        setAlerts((prev) =>
+          prev.map((item) =>
+            item.alert_key === alertKey ? { ...item, state: prevItem.state } : item
+          )
+        );
+        showToast(translations[lang].alertsUpdateError);
+      } finally {
+        setPendingAlertKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(alertKey);
+          return next;
+        });
+      }
+    },
+    [lang, showToast]
+  );
+
+  const handleDismissAlert = useCallback(
+    async (alertKey: string) => {
+      if (pendingAlertKeysRef.current.has(alertKey)) return;
+      const prevIndex = alertsRef.current.findIndex((a) => a.alert_key === alertKey);
+      if (prevIndex === -1) return;
+      const prevItem = alertsRef.current[prevIndex];
+
+      setPendingAlertKeys((prev) => {
+        const next = new Set(prev);
+        next.add(alertKey);
+        return next;
+      });
+      setAlerts((prev) => prev.filter((item) => item.alert_key !== alertKey));
+
+      try {
+        await api.setAlertState(alertKey, 'DISMISSED');
+      } catch {
+        setAlerts((prev) => {
+          if (prev.some((item) => item.alert_key === alertKey)) return prev;
+          const next = [...prev];
+          next.splice(Math.min(prevIndex, next.length), 0, prevItem);
+          return next;
+        });
+        showToast(translations[lang].alertsUpdateError);
+      } finally {
+        setPendingAlertKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(alertKey);
+          return next;
+        });
+      }
+    },
+    [lang, showToast]
+  );
+
+  const handleMarkAllAlertsRead = useCallback(async () => {
+    if (isMarkingAllAlerts || pendingAlertKeysRef.current.size > 0) return;
+    const prevUnreadKeys = new Set(
+      alertsRef.current.filter((item) => item.state === 'UNREAD').map((item) => item.alert_key)
+    );
+    if (prevUnreadKeys.size === 0) return;
+
+    setIsMarkingAllAlerts(true);
+    setAlerts((prev) => prev.map((item) => ({ ...item, state: 'READ' as const })));
+
+    try {
+      await api.markAllAlertsRead();
+      showToast(translations[lang].alertsMarkedAllSuccess);
+    } catch {
+      setAlerts((prev) =>
+        prev.map((item) =>
+          prevUnreadKeys.has(item.alert_key) ? { ...item, state: 'UNREAD' as const } : item
+        )
+      );
+      showToast(translations[lang].alertsUpdateError);
+    } finally {
+      setIsMarkingAllAlerts(false);
+    }
+  }, [isMarkingAllAlerts, lang, showToast]);
+
+  const handleNavigateAlertTab = useCallback((tab: AlertTargetTab) => {
+    setActiveTab(tab);
+  }, []);
+
   const handleLogout = () => {
     setAccounts([]);
     setCategories([]);
@@ -325,6 +453,9 @@ export default function App() {
     setCumulativeBurnData(null);
     setOutliers([]);
     setCategoryDonut(null);
+    setAlerts([]);
+    setPendingAlertKeys(new Set());
+    setIsMarkingAllAlerts(false);
     setEditTxTarget(null);
     setDrillCategoryId(null);
     setInspectTarget(null);
@@ -375,6 +506,14 @@ export default function App() {
         onOpenAddCategory={() => setIsAddCategoryOpen(true)}
         user={user}
         onLogout={handleLogout}
+        alerts={alerts}
+        alertsUnreadCount={alertsUnreadCount}
+        pendingAlertKeys={pendingAlertKeys}
+        isMarkingAllAlerts={isMarkingAllAlerts}
+        onMarkAlertRead={handleMarkAlertRead}
+        onDismissAlert={handleDismissAlert}
+        onMarkAllAlertsRead={handleMarkAllAlertsRead}
+        onNavigateAlertTab={handleNavigateAlertTab}
       />
 
       {/* Main Content Area */}
