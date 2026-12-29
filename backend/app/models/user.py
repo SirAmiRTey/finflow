@@ -33,3 +33,4 @@ class User(Base):
     transactions = relationship("Transaction", back_populates="user", cascade="all, delete-orphan")
     debts = relationship("DebtLoan", back_populates="user", cascade="all, delete-orphan")
     budgets = relationship("Budget", back_populates="user", cascade="all, delete-orphan")
+    alert_states = relationship("AlertState", back_populates="user", cascade="all, delete-orphan")

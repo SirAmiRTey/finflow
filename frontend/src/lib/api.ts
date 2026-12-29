@@ -360,6 +360,48 @@ export interface HeatmapDayDTO {
   transactions: TransactionDTO[];
 }
 
+export type AlertSeverity = 'CRITICAL' | 'WARNING' | 'INFO';
+export type AlertType =
+  | 'BUDGET_WARNING'
+  | 'BUDGET_EXCEEDED'
+  | 'DEBT_DUE_SOON'
+  | 'DEBT_OVERDUE'
+  | 'OUTLIER';
+export type AlertReadState = 'UNREAD' | 'READ' | 'DISMISSED';
+export type AlertPersistedState = 'READ' | 'DISMISSED';
+export type AlertTargetTab = 'budgets' | 'debts' | 'analytics';
+
+export interface AlertItemDTO {
+  alert_key: string;
+  type: AlertType;
+  severity: AlertSeverity;
+  state: AlertReadState;
+  target_tab: AlertTargetTab;
+  entity_id: string;
+  title: string;
+  message: string;
+  amount_irr?: number | null;
+  amount_ktoman?: number | null;
+  metadata: Record<string, unknown>;
+}
+
+export interface AlertsResponseDTO {
+  unread_count: number;
+  total_count: number;
+  alerts: AlertItemDTO[];
+}
+
+export interface AlertStateResponseDTO {
+  alert_key: string;
+  state: AlertPersistedState;
+  updated_at: string;
+}
+
+export interface MarkAllReadResponseDTO {
+  marked_count: number;
+  unread_count: number;
+}
+
 function buildQuery(params: Record<string, string | number | undefined | null>): string {
   const query = new URLSearchParams();
   for (const [key, val] of Object.entries(params)) {
@@ -625,4 +667,18 @@ export const api = {
 
   getCategoryDonut: (year?: number, month?: number, range?: TimeRange) =>
     request<CategoryDonutDTO>(`/analytics/category-donut${buildQuery({ range, year, month })}`),
+
+  // Alerts Center
+  getAlerts: () => request<AlertsResponseDTO>('/alerts/'),
+
+  setAlertState: (alertKey: string, state: AlertPersistedState) =>
+    request<AlertStateResponseDTO>('/alerts/state', {
+      method: 'POST',
+      body: JSON.stringify({ alert_key: alertKey, state }),
+    }),
+
+  markAllAlertsRead: () =>
+    request<MarkAllReadResponseDTO>('/alerts/mark-all-read', {
+      method: 'POST',
+    }),
 };

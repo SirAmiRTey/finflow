@@ -8,9 +8,10 @@ import {
   LogOut,
   User as UserIcon,
 } from 'lucide-react';
-import { BalanceSheetDTO, UserDTO } from '../../lib/api';
+import { AlertItemDTO, AlertTargetTab, BalanceSheetDTO, UserDTO } from '../../lib/api';
 import { formatKToman } from '../../lib/currency';
 import { Language, translations } from '../../lib/i18n';
+import { AlertsBell } from '../AlertsBell';
 import {
   PeriodRangeSelector,
   TimeRange,
@@ -36,9 +37,22 @@ export interface NavbarProps {
   onOpenAddCategory: () => void;
   user: UserDTO | null;
   onLogout: () => void;
+  alerts?: AlertItemDTO[];
+  alertsUnreadCount?: number;
+  pendingAlertKeys?: ReadonlySet<string>;
+  isMarkingAllAlerts?: boolean;
+  onMarkAlertRead?: (alertKey: string) => void;
+  onDismissAlert?: (alertKey: string) => void;
+  onMarkAllAlertsRead?: () => void;
+  onNavigateAlertTab?: (tab: AlertTargetTab) => void;
 }
 
 const NOOP_CHANGE_RANGE = () => {};
+const NOOP_ALERT_KEY = () => {};
+const NOOP_MARK_ALL = () => {};
+const NOOP_NAVIGATE_TAB = () => {};
+const EMPTY_ALERTS: AlertItemDTO[] = [];
+const EMPTY_PENDING_KEYS: ReadonlySet<string> = new Set();
 
 export const Navbar: React.FC<NavbarProps> = ({
   lang,
@@ -56,6 +70,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAddCategory,
   user,
   onLogout,
+  alerts = EMPTY_ALERTS,
+  alertsUnreadCount = 0,
+  pendingAlertKeys = EMPTY_PENDING_KEYS,
+  isMarkingAllAlerts = false,
+  onMarkAlertRead = NOOP_ALERT_KEY,
+  onDismissAlert = NOOP_ALERT_KEY,
+  onMarkAllAlertsRead = NOOP_MARK_ALL,
+  onNavigateAlertTab = NOOP_NAVIGATE_TAB,
 }) => {
   const t = translations[lang];
   const displayUser = user?.full_name || user?.username || user?.email || '';
@@ -132,6 +154,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             )}
 
+            {/* Alerts Center */}
+            <AlertsBell
+              lang={lang}
+              alerts={alerts}
+              unreadCount={alertsUnreadCount}
+              pendingKeys={pendingAlertKeys}
+              isMarkingAll={isMarkingAllAlerts}
+              onMarkRead={onMarkAlertRead}
+              onDismiss={onDismissAlert}
+              onMarkAllRead={onMarkAllAlertsRead}
+              onNavigateTab={onNavigateAlertTab}
+            />
+
             {/* Quick Refresh */}
             <button
               type="button"
@@ -196,6 +231,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Globe className="w-3.5 h-3.5 text-accent-text" />
               <span>{lang === 'fa' ? 'EN' : 'فا'}</span>
             </button>
+            <AlertsBell
+              lang={lang}
+              alerts={alerts}
+              unreadCount={alertsUnreadCount}
+              pendingKeys={pendingAlertKeys}
+              isMarkingAll={isMarkingAllAlerts}
+              onMarkRead={onMarkAlertRead}
+              onDismiss={onDismissAlert}
+              onMarkAllRead={onMarkAllAlertsRead}
+              onNavigateTab={onNavigateAlertTab}
+              compact
+            />
             <button
               type="button"
               onClick={onRefresh}

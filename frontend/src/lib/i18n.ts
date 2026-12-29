@@ -359,6 +359,34 @@ export interface Translations {
   monthlyNetSavingsDesc: string;
   monthlyTxCount: string;
 
+  // Alert Center
+  alertsTitle: string;
+  alertsEmptyTitle: string;
+  alertsEmptyDesc: string;
+  alertsUnreadBadgeLabel: string;
+  alertsBellLabel: string;
+  alertsMarkRead: string;
+  alertsDismiss: string;
+  alertsMarkAllRead: string;
+  alertsUpdateError: string;
+  alertsMarkedAllSuccess: string;
+  alertsClose: string;
+  alertsUnreadCount: string;
+  alertBudgetExceededTitle: string;
+  alertBudgetExceededMsg: string;
+  alertBudgetWarningTitle: string;
+  alertBudgetWarningMsg: string;
+  alertDebtOverdueTitle: string;
+  alertDebtOverdueMsg: string;
+  alertDebtDueSoonTitle: string;
+  alertDebtDueSoonTodayMsg: string;
+  alertDebtDueSoonMsg: string;
+  alertDebtPayableNoun: string;
+  alertDebtReceivableNoun: string;
+  alertOutlierTitle: string;
+  alertOutlierMsg: string;
+  alertOutlierFallbackCategory: string;
+
   // Footer
   footerText: string;
 }
@@ -723,6 +751,34 @@ export const translations: Record<Language, Translations> = {
     monthlyNetSavingsDesc: 'Monthly inflow minus monthly outflow',
     monthlyTxCount: 'Monthly Transactions',
 
+    // Alert Center
+    alertsTitle: 'Alert Center',
+    alertsEmptyTitle: 'All caught up',
+    alertsEmptyDesc: 'No active budget, debt, or spending alerts right now.',
+    alertsUnreadBadgeLabel: '{count} unread alerts',
+    alertsBellLabel: 'Open Alert Center',
+    alertsMarkRead: 'Mark read',
+    alertsDismiss: 'Dismiss',
+    alertsMarkAllRead: 'Mark all read',
+    alertsUpdateError: 'Could not update alert status. Try again.',
+    alertsMarkedAllSuccess: 'All alerts marked as read.',
+    alertsClose: 'Close alerts',
+    alertsUnreadCount: '{count} unread',
+    alertBudgetExceededTitle: 'Budget exceeded: {category}',
+    alertBudgetExceededMsg: 'Spent {spent} ({pct}% of {budget} budget) this month.',
+    alertBudgetWarningTitle: 'Budget warning: {category}',
+    alertBudgetWarningMsg: 'Spent {spent} ({pct}% of {budget} budget) this month.',
+    alertDebtOverdueTitle: 'Overdue {noun}: {contact}',
+    alertDebtOverdueMsg: '{days} days overdue. Remaining balance: {amount}.',
+    alertDebtDueSoonTitle: 'Due soon {noun}: {contact}',
+    alertDebtDueSoonTodayMsg: 'Due today. Remaining balance: {amount}.',
+    alertDebtDueSoonMsg: 'Due in {days} days. Remaining balance: {amount}.',
+    alertDebtPayableNoun: 'payable',
+    alertDebtReceivableNoun: 'receivable',
+    alertOutlierTitle: 'Unusual expense in {category}',
+    alertOutlierMsg: '{amount} ({multiplier}x median, {pct}% of monthly spend).',
+    alertOutlierFallbackCategory: 'Spending',
+
     // Footer
     footerText: 'FinFlow Executive Wealth OS • Double-Entry Kernel & Native Solar Calendar',
   },
@@ -1084,6 +1140,34 @@ export const translations: Record<Language, Translations> = {
     monthlyNetSavings: 'پس‌انداز خالص ماه',
     monthlyNetSavingsDesc: 'درآمد ماهانه منهای مخارج ماهانه',
     monthlyTxCount: 'تعداد تراکنش ماه',
+
+    // Alert Center
+    alertsTitle: 'مرکز هشدارها',
+    alertsEmptyTitle: 'همه چیز مرتب است',
+    alertsEmptyDesc: 'در حال حاضر هشدار فعالی برای بودجه، قرض یا هزینه غیرعادی وجود ندارد.',
+    alertsUnreadBadgeLabel: '{count} هشدار خوانده‌نشده',
+    alertsBellLabel: 'باز کردن مرکز هشدارها',
+    alertsMarkRead: 'خوانده شد',
+    alertsDismiss: 'بستن',
+    alertsMarkAllRead: 'خواندن همه',
+    alertsUpdateError: 'به‌روزرسانی وضعیت هشدار انجام نشد. دوباره تلاش کنید.',
+    alertsMarkedAllSuccess: 'همه هشدارها به عنوان خوانده‌شده ثبت شدند.',
+    alertsClose: 'بستن پنجره هشدارها',
+    alertsUnreadCount: '{count} خوانده‌نشده',
+    alertBudgetExceededTitle: 'تجاوز از بودجه {category}',
+    alertBudgetExceededMsg: 'مصرف این ماه ({spent}) به {pct}٪ از بودجه ({budget}) رسیده است.',
+    alertBudgetWarningTitle: 'هشدار بودجه {category}',
+    alertBudgetWarningMsg: 'مصرف این ماه ({spent}) به {pct}٪ از بودجه ({budget}) رسیده است.',
+    alertDebtOverdueTitle: 'سررسید گذشته {noun}: {contact}',
+    alertDebtOverdueMsg: '{days} روز از سررسید گذشته؛ مبلغ باقی‌مانده {amount}.',
+    alertDebtDueSoonTitle: 'نزدیک به سررسید {noun}: {contact}',
+    alertDebtDueSoonTodayMsg: 'موعد تسویه: امروز؛ مبلغ باقی‌مانده {amount}.',
+    alertDebtDueSoonMsg: 'موعد تسویه: {days} روز دیگر؛ مبلغ باقی‌مانده {amount}.',
+    alertDebtPayableNoun: 'بدهی',
+    alertDebtReceivableNoun: 'طلب',
+    alertOutlierTitle: 'هزینه غیرعادی در {category}',
+    alertOutlierMsg: 'مبلغ {amount} ({multiplier} برابر میانه، {pct}٪ هزینه ماه).',
+    alertOutlierFallbackCategory: 'سایر',
 
     // Footer
     footerText: 'فین‌فلو — سیستم مدیریت دارایی و دفتر کل دوطرفه با تقویم خورشیدی',

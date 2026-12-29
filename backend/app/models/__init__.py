@@ -6,6 +6,7 @@ from backend.app.models.transaction import Transaction
 from backend.app.models.ledger import LedgerEntry
 from backend.app.models.debt import DebtLoan, DebtSettlement
 from backend.app.models.budget import Budget
+from backend.app.models.alert import AlertState
 
 __all__ = [
     "Base",
@@ -17,4 +18,5 @@ __all__ = [
     "DebtLoan",
     "DebtSettlement",
     "Budget",
+    "AlertState",
 ]

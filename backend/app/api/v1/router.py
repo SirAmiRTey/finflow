@@ -8,6 +8,7 @@ from backend.app.api.v1.ledger import router as ledger_router
 from backend.app.api.v1.debts import router as debts_router
 from backend.app.api.v1.budgets import router as budgets_router
 from backend.app.api.v1.analytics import router as analytics_router
+from backend.app.api.v1.alerts import router as alerts_router
 
 api_router = APIRouter()
 api_router.include_router(auth_router)
@@ -19,3 +20,4 @@ api_router.include_router(ledger_router)
 api_router.include_router(debts_router)
 api_router.include_router(budgets_router)
 api_router.include_router(analytics_router)
+api_router.include_router(alerts_router)
