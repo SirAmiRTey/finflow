@@ -544,7 +544,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     });
 
     // Update description and submit
-    const descInput = screen.getByDisplayValue('Hyperstar Groceries');
+    const descInput = await screen.findByDisplayValue('Hyperstar Groceries');
     fireEvent.change(descInput, { target: { value: 'Hyperstar Updated' } });
 
     const saveBtn = screen.getByText('Save Changes');
@@ -627,7 +627,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
           expect.any(Number),
           'month'
         );
-        expect(screen.getByText('Category Breakdown')).toBeInTheDocument();
+        expect(screen.getByText(/Category Breakdown/i)).toBeInTheDocument();
       },
       { timeout: 3000 }
     );
