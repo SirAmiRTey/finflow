@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import List, Optional, Tuple
 from datetime import date
@@ -23,6 +24,7 @@ from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman, form
 from backend.app.services.jalali import parse_jalali_date, gregorian_to_jalali, get_jalali_month_range, tehran_today
 from backend.app.services.ledger_engine import LedgerEngine, FinancialLedgerImbalanceError
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
 _NON_EDITABLE_SUBTYPES = {"loan_receivable", "loan_payable"}
@@ -136,17 +138,10 @@ async def create_quick_entry(
             detail="مبلغ تراکنش باید بزرگتر از صفر باشد."
         )
 
-    # Resolve date
-    tx_date = tehran_today()
-    if entry_in.date:
-        try:
-            _, _, _, tx_date = parse_jalali_date(entry_in.date)
-        except Exception:
-            try:
-                tx_date = date.fromisoformat(entry_in.date)
-            except Exception:
-                pass
+    # Resolve date strictly (422 on invalid input)
+    tx_date = _parse_optional_tx_date(entry_in.date) if entry_in.date else tehran_today()
 
+    user_id = current_user.id
     entry_type = entry_in.type.upper()
 
     try:
@@ -156,9 +151,14 @@ async def create_quick_entry(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="برای انتقال بین حساب‌ها، حساب مقصد الزامی است."
                 )
+            if entry_in.account_id == entry_in.to_account_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="حساب مبدا و مقصد نمی‌توانند یکسان باشند."
+                )
             tx = await LedgerEngine.create_transfer(
                 session=db,
-                user_id=current_user.id,
+                user_id=user_id,
                 amount_irr=amount_irr,
                 from_account_id=entry_in.account_id,
                 to_account_id=entry_in.to_account_id,
@@ -221,12 +221,27 @@ async def create_quick_entry(
     except HTTPException:
         await db.rollback()
         raise
-    except FinancialLedgerImbalanceError as e:
+    except FinancialLedgerImbalanceError:
         await db.rollback()
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
-    except Exception as e:
+        logger.warning("Ledger imbalance in quick entry for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="سند حسابداری متوازن نیست."
+        )
+    except ValueError:
         await db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        logger.warning("Invalid quick entry payload for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="اطلاعات حساب یا تراکنش نامعتبر است."
+        )
+    except Exception:
+        await db.rollback()
+        logger.exception("Unexpected error in create_quick_entry for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="خطای داخلی در ثبت تراکنش رخ داد."
+        )
 
 
 @router.post("/", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
@@ -250,10 +265,11 @@ async def create_transaction(
         for e in tx_in.entries
     ]
 
+    user_id = current_user.id
     try:
         tx = await LedgerEngine.post_transaction(
             session=db,
-            user_id=current_user.id,
+            user_id=user_id,
             tx_date=tx_in.transaction_date,
             tx_time=tx_in.transaction_time,
             description=tx_in.description,
@@ -273,12 +289,27 @@ async def create_transaction(
     except HTTPException:
         await db.rollback()
         raise
-    except FinancialLedgerImbalanceError as e:
+    except FinancialLedgerImbalanceError:
         await db.rollback()
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
-    except Exception as e:
+        logger.warning("Ledger imbalance in create_transaction for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="سند حسابداری متوازن نیست."
+        )
+    except ValueError:
         await db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        logger.warning("Invalid transaction payload for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="اطلاعات حساب یا تراکنش نامعتبر است."
+        )
+    except Exception:
+        await db.rollback()
+        logger.exception("Unexpected error in create_transaction for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="خطای داخلی در ثبت سند رخ داد."
+        )
 
 
 @router.get("/", response_model=List[TransactionRead])
@@ -290,8 +321,8 @@ async def list_transactions(
     account_id: Optional[uuid.UUID] = None,
     category_id: Optional[uuid.UUID] = None,
     search: Optional[str] = None,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -321,7 +352,8 @@ async def list_transactions(
         conditions.append(Transaction.category_id == category_id)
 
     if search:
-        conditions.append(Transaction.description.ilike(f"%{search}%"))
+        escaped_search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions.append(Transaction.description.ilike(f"%{escaped_search}%", escape="\\"))
 
     count_query = select(func.count(distinct(Transaction.id))).where(*conditions)
     query = (
@@ -570,22 +602,64 @@ async def delete_transaction(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    q = select(Transaction).options(
-        selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account)
-    ).where(Transaction.id == tx_id, Transaction.user_id == current_user.id)
-    res = await db.execute(q)
-    tx = res.scalar_one_or_none()
+    tx_res = await db.execute(
+        select(Transaction)
+        .options(selectinload(Transaction.ledger_entries))
+        .where(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+        .with_for_update()
+    )
+    tx = tx_res.scalar_one_or_none()
     if not tx:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="تراکنش مورد نظر یافت نشد.")
 
-    # Reverse account balances
-    for entry in tx.ledger_entries:
-        if entry.account:
-            rev_type = "CREDIT" if entry.entry_type == "DEBIT" else "DEBIT"
-            delta = LedgerEngine.calculate_account_balance_delta(
-                entry.account.account_type, rev_type, entry.amount
-            )
-            entry.account.balance_cached += delta
+    if tx.status == "VOIDED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="تراکنش باطل‌شده (VOIDED) قابل حذف نیست.",
+        )
+
+    settlement_id = (
+        await db.execute(select(DebtSettlement.id).where(DebtSettlement.transaction_id == tx.id))
+    ).scalars().first()
+    if settlement_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="تراکنش‌های تسویه بدهی/طلب قابل حذف نیستند.",
+        )
+
+    entries = (
+        await db.execute(
+            select(LedgerEntry)
+            .options(selectinload(LedgerEntry.account))
+            .where(LedgerEntry.transaction_id == tx.id)
+        )
+    ).scalars().all()
+
+    if any(_is_structural_account(e.account) for e in entries):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="تراکنش‌های ساختاری (سرمایه اولیه یا وام/بدهی) قابل حذف نیستند.",
+        )
+
+    # Lock all affected accounts in deterministic ascending UUID order
+    account_ids = sorted({e.account_id for e in entries})
+    if account_ids:
+        acc_res = await db.execute(
+            select(Account)
+            .where(Account.id.in_(account_ids), Account.user_id == current_user.id)
+            .order_by(Account.id.asc())
+            .with_for_update()
+        )
+        accounts_map = {acc.id: acc for acc in acc_res.scalars().all()}
+
+        # Reverse account balances on locked rows
+        for entry in entries:
+            acc = accounts_map.get(entry.account_id)
+            if acc:
+                rev_type = "CREDIT" if entry.entry_type == "DEBIT" else "DEBIT"
+                acc.balance_cached += LedgerEngine.calculate_account_balance_delta(
+                    acc.account_type, rev_type, entry.amount
+                )
 
     await db.delete(tx)
     await db.commit()

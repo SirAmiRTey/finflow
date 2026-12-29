@@ -21,7 +21,7 @@ class Transaction(Base):
     source: Mapped[str] = mapped_column(String(20), default="MANUAL", nullable=False)  # MANUAL, SMS_PARSER, QUICK_ENTRY
     raw_sms: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="POSTED", nullable=False)  # POSTED, VOIDED
-    category_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -16,12 +17,13 @@ from backend.app.services.category_utils import (
     get_or_create_fallback_category,
 )
 from backend.app.services.sms_parser import parse_bank_sms
-from backend.app.services.ledger_engine import LedgerEngine
+from backend.app.services.ledger_engine import LedgerEngine, FinancialLedgerImbalanceError
 from backend.app.api.v1.transactions import serialize_transaction
 from sqlalchemy.orm import selectinload
 from backend.app.models.transaction import Transaction
 from backend.app.models.ledger import LedgerEntry
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/sms", tags=["sms"])
 
 
@@ -43,25 +45,33 @@ async def parse_sms(
     matched_acc_name = None
 
     if parsed.card_last_4:
-        acc_q = select(Account).where(
-            Account.user_id == current_user.id,
-            Account.card_last_4 == parsed.card_last_4,
-            Account.is_active == True
+        acc_q = (
+            select(Account)
+            .where(
+                Account.user_id == current_user.id,
+                Account.card_last_4 == parsed.card_last_4,
+                Account.is_active == True,
+            )
+            .order_by(Account.created_at.asc(), Account.id.asc())
         )
         acc_res = await db.execute(acc_q)
-        acc = acc_res.scalar_one_or_none()
+        acc = acc_res.scalars().first()
         if acc:
             matched_acc_id = acc.id
             matched_acc_name = acc.name
 
     if not matched_acc_id and parsed.bank != "UNKNOWN":
-        acc_q = select(Account).where(
-            Account.user_id == current_user.id,
-            Account.bank_name == parsed.bank,
-            Account.is_active == True
+        acc_q = (
+            select(Account)
+            .where(
+                Account.user_id == current_user.id,
+                Account.bank_name == parsed.bank,
+                Account.is_active == True,
+            )
+            .order_by(Account.created_at.asc(), Account.id.asc())
         )
         acc_res = await db.execute(acc_q)
-        acc = acc_res.scalar_one_or_none()
+        acc = acc_res.scalars().first()
         if acc:
             matched_acc_id = acc.id
             matched_acc_name = acc.name
@@ -138,25 +148,29 @@ async def parse_and_create_transaction(
         # Match from parse result
         if parsed.card_last_4:
             acc_res = await db.execute(
-                select(Account).where(
+                select(Account)
+                .where(
                     Account.user_id == current_user.id,
                     Account.card_last_4 == parsed.card_last_4,
-                    Account.is_active == True
+                    Account.is_active == True,
                 )
+                .order_by(Account.created_at.asc(), Account.id.asc())
             )
-            acc = acc_res.scalar_one_or_none()
+            acc = acc_res.scalars().first()
             if acc:
                 account_id = acc.id
 
         if not account_id and parsed.bank != "UNKNOWN":
             acc_res = await db.execute(
-                select(Account).where(
+                select(Account)
+                .where(
                     Account.user_id == current_user.id,
                     Account.bank_name == parsed.bank,
-                    Account.is_active == True
+                    Account.is_active == True,
                 )
+                .order_by(Account.created_at.asc(), Account.id.asc())
             )
-            acc = acc_res.scalar_one_or_none()
+            acc = acc_res.scalars().first()
             if acc:
                 account_id = acc.id
 
@@ -204,37 +218,63 @@ async def parse_and_create_transaction(
             db, current_user.id, fallback_slug, fallback_type, fallback_name
         )
 
+    user_id = current_user.id
     description = payload.description or parsed.description or "ثبت هوشمند پیامک بانکی"
 
-    # Post transaction
-    if parsed.transaction_type == "CREDIT":
-        tx = await LedgerEngine.create_quick_income(
-            session=db,
-            user_id=current_user.id,
-            amount_irr=parsed.amount_irr,
-            bank_account_id=account_id,
-            category=category,
-            description=description,
-            tx_date=parsed.gregorian_date,
-            source="SMS_PARSER",
-            raw_sms=payload.raw_sms,
-            reference_number=parsed.reference_number
-        )
-    else:
-        tx = await LedgerEngine.create_quick_expense(
-            session=db,
-            user_id=current_user.id,
-            amount_irr=parsed.amount_irr,
-            bank_account_id=account_id,
-            category=category,
-            description=description,
-            tx_date=parsed.gregorian_date,
-            source="SMS_PARSER",
-            raw_sms=payload.raw_sms,
-            reference_number=parsed.reference_number
-        )
+    # Post transaction atomically with rollback on failure
+    try:
+        if parsed.transaction_type == "CREDIT":
+            tx = await LedgerEngine.create_quick_income(
+                session=db,
+                user_id=user_id,
+                amount_irr=parsed.amount_irr,
+                bank_account_id=account_id,
+                category=category,
+                description=description,
+                tx_date=parsed.gregorian_date,
+                source="SMS_PARSER",
+                raw_sms=payload.raw_sms,
+                reference_number=parsed.reference_number
+            )
+        else:
+            tx = await LedgerEngine.create_quick_expense(
+                session=db,
+                user_id=user_id,
+                amount_irr=parsed.amount_irr,
+                bank_account_id=account_id,
+                category=category,
+                description=description,
+                tx_date=parsed.gregorian_date,
+                source="SMS_PARSER",
+                raw_sms=payload.raw_sms,
+                reference_number=parsed.reference_number
+            )
 
-    await db.commit()
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
+    except FinancialLedgerImbalanceError:
+        await db.rollback()
+        logger.warning("Ledger imbalance in SMS parse-and-create for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="سند حسابداری متوازن نیست."
+        )
+    except ValueError:
+        await db.rollback()
+        logger.warning("Invalid account or SMS transaction for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="اطلاعات حساب یا تراکنش پیامکی نامعتبر است."
+        )
+    except Exception:
+        await db.rollback()
+        logger.exception("Unexpected error in parse_and_create_transaction for user %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="خطای داخلی در ثبت تراکنش پیامکی رخ داد."
+        )
 
     q = select(Transaction).options(
         selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),

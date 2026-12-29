@@ -1,6 +1,10 @@
+import uuid
+from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.database import get_db
@@ -15,6 +19,16 @@ from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman, form
 from backend.app.services.jalali import current_jalali
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
+
+
+def _dialect_insert(session: AsyncSession):
+    bind = session.get_bind()
+    dialect_name = bind.dialect.name if bind is not None else ""
+    if dialect_name == "postgresql":
+        return pg_insert
+    if dialect_name == "sqlite":
+        return sqlite_insert
+    raise RuntimeError(f"Unsupported database dialect for Budget upsert: {dialect_name}")
 
 
 def _resolve_jalali_period(year: Optional[int], month: Optional[int]) -> tuple[int, int]:
@@ -76,30 +90,36 @@ async def upsert_budget(
     if not cat:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
 
-    # Check if budget already exists
+    # Atomic dialect-aware upsert (PostgreSQL & SQLite compatible)
+    now = datetime.now(timezone.utc)
+    insert_fn = _dialect_insert(db)
+    stmt = insert_fn(Budget).values(
+        id=uuid.uuid4(),
+        user_id=current_user.id,
+        category_id=budget_in.category_id,
+        jalali_year=budget_in.jalali_year,
+        jalali_month=budget_in.jalali_month,
+        amount=amount_irr,
+        created_at=now,
+        updated_at=now,
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["user_id", "category_id", "jalali_year", "jalali_month"],
+        set_={
+            "amount": stmt.excluded.amount,
+            "updated_at": stmt.excluded.updated_at,
+        },
+    )
+    await db.execute(stmt)
+    await db.commit()
+
     q = select(Budget).where(
         Budget.user_id == current_user.id,
         Budget.category_id == budget_in.category_id,
         Budget.jalali_year == budget_in.jalali_year,
-        Budget.jalali_month == budget_in.jalali_month
+        Budget.jalali_month == budget_in.jalali_month,
     )
-    res = await db.execute(q)
-    budget = res.scalar_one_or_none()
-
-    if budget:
-        budget.amount = amount_irr
-    else:
-        budget = Budget(
-            user_id=current_user.id,
-            category_id=budget_in.category_id,
-            jalali_year=budget_in.jalali_year,
-            jalali_month=budget_in.jalali_month,
-            amount=amount_irr
-        )
-        db.add(budget)
-
-    await db.commit()
-    await db.refresh(budget)
+    budget = (await db.execute(q)).scalar_one()
 
     return BudgetRead(
         id=budget.id,

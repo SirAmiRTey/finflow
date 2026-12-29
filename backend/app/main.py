@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from backend.app.core.config import settings
 from backend.app.core.database import engine, Base, AsyncSessionLocal
@@ -65,10 +65,18 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
     expose_headers=["X-Total-Count"],
 )
+
+
+@app.middleware("http")
+async def add_api_no_store_header(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == settings.API_V1_STR or request.url.path.startswith(f"{settings.API_V1_STR}/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
