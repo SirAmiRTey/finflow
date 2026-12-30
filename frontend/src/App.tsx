@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Wallet,
   CheckCircle2,
@@ -15,18 +16,12 @@ import {
   api,
   AccountDTO,
   AlertItemDTO,
+  AlertsResponseDTO,
   AlertTargetTab,
-  AnalyticsOverviewDTO,
-  BalanceSheetDTO,
   BudgetDTO,
-  BudgetRunwayDTO,
   CategoryDTO,
-  CategoryDonutDTO,
-  CumulativeBurnDTO,
   DebtDTO,
-  JalaliHeatmapDTO,
   OutlierDTO,
-  SankeyDTO,
   TimeRange,
   TransactionDTO,
   TransactionListResult,
@@ -34,6 +29,7 @@ import {
 import { formatDigits } from './lib/currency';
 import { getCurrentJalali } from './lib/jalali';
 import { Language, translations } from './lib/i18n';
+import { queryKeys } from './lib/queryKeys';
 import { useAuthStore } from './store/useAuthStore';
 import { Navbar } from './components/layout/Navbar';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
@@ -118,11 +114,19 @@ interface ToastState {
   variant: 'success' | 'error';
 }
 
+const TX_PAGE_SIZE = 100;
+const EMPTY_ACCOUNTS: AccountDTO[] = [];
+const EMPTY_CATEGORIES: CategoryDTO[] = [];
+const EMPTY_DEBTS: DebtDTO[] = [];
+const EMPTY_BUDGETS: BudgetDTO[] = [];
+const EMPTY_OUTLIERS: OutlierDTO[] = [];
+const EMPTY_ALERTS: AlertItemDTO[] = [];
+
 export default function App() {
-  const currentJDate = getCurrentJalali();
+  const queryClient = useQueryClient();
   const [selectedRange, setSelectedRange] = useState<TimeRange>('month');
-  const [selectedYear, setSelectedYear] = useState<number>(currentJDate.year);
-  const [selectedMonth, setSelectedMonth] = useState<number>(currentJDate.month);
+  const [selectedYear, setSelectedYear] = useState<number>(() => getCurrentJalali().year);
+  const [selectedMonth, setSelectedMonth] = useState<number>(() => getCurrentJalali().month);
   const [activeTab, setActiveTab] = useState<AppTab>('overview');
 
   // Auth store
@@ -144,9 +148,9 @@ export default function App() {
     localStorage.setItem('finflow_lang', lang);
   }, [lang]);
 
-  const toggleLanguage = () => {
+  const toggleLanguage = useCallback(() => {
     setLang((prev) => (prev === 'en' ? 'fa' : 'en'));
-  };
+  }, []);
 
   // Modals & drawers state
   const [isQuickEntryOpen, setIsQuickEntryOpen] = useState<boolean>(false);
@@ -163,48 +167,15 @@ export default function App() {
     month: number;
   } | null>(null);
 
-  // Data states
-  const [accounts, setAccounts] = useState<AccountDTO[]>([]);
-  const [categories, setCategories] = useState<CategoryDTO[]>([]);
-  const [transactions, setTransactions] = useState<TransactionDTO[]>([]);
-  const [transactionsTotalCount, setTransactionsTotalCount] = useState<number | null>(null);
-  const [loadingMoreTransactions, setLoadingMoreTransactions] = useState<boolean>(false);
-  const [balanceSheet, setBalanceSheet] = useState<BalanceSheetDTO | null>(null);
-  const [analyticsOverview, setAnalyticsOverview] = useState<AnalyticsOverviewDTO | null>(null);
-  const [debts, setDebts] = useState<DebtDTO[]>([]);
-  const [budgets, setBudgets] = useState<BudgetDTO[]>([]);
-  const [budgetRunway, setBudgetRunway] = useState<BudgetRunwayDTO | null>(null);
-
-  // Analytics states
-  const [sankeyData, setSankeyData] = useState<SankeyDTO | null>(null);
-  const [heatmapData, setHeatmapData] = useState<JalaliHeatmapDTO | null>(null);
-  const [cumulativeBurnData, setCumulativeBurnData] = useState<CumulativeBurnDTO | null>(null);
-  const [outliers, setOutliers] = useState<OutlierDTO[]>([]);
-  const [categoryDonut, setCategoryDonut] = useState<CategoryDonutDTO | null>(null);
-
-  // Alert Center states
-  const [alerts, setAlerts] = useState<AlertItemDTO[]>([]);
+  // Alert mutation tracking
   const [pendingAlertKeys, setPendingAlertKeys] = useState<Set<string>>(() => new Set());
   const [isMarkingAllAlerts, setIsMarkingAllAlerts] = useState<boolean>(false);
-  const alertsRef = useRef<AlertItemDTO[]>([]);
   const pendingAlertKeysRef = useRef<Set<string>>(new Set());
-
-  const alertsUnreadCount = useMemo(
-    () => alerts.reduce((sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum), 0),
-    [alerts]
-  );
-
-  useEffect(() => {
-    alertsRef.current = alerts;
-  }, [alerts]);
 
   useEffect(() => {
     pendingAlertKeysRef.current = pendingAlertKeys;
   }, [pendingAlertKeys]);
 
-  const [loading, setLoading] = useState<boolean>(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(false);
-  const [failedSections, setFailedSections] = useState<DataSectionKey[]>([]);
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -250,180 +221,242 @@ export default function App() {
   // Listen for 401 unauthorized events from API client
   useEffect(() => {
     const handleUnauthorized = () => {
+      queryClient.clear();
       clearUnauthorized();
       showToast(translations[lang].authSessionExpired);
     };
     window.addEventListener('finflow:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('finflow:unauthorized', handleUnauthorized);
-  }, [clearUnauthorized, lang, showToast]);
+  }, [clearUnauthorized, lang, queryClient, showToast]);
 
-  // Filter accounts for payments/cards (normalized via uppercase subtype)
-  const paymentAccounts = useMemo(() => {
-    return accounts.filter((a) => {
-      const accountType = (a.account_type || '').toUpperCase();
-      const subtype = (a.subtype || '').toUpperCase();
-      const isAssetOrLiab = accountType === 'ASSET' || accountType === 'LIABILITY';
-      const isBankOrCash = subtype === 'BANK' || subtype === 'CASH' || subtype === '';
-      const isNotCategory =
-        !a.name.startsWith('حساب دسته‌بندی') && !a.name.startsWith('Category Account');
-      const isNotInitialBalance =
-        !a.name.includes('موجودی اولیه') && !a.name.includes('Initial Balance');
-      const isNotLoanSubtype = subtype !== 'LOAN_RECEIVABLE' && subtype !== 'LOAN_PAYABLE';
-      return (
-        isAssetOrLiab && isBankOrCash && isNotCategory && isNotInitialBalance && isNotLoanSubtype
-      );
-    });
-  }, [accounts]);
+  const isReady = isAuthenticated && !isAuthChecking;
+  const queryYear = selectedRange === 'month' ? selectedYear : undefined;
+  const queryMonth = selectedRange === 'month' ? selectedMonth : undefined;
+  const analyticsTabActive = activeTab === 'analytics';
+  const budgetsTabActive = activeTab === 'budgets';
 
-  // Fetch all core & analytics data only when authenticated and auth check settled
-  const fetchData = useCallback(async () => {
-    if (!isAuthenticated || isAuthChecking) {
-      return;
-    }
-    setLoading(true);
-    const queryYear = selectedRange === 'month' ? selectedYear : undefined;
-    const queryMonth = selectedRange === 'month' ? selectedMonth : undefined;
-    try {
-      const [
-        accsRes,
-        catsRes,
-        txsRes,
-        sheetRes,
-        overviewRes,
-        debtsRes,
-        budgetsRes,
-        runwayRes,
-        sankeyRes,
-        heatmapRes,
-        burnRes,
-        outliersRes,
-        donutRes,
-        alertsRes,
-      ] = await Promise.allSettled([
-        api.getAccounts(),
-        api.getCategories(),
-        api.getTransactions({
+  // Core parallel queries (enabled when authenticated and auth check settled)
+  const accountsQuery = useQuery({
+    queryKey: queryKeys.accounts,
+    queryFn: ({ signal }) => api.getAccounts(signal),
+    enabled: isReady,
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: queryKeys.categories,
+    queryFn: ({ signal }) => api.getCategories(signal),
+    enabled: isReady,
+  });
+
+  const transactionsQuery = useInfiniteQuery({
+    queryKey: queryKeys.transactions(selectedRange, queryYear, queryMonth),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam, signal }) => {
+      const items = await api.getTransactions(
+        {
           range: selectedRange,
           year: queryYear,
           month: queryMonth,
-          limit: 100,
-        }),
-        api.getBalanceSheet(),
-        api.getAnalyticsOverview(queryYear, queryMonth, selectedRange),
-        api.getDebts(),
-        api.getBudgets(selectedYear, selectedMonth),
-        api.getBudgetRunway(selectedYear, selectedMonth),
-        api.getSankey(queryYear, queryMonth, selectedRange),
-        api.getJalaliHeatmap(queryYear, queryMonth, selectedRange),
-        api.getCumulativeBurn(queryYear, queryMonth, selectedRange),
-        api.getOutliers(queryYear, queryMonth, selectedRange),
-        api.getCategoryDonut(queryYear, queryMonth, selectedRange),
-        api.getAlerts(),
-      ]);
-
-      const nextFailed: DataSectionKey[] = [];
-
-      if (accsRes.status === 'fulfilled') {
-        setAccounts(accsRes.value);
-      } else {
-        nextFailed.push('accounts');
+          limit: TX_PAGE_SIZE,
+          ...(pageParam > 0 ? { offset: pageParam } : {}),
+        },
+        signal
+      );
+      const totalCount =
+        typeof (items as TransactionListResult)?.totalCount === 'number'
+          ? (items as TransactionListResult).totalCount
+          : undefined;
+      return { items, totalCount };
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      if (lastPage.totalCount === undefined || lastPage.items.length === 0) {
+        return undefined;
       }
+      const loaded = allPages.reduce((sum, page) => sum + page.items.length, 0);
+      return loaded < lastPage.totalCount ? loaded : undefined;
+    },
+    enabled: isReady,
+  });
 
-      if (catsRes.status === 'fulfilled') {
-        setCategories(catsRes.value);
-      } else {
-        nextFailed.push('categories');
+  const balanceSheetQuery = useQuery({
+    queryKey: queryKeys.balanceSheet,
+    queryFn: ({ signal }) => api.getBalanceSheet(signal),
+    enabled: isReady,
+  });
+
+  const analyticsOverviewQuery = useQuery({
+    queryKey: queryKeys.analyticsOverview(selectedRange, queryYear, queryMonth),
+    queryFn: ({ signal }) => api.getAnalyticsOverview(queryYear, queryMonth, selectedRange, signal),
+    enabled: isReady,
+  });
+
+  const debtsQuery = useQuery({
+    queryKey: queryKeys.debts,
+    queryFn: ({ signal }) => api.getDebts(signal),
+    enabled: isReady,
+  });
+
+  const budgetRunwayQuery = useQuery({
+    queryKey: queryKeys.budgetRunway(selectedYear, selectedMonth),
+    queryFn: ({ signal }) => api.getBudgetRunway(selectedYear, selectedMonth, signal),
+    enabled: isReady,
+  });
+
+  const cumulativeBurnQuery = useQuery({
+    queryKey: queryKeys.cumulativeBurn(selectedRange, queryYear, queryMonth),
+    queryFn: ({ signal }) => api.getCumulativeBurn(queryYear, queryMonth, selectedRange, signal),
+    enabled: isReady,
+  });
+
+  const categoryDonutQuery = useQuery({
+    queryKey: queryKeys.categoryDonut(selectedRange, queryYear, queryMonth),
+    queryFn: ({ signal }) => api.getCategoryDonut(queryYear, queryMonth, selectedRange, signal),
+    enabled: isReady,
+  });
+
+  const alertsQuery = useQuery({
+    queryKey: queryKeys.alerts,
+    queryFn: ({ signal }) => api.getAlerts(signal),
+    enabled: isReady,
+  });
+
+  // Lazy-enabled tab queries (only fetched when their respective tab is active)
+  const budgetsQuery = useQuery({
+    queryKey: queryKeys.budgets(selectedYear, selectedMonth),
+    queryFn: ({ signal }) => api.getBudgets(selectedYear, selectedMonth, signal),
+    enabled: isReady && budgetsTabActive,
+  });
+
+  const sankeyQuery = useQuery({
+    queryKey: queryKeys.sankey(selectedRange, queryYear, queryMonth),
+    queryFn: ({ signal }) => api.getSankey(queryYear, queryMonth, selectedRange, signal),
+    enabled: isReady && analyticsTabActive,
+  });
+
+  const heatmapQuery = useQuery({
+    queryKey: queryKeys.heatmap(selectedRange, queryYear, queryMonth),
+    queryFn: ({ signal }) => api.getJalaliHeatmap(queryYear, queryMonth, selectedRange, signal),
+    enabled: isReady && analyticsTabActive,
+  });
+
+  const outliersQuery = useQuery({
+    queryKey: queryKeys.outliers(selectedRange, queryYear, queryMonth),
+    queryFn: ({ signal }) => api.getOutliers(queryYear, queryMonth, selectedRange, signal),
+    enabled: isReady && analyticsTabActive,
+  });
+
+  const accounts = accountsQuery.data ?? EMPTY_ACCOUNTS;
+  const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
+  const balanceSheet = balanceSheetQuery.data ?? null;
+  const analyticsOverview = analyticsOverviewQuery.data ?? null;
+  const debts = debtsQuery.data ?? EMPTY_DEBTS;
+  const budgets = budgetsQuery.data ?? EMPTY_BUDGETS;
+  const budgetRunway = budgetRunwayQuery.data ?? null;
+  const sankeyData = sankeyQuery.data ?? null;
+  const heatmapData = heatmapQuery.data ?? null;
+  const cumulativeBurnData = cumulativeBurnQuery.data ?? null;
+  const outliers = outliersQuery.data ?? EMPTY_OUTLIERS;
+  const categoryDonut = categoryDonutQuery.data ?? null;
+  const alerts = alertsQuery.data?.alerts ?? EMPTY_ALERTS;
+
+  const transactions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: TransactionDTO[] = [];
+    for (const page of transactionsQuery.data?.pages ?? []) {
+      for (const tx of page.items) {
+        if (!seen.has(tx.id)) {
+          seen.add(tx.id);
+          list.push(tx);
+        }
       }
-
-      if (txsRes.status === 'fulfilled') {
-        const headerTotal =
-          typeof (txsRes.value as TransactionListResult)?.totalCount === 'number'
-            ? (txsRes.value as TransactionListResult).totalCount!
-            : null;
-        setTransactions(txsRes.value);
-        setTransactionsTotalCount(headerTotal);
-      } else {
-        nextFailed.push('transactions');
-      }
-
-      if (sheetRes.status === 'fulfilled') {
-        setBalanceSheet(sheetRes.value);
-      } else {
-        nextFailed.push('balanceSheet');
-      }
-
-      if (overviewRes.status === 'fulfilled') {
-        setAnalyticsOverview(overviewRes.value);
-      } else {
-        nextFailed.push('analyticsOverview');
-      }
-
-      if (debtsRes.status === 'fulfilled') {
-        setDebts(debtsRes.value);
-      } else {
-        nextFailed.push('debts');
-      }
-
-      if (budgetsRes.status === 'fulfilled') {
-        setBudgets(budgetsRes.value);
-      } else {
-        nextFailed.push('budgets');
-      }
-
-      if (runwayRes.status === 'fulfilled') {
-        setBudgetRunway(runwayRes.value);
-      } else {
-        nextFailed.push('budgetRunway');
-      }
-
-      if (sankeyRes.status === 'fulfilled') {
-        setSankeyData(sankeyRes.value);
-      } else {
-        nextFailed.push('sankey');
-      }
-
-      if (heatmapRes.status === 'fulfilled') {
-        setHeatmapData(heatmapRes.value);
-      } else {
-        nextFailed.push('heatmap');
-      }
-
-      if (burnRes.status === 'fulfilled') {
-        setCumulativeBurnData(burnRes.value);
-      } else {
-        nextFailed.push('cumulativeBurn');
-      }
-
-      if (outliersRes.status === 'fulfilled') {
-        setOutliers(outliersRes.value);
-      } else {
-        nextFailed.push('outliers');
-      }
-
-      if (donutRes.status === 'fulfilled') {
-        setCategoryDonut(donutRes.value);
-      } else {
-        nextFailed.push('categoryDonut');
-      }
-
-      if (alertsRes.status === 'fulfilled' && alertsRes.value) {
-        setAlerts(alertsRes.value.alerts);
-      } else if (alertsRes.status === 'rejected') {
-        nextFailed.push('alerts');
-      }
-
-      setFailedSections(nextFailed);
-    } finally {
-      setHasLoadedOnce(true);
-      setLoading(false);
     }
-  }, [isAuthenticated, isAuthChecking, selectedYear, selectedMonth, selectedRange]);
+    return list;
+  }, [transactionsQuery.data]);
 
-  useEffect(() => {
-    if (isAuthenticated && !isAuthChecking) {
-      fetchData();
+  const transactionsTotalCount = useMemo(() => {
+    const pages = transactionsQuery.data?.pages;
+    if (!pages || pages.length === 0) return null;
+    for (let i = pages.length - 1; i >= 0; i -= 1) {
+      if (pages[i].totalCount !== undefined) {
+        return pages[i].totalCount!;
+      }
     }
-  }, [isAuthenticated, isAuthChecking, fetchData]);
+    return null;
+  }, [transactionsQuery.data]);
+
+  const alertsUnreadCount = useMemo(
+    () => alerts.reduce((sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum), 0),
+    [alerts]
+  );
+
+  const failedSections = useMemo<DataSectionKey[]>(() => {
+    if (!isReady) return [];
+    const failed: DataSectionKey[] = [];
+    if (accountsQuery.isError) failed.push('accounts');
+    if (categoriesQuery.isError) failed.push('categories');
+    if (transactionsQuery.isError) failed.push('transactions');
+    if (balanceSheetQuery.isError) failed.push('balanceSheet');
+    if (analyticsOverviewQuery.isError) failed.push('analyticsOverview');
+    if (debtsQuery.isError) failed.push('debts');
+    if (budgetsTabActive && budgetsQuery.isError) failed.push('budgets');
+    if (budgetRunwayQuery.isError) failed.push('budgetRunway');
+    if (analyticsTabActive && sankeyQuery.isError) failed.push('sankey');
+    if (analyticsTabActive && heatmapQuery.isError) failed.push('heatmap');
+    if (cumulativeBurnQuery.isError) failed.push('cumulativeBurn');
+    if (analyticsTabActive && outliersQuery.isError) failed.push('outliers');
+    if (categoryDonutQuery.isError) failed.push('categoryDonut');
+    if (alertsQuery.isError) failed.push('alerts');
+    return failed;
+  }, [
+    isReady,
+    accountsQuery.isError,
+    categoriesQuery.isError,
+    transactionsQuery.isError,
+    balanceSheetQuery.isError,
+    analyticsOverviewQuery.isError,
+    debtsQuery.isError,
+    budgetsTabActive,
+    budgetsQuery.isError,
+    budgetRunwayQuery.isError,
+    analyticsTabActive,
+    sankeyQuery.isError,
+    heatmapQuery.isError,
+    cumulativeBurnQuery.isError,
+    outliersQuery.isError,
+    categoryDonutQuery.isError,
+    alertsQuery.isError,
+  ]);
+
+  const loading =
+    accountsQuery.isFetching ||
+    categoriesQuery.isFetching ||
+    transactionsQuery.isFetching ||
+    balanceSheetQuery.isFetching ||
+    analyticsOverviewQuery.isFetching ||
+    debtsQuery.isFetching ||
+    budgetRunwayQuery.isFetching ||
+    cumulativeBurnQuery.isFetching ||
+    categoryDonutQuery.isFetching ||
+    alertsQuery.isFetching ||
+    (budgetsTabActive && budgetsQuery.isFetching) ||
+    (analyticsTabActive && (sankeyQuery.isFetching || heatmapQuery.isFetching || outliersQuery.isFetching));
+
+  const showInitialSkeleton =
+    isAuthenticated &&
+    (isAuthChecking ||
+      (accountsQuery.isPending &&
+        categoriesQuery.isPending &&
+        balanceSheetQuery.isPending &&
+        analyticsOverviewQuery.isPending));
+
+  const refreshActiveData = useCallback(() => {
+    if (!isReady) return;
+    queryClient.refetchQueries({ type: 'active' });
+  }, [isReady, queryClient]);
+
+  const invalidateAllData = useCallback(() => {
+    queryClient.invalidateQueries();
+  }, [queryClient]);
 
   // Global N keyboard shortcut listener (authenticated only)
   useEffect(() => {
@@ -445,37 +478,23 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [isAuthenticated]);
 
-  const handleLoadMoreTransactions = useCallback(async () => {
-    if (!isAuthenticated || loadingMoreTransactions) return;
-    setLoadingMoreTransactions(true);
-    const queryYear = selectedRange === 'month' ? selectedYear : undefined;
-    const queryMonth = selectedRange === 'month' ? selectedMonth : undefined;
-    try {
-      const nextTxs = await api.getTransactions({
-        range: selectedRange,
-        year: queryYear,
-        month: queryMonth,
-        offset: transactions.length,
-        limit: 100,
-      });
-      const headerTotal =
-        typeof (nextTxs as TransactionListResult)?.totalCount === 'number'
-          ? (nextTxs as TransactionListResult).totalCount!
-          : null;
-      if (headerTotal !== null) {
-        setTransactionsTotalCount(headerTotal);
-      }
-      setTransactions((prev) => {
-        const existingIds = new Set(prev.map((item) => item.id));
-        const uniqueNext = nextTxs.filter((item) => !existingIds.has(item.id));
-        return [...prev, ...uniqueNext];
-      });
-    } catch (err) {
-      console.error('Error loading more transactions:', err);
-    } finally {
-      setLoadingMoreTransactions(false);
-    }
-  }, [isAuthenticated, loadingMoreTransactions, selectedRange, selectedYear, selectedMonth, transactions.length]);
+  // Filter accounts for payments/cards (normalized via uppercase subtype)
+  const paymentAccounts = useMemo(() => {
+    return accounts.filter((a) => {
+      const accountType = (a.account_type || '').toUpperCase();
+      const subtype = (a.subtype || '').toUpperCase();
+      const isAssetOrLiab = accountType === 'ASSET' || accountType === 'LIABILITY';
+      const isBankOrCash = subtype === 'BANK' || subtype === 'CASH' || subtype === '';
+      const isNotCategory =
+        !a.name.startsWith('حساب دسته‌بندی') && !a.name.startsWith('Category Account');
+      const isNotInitialBalance =
+        !a.name.includes('موجودی اولیه') && !a.name.includes('Initial Balance');
+      const isNotLoanSubtype = subtype !== 'LOAN_RECEIVABLE' && subtype !== 'LOAN_PAYABLE';
+      return (
+        isAssetOrLiab && isBankOrCash && isNotCategory && isNotInitialBalance && isNotLoanSubtype
+      );
+    });
+  }, [accounts]);
 
   const handleDeleteTransaction = useCallback((id: string) => {
     setDeleteTxTargetId(id);
@@ -488,7 +507,7 @@ export default function App() {
       await api.deleteTransaction(deleteTxTargetId);
       setDeleteTxTargetId(null);
       showToast(translations[lang].txDeletedSuccess);
-      fetchData();
+      invalidateAllData();
     } catch (err: unknown) {
       setDeleteTxTargetId(null);
       showToast(
@@ -498,33 +517,49 @@ export default function App() {
     } finally {
       setIsDeletingTx(false);
     }
-  }, [deleteTxTargetId, fetchData, isDeletingTx, lang, showToast]);
+  }, [deleteTxTargetId, invalidateAllData, isDeletingTx, lang, showToast]);
 
   const handleMarkAlertRead = useCallback(
     async (alertKey: string) => {
       if (pendingAlertKeysRef.current.has(alertKey)) return;
-      const prevItem = alertsRef.current.find((a) => a.alert_key === alertKey);
-      if (!prevItem || prevItem.state === 'READ') return;
+      const prevData = queryClient.getQueryData<AlertsResponseDTO>(queryKeys.alerts);
+      const prevItem = prevData?.alerts.find((a) => a.alert_key === alertKey);
+      if (!prevData || !prevItem || prevItem.state === 'READ') return;
 
       setPendingAlertKeys((prev) => {
         const next = new Set(prev);
         next.add(alertKey);
         return next;
       });
-      setAlerts((prev) =>
-        prev.map((item) =>
+      queryClient.setQueryData<AlertsResponseDTO>(queryKeys.alerts, (current) => {
+        if (!current) return current;
+        const nextAlerts = current.alerts.map((item) =>
           item.alert_key === alertKey ? { ...item, state: 'READ' as const } : item
-        )
-      );
+        );
+        return {
+          ...current,
+          alerts: nextAlerts,
+          unread_count: nextAlerts.reduce((sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum), 0),
+        };
+      });
 
       try {
         await api.setAlertState(alertKey, 'READ');
       } catch {
-        setAlerts((prev) =>
-          prev.map((item) =>
+        queryClient.setQueryData<AlertsResponseDTO>(queryKeys.alerts, (current) => {
+          if (!current) return current;
+          const nextAlerts = current.alerts.map((item) =>
             item.alert_key === alertKey ? { ...item, state: prevItem.state } : item
-          )
-        );
+          );
+          return {
+            ...current,
+            alerts: nextAlerts,
+            unread_count: nextAlerts.reduce(
+              (sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum),
+              0
+            ),
+          };
+        });
         showToast(translations[lang].alertsUpdateError);
       } finally {
         setPendingAlertKeys((prev) => {
@@ -534,31 +569,51 @@ export default function App() {
         });
       }
     },
-    [lang, showToast]
+    [lang, queryClient, showToast]
   );
 
   const handleDismissAlert = useCallback(
     async (alertKey: string) => {
       if (pendingAlertKeysRef.current.has(alertKey)) return;
-      const prevIndex = alertsRef.current.findIndex((a) => a.alert_key === alertKey);
+      const prevData = queryClient.getQueryData<AlertsResponseDTO>(queryKeys.alerts);
+      if (!prevData) return;
+      const prevIndex = prevData.alerts.findIndex((a) => a.alert_key === alertKey);
       if (prevIndex === -1) return;
-      const prevItem = alertsRef.current[prevIndex];
+      const prevItem = prevData.alerts[prevIndex];
 
       setPendingAlertKeys((prev) => {
         const next = new Set(prev);
         next.add(alertKey);
         return next;
       });
-      setAlerts((prev) => prev.filter((item) => item.alert_key !== alertKey));
+      queryClient.setQueryData<AlertsResponseDTO>(queryKeys.alerts, (current) => {
+        if (!current) return current;
+        const nextAlerts = current.alerts.filter((item) => item.alert_key !== alertKey);
+        return {
+          ...current,
+          alerts: nextAlerts,
+          total_count: nextAlerts.length,
+          unread_count: nextAlerts.reduce((sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum), 0),
+        };
+      });
 
       try {
         await api.setAlertState(alertKey, 'DISMISSED');
       } catch {
-        setAlerts((prev) => {
-          if (prev.some((item) => item.alert_key === alertKey)) return prev;
-          const next = [...prev];
-          next.splice(Math.min(prevIndex, next.length), 0, prevItem);
-          return next;
+        queryClient.setQueryData<AlertsResponseDTO>(queryKeys.alerts, (current) => {
+          if (!current) return current;
+          if (current.alerts.some((item) => item.alert_key === alertKey)) return current;
+          const nextAlerts = [...current.alerts];
+          nextAlerts.splice(Math.min(prevIndex, nextAlerts.length), 0, prevItem);
+          return {
+            ...current,
+            alerts: nextAlerts,
+            total_count: nextAlerts.length,
+            unread_count: nextAlerts.reduce(
+              (sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum),
+              0
+            ),
+          };
         });
         showToast(translations[lang].alertsUpdateError);
       } finally {
@@ -569,64 +624,63 @@ export default function App() {
         });
       }
     },
-    [lang, showToast]
+    [lang, queryClient, showToast]
   );
 
   const handleMarkAllAlertsRead = useCallback(async () => {
     if (isMarkingAllAlerts || pendingAlertKeysRef.current.size > 0) return;
+    const prevData = queryClient.getQueryData<AlertsResponseDTO>(queryKeys.alerts);
+    if (!prevData) return;
     const prevUnreadKeys = new Set(
-      alertsRef.current.filter((item) => item.state === 'UNREAD').map((item) => item.alert_key)
+      prevData.alerts.filter((item) => item.state === 'UNREAD').map((item) => item.alert_key)
     );
     if (prevUnreadKeys.size === 0) return;
 
     setIsMarkingAllAlerts(true);
-    setAlerts((prev) => prev.map((item) => ({ ...item, state: 'READ' as const })));
+    queryClient.setQueryData<AlertsResponseDTO>(queryKeys.alerts, (current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        unread_count: 0,
+        alerts: current.alerts.map((item) => ({ ...item, state: 'READ' as const })),
+      };
+    });
 
     try {
       await api.markAllAlertsRead();
       showToast(translations[lang].alertsMarkedAllSuccess);
     } catch {
-      setAlerts((prev) =>
-        prev.map((item) =>
+      queryClient.setQueryData<AlertsResponseDTO>(queryKeys.alerts, (current) => {
+        if (!current) return current;
+        const nextAlerts = current.alerts.map((item) =>
           prevUnreadKeys.has(item.alert_key) ? { ...item, state: 'UNREAD' as const } : item
-        )
-      );
+        );
+        return {
+          ...current,
+          alerts: nextAlerts,
+          unread_count: nextAlerts.reduce((sum, item) => (item.state === 'UNREAD' ? sum + 1 : sum), 0),
+        };
+      });
       showToast(translations[lang].alertsUpdateError);
     } finally {
       setIsMarkingAllAlerts(false);
     }
-  }, [isMarkingAllAlerts, lang, showToast]);
+  }, [isMarkingAllAlerts, lang, queryClient, showToast]);
 
   const handleNavigateAlertTab = useCallback((tab: AlertTargetTab) => {
     setActiveTab(tab);
   }, []);
 
-  const handleLogout = () => {
-    setAccounts([]);
-    setCategories([]);
-    setTransactions([]);
-    setTransactionsTotalCount(null);
-    setBalanceSheet(null);
-    setAnalyticsOverview(null);
-    setDebts([]);
-    setBudgets([]);
-    setBudgetRunway(null);
-    setSankeyData(null);
-    setHeatmapData(null);
-    setCumulativeBurnData(null);
-    setOutliers([]);
-    setCategoryDonut(null);
-    setAlerts([]);
+  const handleLogout = useCallback(() => {
     setPendingAlertKeys(new Set());
     setIsMarkingAllAlerts(false);
     setEditTxTarget(null);
     setDeleteTxTargetId(null);
     setDrillCategoryId(null);
     setInspectTarget(null);
-    setFailedSections([]);
-    setHasLoadedOnce(false);
+    queryClient.clear();
     logout();
-  };
+  }, [logout, queryClient]);
 
   if (!isAuthenticated) {
     return (
@@ -653,7 +707,6 @@ export default function App() {
 
   const resolvedTransactionsTotal =
     transactionsTotalCount ?? analyticsOverview?.transaction_count ?? transactions.length;
-  const showInitialSkeleton = loading && !hasLoadedOnce;
   const debtsUnavailable =
     balanceSheet === null && debts.length === 0 && failedSections.includes('debts');
 
@@ -689,7 +742,7 @@ export default function App() {
         onChangeMonth={setSelectedMonth}
         balanceSheet={balanceSheet}
         loading={loading}
-        onRefresh={fetchData}
+        onRefresh={refreshActiveData}
         onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
         onOpenAddCategory={() => setIsAddCategoryOpen(true)}
         user={user}
@@ -840,7 +893,7 @@ export default function App() {
             <button
               type="button"
               data-testid="retry-fetch-btn"
-              onClick={() => fetchData()}
+              onClick={refreshActiveData}
               disabled={loading}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-expense-border text-expense-text hover:bg-elevated transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
             >
@@ -921,10 +974,6 @@ export default function App() {
                 range={selectedRange}
                 selectedYear={selectedYear}
                 selectedMonth={selectedMonth}
-                transactions={transactions}
-                totalCount={resolvedTransactionsTotal}
-                loadingMore={loadingMoreTransactions}
-                onLoadMore={handleLoadMoreTransactions}
                 accounts={accounts}
                 categories={categories}
                 searchQuery={searchQuery}
@@ -982,7 +1031,7 @@ export default function App() {
                 onOpenAddCategory={() => setIsAddCategoryOpen(true)}
                 onBudgetSaved={() => {
                   showToast(t.budgetCapSavedSuccess);
-                  fetchData();
+                  invalidateAllData();
                 }}
               />
             </Suspense>
@@ -997,7 +1046,7 @@ export default function App() {
             onClose={() => setIsQuickEntryOpen(false)}
             onSuccess={() => {
               showToast(t.txCreatedSuccess);
-              fetchData();
+              invalidateAllData();
             }}
             accounts={paymentAccounts}
             categories={categories}
@@ -1013,7 +1062,7 @@ export default function App() {
             onClose={() => setEditTxTarget(null)}
             onSuccess={() => {
               showToast(t.editTxSuccess);
-              fetchData();
+              invalidateAllData();
             }}
             transaction={editTxTarget}
             accounts={paymentAccounts}
@@ -1028,7 +1077,7 @@ export default function App() {
             onClose={() => setIsAddAccountOpen(false)}
             onSuccess={() => {
               showToast(t.accountCreatedSuccess);
-              fetchData();
+              invalidateAllData();
             }}
             lang={lang}
           />
@@ -1040,7 +1089,7 @@ export default function App() {
             onClose={() => setIsAddDebtOpen(false)}
             onSuccess={() => {
               showToast(t.debtCreatedSuccess);
-              fetchData();
+              invalidateAllData();
             }}
             accounts={paymentAccounts}
             categories={categories}
@@ -1055,7 +1104,7 @@ export default function App() {
             onClose={() => setTopupDebtTarget(null)}
             onSuccess={() => {
               showToast(t.topupSuccess);
-              fetchData();
+              invalidateAllData();
             }}
             accounts={paymentAccounts}
             lang={lang}
@@ -1068,7 +1117,7 @@ export default function App() {
             onClose={() => setIsAddCategoryOpen(false)}
             onSuccess={() => {
               showToast(t.categoryCreatedSuccess);
-              fetchData();
+              invalidateAllData();
             }}
             lang={lang}
           />
@@ -1081,7 +1130,7 @@ export default function App() {
             onClose={() => setSettleDebtTarget(null)}
             onSuccess={() => {
               showToast(t.debtSettledSuccess);
-              fetchData();
+              invalidateAllData();
             }}
             accounts={paymentAccounts}
             lang={lang}

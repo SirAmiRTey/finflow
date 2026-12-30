@@ -169,4 +169,66 @@ describe('SEC-04 Cookie Auth & Single-Flight Refresh', () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(useAuthStore.getState().user).toBeNull();
   });
+
+  it('forwards Idempotency-Key header on all 6 financial POST helpers and AbortSignal on GETs', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ ok: true }));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const controller = new AbortController();
+    await api.auth.config(controller.signal);
+    await api.getAccounts(controller.signal);
+    await api.getTransactions({ search: 'REF-1', category_id: 'cat-1' }, controller.signal);
+
+    await api.createTransaction(
+      {
+        transaction_date: '2026-04-04',
+        description: 'Direct Entry',
+        entries: [
+          { account_id: 'a1', entry_type: 'DEBIT', amount_irr: 1000 },
+          { account_id: 'a2', entry_type: 'CREDIT', amount_irr: 1000 },
+        ],
+      },
+      { idempotencyKey: 'key-create-tx' }
+    );
+    await api.createQuickEntry(
+      { amount_ktoman: 50, type: 'EXPENSE', account_id: 'a1', description: 'Quick' },
+      { idempotencyKey: 'key-quick' }
+    );
+    await api.parseAndCreateSMS({ raw_sms: 'bank sms body' }, { idempotencyKey: 'key-sms' });
+    await api.createDebt(
+      { contact_name: 'Ali', type: 'RECEIVABLE', amount_ktoman: 100, bank_account_id: 'a1' },
+      { idempotencyKey: 'key-debt' }
+    );
+    await api.topupDebt(
+      'debt-1',
+      { additional_amount_ktoman: 25, bank_account_id: 'a1' },
+      { idempotencyKey: 'key-topup' }
+    );
+    await api.settleDebt(
+      'debt-1',
+      { amount_ktoman: 25, bank_account_id: 'a1' },
+      { idempotencyKey: 'key-settle' }
+    );
+
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0][0]).toBe('/api/v1/auth/config');
+    expect(calls[0][1].signal).toBe(controller.signal);
+    expect(calls[1][1].signal).toBe(controller.signal);
+    expect(calls[2][0]).toContain('search=REF-1');
+    expect(calls[2][0]).toContain('category_id=cat-1');
+    expect(calls[2][1].signal).toBe(controller.signal);
+
+    const expectedKeys = [
+      'key-create-tx',
+      'key-quick',
+      'key-sms',
+      'key-debt',
+      'key-topup',
+      'key-settle',
+    ];
+    for (let i = 0; i < expectedKeys.length; i += 1) {
+      const headers = (calls[3 + i][1]?.headers ?? {}) as Record<string, string>;
+      expect(headers['Idempotency-Key']).toBe(expectedKeys[i]);
+    }
+  });
 });

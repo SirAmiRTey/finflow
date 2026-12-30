@@ -3,6 +3,7 @@ import { X, PlusCircle, Loader2, AlertCircle, TrendingUp, Briefcase } from 'luci
 import { api, DebtDTO, AccountDTO } from '../lib/api';
 import { formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { useIdempotencyKey } from '../lib/idempotency';
 
 interface TopUpDebtModalProps {
   debt: DebtDTO | null;
@@ -27,15 +28,24 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
   const [notes, setNotes] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const { getKey: getIdempotencyKey, resetKey: resetIdempotencyKey } = useIdempotencyKey();
 
   useEffect(() => {
+    resetIdempotencyKey();
     if (isOpen && debt) {
       setAdditionalAmountKToman('');
       setBankAccountId(accounts[0]?.id || '');
       setNotes('');
       setError(null);
     }
-  }, [isOpen, debt?.id, accounts]);
+    return () => {
+      resetIdempotencyKey();
+    };
+  }, [isOpen, debt?.id, accounts, resetIdempotencyKey]);
+
+  useEffect(() => {
+    resetIdempotencyKey();
+  }, [additionalAmountKToman, bankAccountId, notes, resetIdempotencyKey]);
 
   useEffect(() => {
     if (!bankAccountId && accounts.length > 0) {
@@ -75,12 +85,17 @@ export const TopUpDebtModal: React.FC<TopUpDebtModalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      await api.topupDebt(debt.id, {
-        additional_amount_ktoman: additionalAmt,
-        bank_account_id: isCashOutflow ? (bankAccountId || undefined) : undefined,
-        notes: notes.trim() || undefined,
-      });
+      await api.topupDebt(
+        debt.id,
+        {
+          additional_amount_ktoman: additionalAmt,
+          bank_account_id: isCashOutflow ? (bankAccountId || undefined) : undefined,
+          notes: notes.trim() || undefined,
+        },
+        { idempotencyKey: getIdempotencyKey() }
+      );
 
+      resetIdempotencyKey();
       onSuccess();
       onClose();
     } catch (err: any) {
