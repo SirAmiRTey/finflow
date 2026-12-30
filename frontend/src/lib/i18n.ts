@@ -280,6 +280,16 @@ export interface Translations {
   authFullNamePlaceholder: string;
   authPasswordLabel: string;
   authPasswordPlaceholder: string;
+  authConfirmPasswordLabel: string;
+  authConfirmPasswordPlaceholder: string;
+  authShowPassword: string;
+  authHidePassword: string;
+  authPasswordHint: string;
+  authInvalidEmailError: string;
+  authPasswordBlankError: string;
+  authPasswordMinLengthError: string;
+  authPasswordMaxBytesError: string;
+  authPasswordMismatchError: string;
   authSignInBtn: string;
   authSignUpBtn: string;
   authSigningIn: string;
@@ -287,6 +297,39 @@ export interface Translations {
   authLogout: string;
   authSessionExpired: string;
   authSelfHostedBadge: string;
+  authTrustDoubleEntry: string;
+  authTrustSmsPrivacy: string;
+  authTrustZeroTelemetry: string;
+
+  // Onboarding (Zero Accounts)
+  onboardingTitle: string;
+  onboardingDesc: string;
+  onboardingStep1Title: string;
+  onboardingStep1Desc: string;
+  onboardingStep1Cta: string;
+  onboardingStep2Title: string;
+  onboardingStep2Desc: string;
+  onboardingNoAccountsYet: string;
+
+  // Account Settings Modal
+  accountSettingsBtn: string;
+  accountSettingsTitle: string;
+  accountSettingsTabProfile: string;
+  accountSettingsTabPassword: string;
+  accountProfileEmailLabel: string;
+  accountProfileUsernameLabel: string;
+  accountProfileSaveBtn: string;
+  accountProfileSaving: string;
+  accountProfileSuccess: string;
+  accountCurrentPasswordLabel: string;
+  accountNewPasswordLabel: string;
+  accountConfirmNewPasswordLabel: string;
+  accountChangePasswordBtn: string;
+  accountChangingPassword: string;
+  accountCurrentPasswordRequired: string;
+  accountPasswordSameError: string;
+  accountPasswordOtherDevicesNotice: string;
+  accountPasswordChangedSuccess: string;
 
   // Edit Transaction Modal
   editTxTitle: string;
@@ -686,14 +729,57 @@ export const translations: Record<Language, Translations> = {
     authFullNameLabel: 'Full Name',
     authFullNamePlaceholder: 'e.g. Amir Hossein',
     authPasswordLabel: 'Password',
-    authPasswordPlaceholder: '••••••••',
+    authPasswordPlaceholder: 'Enter password',
+    authConfirmPasswordLabel: 'Confirm Password',
+    authConfirmPasswordPlaceholder: 'Re-enter password',
+    authShowPassword: 'Show password',
+    authHidePassword: 'Hide password',
+    authPasswordHint: 'At least 8 characters (up to 72 UTF-8 bytes)',
+    authInvalidEmailError: 'Enter a valid email address',
+    authPasswordBlankError: 'Password cannot be empty or spaces only',
+    authPasswordMinLengthError: 'Password must be at least 8 characters',
+    authPasswordMaxBytesError: 'Password cannot exceed 72 UTF-8 bytes',
+    authPasswordMismatchError: 'Passwords do not match',
     authSignInBtn: 'Sign In to FinFlow',
     authSignUpBtn: 'Create Account & Start',
     authSigningIn: 'Signing in...',
     authCreatingAccount: 'Creating account...',
     authLogout: 'Sign Out',
     authSessionExpired: 'Your session has expired. Please sign in again.',
-    authSelfHostedBadge: 'Self-hosted double-entry ledger • Zero telemetry',
+    authSelfHostedBadge: 'Self-hosted double-entry ledger · Zero telemetry',
+    authTrustDoubleEntry: 'Double-entry ledger with native Jalali calendar and k-Toman precision',
+    authTrustSmsPrivacy: 'Bank SMS text is parsed locally to your ledger with no bank credentials',
+    authTrustZeroTelemetry: 'Private self-hosted storage with no ads or third-party tracking',
+
+    // Onboarding (Zero Accounts)
+    onboardingTitle: 'Set up your ledger',
+    onboardingDesc: 'Add your first bank card or cash wallet to start tracking balances and cash flow.',
+    onboardingStep1Title: 'Add your first card or wallet',
+    onboardingStep1Desc: 'Create a bank account or cash wallet with its current balance',
+    onboardingStep1Cta: 'Add Account / Card',
+    onboardingStep2Title: 'Log entries or paste a bank SMS',
+    onboardingStep2Desc: 'Press N for fast manual entry or paste Iranian bank SMS text without sharing bank logins',
+    onboardingNoAccountsYet: 'No accounts added yet',
+
+    // Account Settings Modal
+    accountSettingsBtn: 'Account settings',
+    accountSettingsTitle: 'Account Settings',
+    accountSettingsTabProfile: 'Profile',
+    accountSettingsTabPassword: 'Change Password',
+    accountProfileEmailLabel: 'Email',
+    accountProfileUsernameLabel: 'Username',
+    accountProfileSaveBtn: 'Save Profile',
+    accountProfileSaving: 'Saving...',
+    accountProfileSuccess: 'Profile updated',
+    accountCurrentPasswordLabel: 'Current Password',
+    accountNewPasswordLabel: 'New Password',
+    accountConfirmNewPasswordLabel: 'Confirm New Password',
+    accountChangePasswordBtn: 'Update Password',
+    accountChangingPassword: 'Updating...',
+    accountCurrentPasswordRequired: 'Enter your current password',
+    accountPasswordSameError: 'New password must be different from your current password',
+    accountPasswordOtherDevicesNotice: 'Updating your password keeps this device signed in and signs out all other devices.',
+    accountPasswordChangedSuccess: 'Password updated. Other devices have been signed out.',
 
     // Edit Transaction Modal
     editTxTitle: 'Edit Posted Transaction',
@@ -1091,14 +1177,57 @@ export const translations: Record<Language, Translations> = {
     authFullNameLabel: 'نام و نام خانوادگی',
     authFullNamePlaceholder: 'مثلاً: امیرحسین',
     authPasswordLabel: 'رمز عبور',
-    authPasswordPlaceholder: '••••••••',
+    authPasswordPlaceholder: 'رمز عبور را وارد کنید',
+    authConfirmPasswordLabel: 'تکرار رمز عبور',
+    authConfirmPasswordPlaceholder: 'رمز عبور را دوباره وارد کنید',
+    authShowPassword: 'نمایش رمز عبور',
+    authHidePassword: 'پنهان کردن رمز عبور',
+    authPasswordHint: 'حداقل ۸ کاراکتر (حداکثر ۷۲ بایت UTF-8)',
+    authInvalidEmailError: 'یک ایمیل معتبر وارد کنید',
+    authPasswordBlankError: 'رمز عبور نمی‌تواند خالی یا فقط شامل فاصله باشد',
+    authPasswordMinLengthError: 'رمز عبور باید حداقل ۸ کاراکتر باشد',
+    authPasswordMaxBytesError: 'طول رمز عبور نباید بیش از ۷۲ بایت UTF-8 باشد',
+    authPasswordMismatchError: 'رمز عبور و تکرار آن یکسان نیستند',
     authSignInBtn: 'ورود به فین‌فلو',
     authSignUpBtn: 'ساخت حساب و شروع',
     authSigningIn: 'در حال ورود...',
     authCreatingAccount: 'در حال ایجاد حساب...',
     authLogout: 'خروج',
     authSessionExpired: 'نشست شما منقضی شده است. لطفاً دوباره وارد شوید.',
-    authSelfHostedBadge: 'لجر دوطرفه شخصی • بدون ردیابی و تله‌متری',
+    authSelfHostedBadge: 'لجر دوطرفه شخصی · بدون ردیابی و تله‌متری',
+    authTrustDoubleEntry: 'دفتر کل دوطرفه با تقویم جلالی و واحد دقیق کیلوتومان',
+    authTrustSmsPrivacy: 'متن پیامک بانکی بدون نیاز به رمز بانک فقط در حساب خودتان پردازش می‌شود',
+    authTrustZeroTelemetry: 'ذخیره‌سازی اختصاصی و خصوصی بدون تبلیغات یا ردیاب شخص ثالث',
+
+    // Onboarding (Zero Accounts)
+    onboardingTitle: 'راه‌اندازی دفتر کل',
+    onboardingDesc: 'برای شروع ثبت موجودی و جریان نقدینگی، اولین کارت بانکی یا کیف پول نقد خود را اضافه کنید.',
+    onboardingStep1Title: 'افزودن اولین کارت یا کیف پول',
+    onboardingStep1Desc: 'یک حساب بانکی یا کیف پول نقد با موجودی فعلی بسازید',
+    onboardingStep1Cta: 'افزودن کارت یا حساب',
+    onboardingStep2Title: 'ثبت سریع یا چسباندن پیامک بانکی',
+    onboardingStep2Desc: 'با کلید N تراکنش ثبت کنید یا متن پیامک بانک را بدون وارد کردن رمز بانکی پردازش کنید',
+    onboardingNoAccountsYet: 'هنوز حسابی ثبت نشده است',
+
+    // Account Settings Modal
+    accountSettingsBtn: 'تنظیمات حساب',
+    accountSettingsTitle: 'تنظیمات حساب کاربری',
+    accountSettingsTabProfile: 'پروفایل',
+    accountSettingsTabPassword: 'تغییر رمز عبور',
+    accountProfileEmailLabel: 'ایمیل',
+    accountProfileUsernameLabel: 'نام کاربری',
+    accountProfileSaveBtn: 'ذخیره پروفایل',
+    accountProfileSaving: 'در حال ذخیره...',
+    accountProfileSuccess: 'پروفایل به‌روزرسانی شد',
+    accountCurrentPasswordLabel: 'رمز عبور فعلی',
+    accountNewPasswordLabel: 'رمز عبور جدید',
+    accountConfirmNewPasswordLabel: 'تکرار رمز عبور جدید',
+    accountChangePasswordBtn: 'به‌روزرسانی رمز عبور',
+    accountChangingPassword: 'در حال به‌روزرسانی...',
+    accountCurrentPasswordRequired: 'رمز عبور فعلی را وارد کنید',
+    accountPasswordSameError: 'رمز عبور جدید نباید با رمز عبور فعلی یکسان باشد',
+    accountPasswordOtherDevicesNotice: 'با تغییر رمز عبور، نشست این دستگاه فعال می‌ماند و تمام دستگاه‌های دیگر خارج می‌شوند.',
+    accountPasswordChangedSuccess: 'رمز عبور تغییر کرد و نشست سایر دستگاه‌ها بسته شد.',
 
     // Edit Transaction Modal
     editTxTitle: 'ویرایش تراکنش ثبت‌شده',

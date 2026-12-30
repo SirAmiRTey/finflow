@@ -38,6 +38,7 @@ export interface AuthState {
   isAuthChecking: boolean;
 
   setAuth: (authResponse: AuthResponseDTO) => void;
+  setUser: (user: UserDTO) => void;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   clearUnauthorized: () => void;
@@ -58,6 +59,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       isAuthenticated: true,
       isAuthChecking: false,
     });
+  },
+
+  setUser: (user: UserDTO) => {
+    writeStoredUser(user);
+    set({ user });
   },
 
   logout: async () => {

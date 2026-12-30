@@ -18,7 +18,15 @@ from backend.app.core.security import (
 )
 from backend.app.models.refresh_token import RefreshToken
 from backend.app.models.user import User
-from backend.app.schemas.user import UserCreate, UserRead, Token, AuthResponse, LoginRequest
+from backend.app.schemas.user import (
+    AuthResponse,
+    ChangePasswordRequest,
+    LoginRequest,
+    Token,
+    UserCreate,
+    UserRead,
+    UserUpdate,
+)
 from backend.app.services.seed import seed_user_defaults
 from backend.app.api.v1.deps import get_current_user, validate_csrf_origin
 
@@ -93,6 +101,16 @@ async def _revoke_family(db: AsyncSession, family_id: uuid.UUID, now: datetime) 
     await db.execute(
         update(RefreshToken)
         .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+
+
+async def _revoke_all_user_refresh_tokens(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime
+) -> None:
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=now)
     )
 
@@ -213,7 +231,7 @@ async def register(
     db.add(user)
     await db.flush()
 
-    await seed_user_defaults(db, user)
+    await seed_user_defaults(db, user, include_demo_accounts=False)
     await db.commit()
     await db.refresh(user)
 
@@ -360,3 +378,58 @@ async def get_auth_config():
 @router.get("/me", response_model=UserRead)
 async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+@router.patch("/me", response_model=UserRead)
+async def update_me(
+    user_in: UserUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    updates = user_in.model_dump(exclude_unset=True)
+    if "full_name" in updates:
+        current_user.full_name = updates["full_name"]
+    if "currency_preference" in updates:
+        if updates["currency_preference"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="واحد پول انتخاب‌شده نامعتبر است.",
+            )
+        current_user.currency_preference = updates["currency_preference"]
+    if updates:
+        await db.commit()
+        await db.refresh(current_user)
+    return current_user
+
+
+@router.post("/change-password", response_model=AuthResponse)
+async def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="رمز عبور فعلی اشتباه است.",
+        )
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="رمز عبور جدید نباید با رمز عبور فعلی یکسان باشد.",
+        )
+
+    now = datetime.now(timezone.utc)
+    await _revoke_all_user_refresh_tokens(db, current_user.id, now)
+    current_user.hashed_password = get_password_hash(payload.new_password)
+    await db.commit()
+    await db.refresh(current_user)
+
+    access_token = await _issue_session(db, request, response, current_user)
+    return AuthResponse(
+        access_token=access_token,
+        token_type="bearer",
+        user=UserRead.model_validate(current_user),
+    )

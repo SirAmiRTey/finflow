@@ -10,6 +10,7 @@ from backend.app.core.config import Settings, DEFAULT_INSECURE_SECRET
 from backend.app.core.security import create_access_token, get_password_hash
 from backend.app.models.account import Account
 from backend.app.models.category import Category
+from backend.app.models.refresh_token import RefreshToken
 from backend.app.models.transaction import Transaction
 from backend.app.models.user import User
 from backend.app.services.currency import ktoman_to_rials
@@ -126,14 +127,22 @@ async def test_register_and_login_by_email_or_username(
     assert reg_data["user"]["username"] == "newuser"
     assert reg_data["user"]["is_active"] is True
 
-    # Verify per-user seeded categories have is_system=False
+    # Verify per-user seeded categories (12, is_system=False) and 0 demo accounts
+    new_user_id = uuid.UUID(reg_data["user"]["id"])
     cats = (
         await db_session.execute(
-            select(Category).where(Category.user_id == uuid.UUID(reg_data["user"]["id"]))
+            select(Category).where(Category.user_id == new_user_id)
         )
     ).scalars().all()
-    assert len(cats) > 0
+    assert len(cats) == 12
     assert all(c.is_system is False for c in cats)
+
+    accounts = (
+        await db_session.execute(
+            select(Account).where(Account.user_id == new_user_id)
+        )
+    ).scalars().all()
+    assert len(accounts) == 0
 
     # Login via /auth/login/json with email (mixed case & spaces)
     login_email_res = await unauth_client.post(
@@ -454,9 +463,19 @@ async def test_category_isolation_and_idor_prevention(
     assert priv_cat_id not in cats_b_ids
     assert str(global_cat.id) in cats_b_ids
 
-    # Get User B's bank account
-    accs_b = (await unauth_client.get("/api/v1/accounts/", headers=headers_b)).json()
-    bank_b_id = next(a["id"] for a in accs_b if a["account_type"] == "ASSET")
+    # Create a real bank account for User B (public /register starts with 0 accounts)
+    acc_b_res = await unauth_client.post(
+        "/api/v1/accounts/",
+        headers=headers_b,
+        json={
+            "name": "User B Bank",
+            "account_type": "ASSET",
+            "subtype": "BANK",
+            "initial_balance_ktoman": 100.0,
+        },
+    )
+    assert acc_b_res.status_code == 201, acc_b_res.text
+    bank_b_id = acc_b_res.json()["id"]
 
     # User B cannot use User A's category_id in quick-entry, budgets, sms/parse-and-create, or category-drill
     qe_idor = await unauth_client.post(
@@ -500,3 +519,264 @@ async def test_category_isolation_and_idor_prevention(
         headers=headers_b,
     )
     assert drill_idor.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# 5. Public Beta Password Policy, Profile Update & Change Password
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_register_password_policy_and_legacy_login(
+    unauth_client: AsyncClient, db_session: AsyncSession
+):
+    # < 8 chars -> 422
+    res_short = await unauth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "short@finflow.ir", "password": "abc1234"},
+    )
+    assert res_short.status_code == 422
+
+    # Whitespace-only (>= 8 chars) -> 422
+    res_ws = await unauth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "ws@finflow.ir", "password": " " * 10},
+    )
+    assert res_ws.status_code == 422
+
+    # > 72 UTF-8 bytes (Persian chars are 2 bytes each: 37 chars = 74 bytes) -> 422
+    persian_too_long = "ر" * 37
+    assert len(persian_too_long.encode("utf-8")) > 72
+    res_long_fa = await unauth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "longfa@finflow.ir", "password": persian_too_long},
+    )
+    assert res_long_fa.status_code == 422
+
+    # > 72 UTF-8 bytes ASCII -> 422
+    res_long_ascii = await unauth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "longen@finflow.ir", "password": "a" * 73},
+    )
+    assert res_long_ascii.status_code == 422
+
+    # Exactly 72 UTF-8 bytes Persian (36 chars) -> 201
+    persian_exact = "ر" * 36
+    assert len(persian_exact.encode("utf-8")) == 72
+    res_ok_fa = await unauth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "exactfa@finflow.ir", "password": persian_exact},
+    )
+    assert res_ok_fa.status_code == 201, res_ok_fa.text
+
+    # Legacy account with 6-char password can still log in (LoginRequest unconstrained)
+    legacy_user = User(
+        username="legacy6",
+        email="legacy6@finflow.ir",
+        hashed_password=get_password_hash("123456"),
+        currency_preference="k-toman",
+        is_active=True,
+    )
+    db_session.add(legacy_user)
+    await db_session.commit()
+
+    login_legacy = await unauth_client.post(
+        "/api/v1/auth/login/json",
+        json={"email": "legacy6@finflow.ir", "password": "123456"},
+    )
+    assert login_legacy.status_code == 200
+    assert login_legacy.json()["access_token"]
+
+
+@pytest.mark.asyncio
+async def test_patch_me_updates_profile_validates_currency_and_csrf(
+    unauth_client: AsyncClient, test_user: User
+):
+    from backend.app.core.config import settings
+
+    login_res = await unauth_client.post(
+        "/api/v1/auth/login/json",
+        json={"identifier": test_user.email, "password": "testpass123"},
+    )
+    assert login_res.status_code == 200
+    access_cookie = login_res.cookies.get(settings.ACCESS_COOKIE_NAME)
+    access_token = login_res.json()["access_token"]
+    bearer_headers = {"Authorization": f"Bearer {access_token}"}
+
+    # Cookie auth without Origin/Referer -> 403 CSRF
+    unauth_client.cookies.clear()
+    csrf_fail = await unauth_client.patch(
+        "/api/v1/auth/me",
+        cookies={settings.ACCESS_COOKIE_NAME: access_cookie},
+        json={"full_name": "Should Fail"},
+    )
+    assert csrf_fail.status_code == 403
+
+    # Cookie auth with valid Origin -> 200 and trims full_name
+    csrf_ok = await unauth_client.patch(
+        "/api/v1/auth/me",
+        headers={"Origin": "http://localhost:5173"},
+        cookies={settings.ACCESS_COOKIE_NAME: access_cookie},
+        json={"full_name": "  امیر تست  ", "currency_preference": "toman"},
+    )
+    assert csrf_ok.status_code == 200, csrf_ok.text
+    assert csrf_ok.json()["full_name"] == "امیر تست"
+    assert csrf_ok.json()["currency_preference"] == "toman"
+
+    # Empty string clears full_name to None; rial is valid
+    clear_res = await unauth_client.patch(
+        "/api/v1/auth/me",
+        headers=bearer_headers,
+        json={"full_name": "   ", "currency_preference": "rial"},
+    )
+    assert clear_res.status_code == 200, clear_res.text
+    assert clear_res.json()["full_name"] is None
+    assert clear_res.json()["currency_preference"] == "rial"
+
+    # Invalid currency -> 422
+    bad_curr = await unauth_client.patch(
+        "/api/v1/auth/me",
+        headers=bearer_headers,
+        json={"currency_preference": "usd"},
+    )
+    assert bad_curr.status_code == 422
+
+    # Explicit null currency -> 422
+    null_curr = await unauth_client.patch(
+        "/api/v1/auth/me",
+        headers=bearer_headers,
+        json={"currency_preference": None},
+    )
+    assert null_curr.status_code == 422
+
+    # full_name > 100 chars -> 422
+    long_name = await unauth_client.patch(
+        "/api/v1/auth/me",
+        headers=bearer_headers,
+        json={"full_name": "x" * 101},
+    )
+    assert long_name.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_change_password_revokes_all_refresh_tokens_and_issues_fresh_session(
+    unauth_client: AsyncClient, db_session: AsyncSession, test_user: User
+):
+    from backend.app.core.config import settings
+
+    # Create two independent sessions (devices) for the same user
+    login1 = await unauth_client.post(
+        "/api/v1/auth/login/json",
+        json={"identifier": test_user.email, "password": "testpass123"},
+    )
+    assert login1.status_code == 200
+    tok1 = login1.json()["access_token"]
+    r1 = login1.cookies.get(settings.REFRESH_COOKIE_NAME)
+    a1 = login1.cookies.get(settings.ACCESS_COOKIE_NAME)
+    assert r1 and a1
+
+    unauth_client.cookies.clear()
+    login2 = await unauth_client.post(
+        "/api/v1/auth/login/json",
+        json={"identifier": test_user.email, "password": "testpass123"},
+    )
+    assert login2.status_code == 200
+    r2 = login2.cookies.get(settings.REFRESH_COOKIE_NAME)
+    assert r2 and r2 != r1
+
+    bearer1 = {"Authorization": f"Bearer {tok1}"}
+
+    # Cookie CSRF guard without Origin -> 403
+    unauth_client.cookies.clear()
+    csrf_fail = await unauth_client.post(
+        "/api/v1/auth/change-password",
+        cookies={settings.ACCESS_COOKIE_NAME: a1},
+        json={"current_password": "testpass123", "new_password": "NewPassword456!"},
+    )
+    assert csrf_fail.status_code == 403
+
+    # Wrong current password -> 400
+    wrong_cur = await unauth_client.post(
+        "/api/v1/auth/change-password",
+        headers=bearer1,
+        json={"current_password": "wrongpassword", "new_password": "NewPassword456!"},
+    )
+    assert wrong_cur.status_code == 400
+
+    # Unchanged password -> 400
+    same_pw = await unauth_client.post(
+        "/api/v1/auth/change-password",
+        headers=bearer1,
+        json={"current_password": "testpass123", "new_password": "testpass123"},
+    )
+    assert same_pw.status_code == 400
+
+    # Short / >72 UTF-8 bytes new password -> 422
+    short_pw = await unauth_client.post(
+        "/api/v1/auth/change-password",
+        headers=bearer1,
+        json={"current_password": "testpass123", "new_password": "short"},
+    )
+    assert short_pw.status_code == 422
+
+    long_pw = await unauth_client.post(
+        "/api/v1/auth/change-password",
+        headers=bearer1,
+        json={"current_password": "testpass123", "new_password": "پ" * 37},
+    )
+    assert long_pw.status_code == 422
+
+    # Valid password change -> 200 with AuthResponse + fresh cookies
+    unauth_client.cookies.clear()
+    change_res = await unauth_client.post(
+        "/api/v1/auth/change-password",
+        headers=bearer1,
+        json={"current_password": "testpass123", "new_password": "NewPassword456!"},
+    )
+    assert change_res.status_code == 200, change_res.text
+    changed = change_res.json()
+    assert changed["token_type"] == "bearer"
+    assert changed["access_token"]
+    assert changed["user"]["id"] == str(test_user.id)
+    new_refresh = change_res.cookies.get(settings.REFRESH_COOKIE_NAME)
+    assert new_refresh and new_refresh not in {r1, r2}
+
+    # All prior refresh tokens are revoked in DB and fail /auth/refresh with 401
+    rows = (
+        await db_session.execute(
+            select(RefreshToken).where(RefreshToken.user_id == test_user.id)
+        )
+    ).scalars().all()
+    active_rows = [row for row in rows if row.revoked_at is None]
+    assert len(active_rows) == 1
+
+    for old_refresh in (r1, r2):
+        unauth_client.cookies.clear()
+        old_ref_res = await unauth_client.post(
+            "/api/v1/auth/refresh",
+            headers={"Origin": "http://localhost:5173"},
+            cookies={settings.REFRESH_COOKIE_NAME: old_refresh},
+        )
+        assert old_ref_res.status_code == 401
+
+    # New session's refresh token succeeds
+    unauth_client.cookies.clear()
+    new_ref_res = await unauth_client.post(
+        "/api/v1/auth/refresh",
+        headers={"Origin": "http://localhost:5173"},
+        cookies={settings.REFRESH_COOKIE_NAME: new_refresh},
+    )
+    assert new_ref_res.status_code == 200, new_ref_res.text
+    assert new_ref_res.json()["access_token"]
+
+    # Old password fails login, new password succeeds
+    old_login = await unauth_client.post(
+        "/api/v1/auth/login/json",
+        json={"identifier": test_user.email, "password": "testpass123"},
+    )
+    assert old_login.status_code == 401
+
+    new_login = await unauth_client.post(
+        "/api/v1/auth/login/json",
+        json={"identifier": test_user.email, "password": "NewPassword456!"},
+    )
+    assert new_login.status_code == 200

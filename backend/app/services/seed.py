@@ -21,8 +21,12 @@ DEFAULT_CATEGORIES = [
 ]
 
 
-async def seed_user_defaults(db: AsyncSession, user: User):
-    """Seeds default categories and accounts for a user if they don't already exist, or updates them to English."""
+async def seed_user_defaults(
+    db: AsyncSession,
+    user: User,
+    include_demo_accounts: bool = True,
+):
+    """Seeds default categories (and optionally demo accounts) for a user."""
     # Check and sync user categories
     cat_res = await db.execute(select(Category).where(Category.user_id == user.id))
     existing_cats = {c.slug: c for c in cat_res.scalars().all()}
@@ -45,61 +49,62 @@ async def seed_user_defaults(db: AsyncSession, user: User):
             )
             db.add(cat)
 
-    # Check if user has primary bank account
-    acc_res = await db.execute(select(Account).where(Account.user_id == user.id))
-    if not acc_res.scalars().first():
-        # 1. Primary Bank Account
-        main_bank = Account(
-            user_id=user.id,
-            name="کارت اصلی (بانک پاسارگاد)",
-            account_type="ASSET",
-            subtype="BANK",
-            bank_name="PASARGAD",
-            card_number_masked="502229******1234",
-            card_last_4="1234",
-            balance_cached=50_000_000,  # 5,000 k-Toman (50M IRR)
-            color="#0F172A",
-            icon="credit-card"
-        )
-        db.add(main_bank)
+    if include_demo_accounts:
+        # Check if user has primary bank account
+        acc_res = await db.execute(select(Account).where(Account.user_id == user.id))
+        if not acc_res.scalars().first():
+            # 1. Primary Bank Account
+            main_bank = Account(
+                user_id=user.id,
+                name="کارت اصلی (بانک پاسارگاد)",
+                account_type="ASSET",
+                subtype="BANK",
+                bank_name="PASARGAD",
+                card_number_masked="502229******1234",
+                card_last_4="1234",
+                balance_cached=50_000_000,  # 5,000 k-Toman (50M IRR)
+                color="#0F172A",
+                icon="credit-card"
+            )
+            db.add(main_bank)
 
-        # 2. Blu Bank Account
-        blu_bank = Account(
-            user_id=user.id,
-            name="بلو بانک",
-            account_type="ASSET",
-            subtype="BANK",
-            bank_name="SAMAN",
-            card_number_masked="621986******5678",
-            card_last_4="5678",
-            balance_cached=25_000_000,  # 2,500 k-Toman
-            color="#1E293B",
-            icon="credit-card"
-        )
-        db.add(blu_bank)
+            # 2. Blu Bank Account
+            blu_bank = Account(
+                user_id=user.id,
+                name="بلو بانک",
+                account_type="ASSET",
+                subtype="BANK",
+                bank_name="SAMAN",
+                card_number_masked="621986******5678",
+                card_last_4="5678",
+                balance_cached=25_000_000,  # 2,500 k-Toman
+                color="#1E293B",
+                icon="credit-card"
+            )
+            db.add(blu_bank)
 
-        # 3. Cash wallet
-        cash = Account(
-            user_id=user.id,
-            name="کیف پول نقد",
-            account_type="ASSET",
-            subtype="CASH",
-            balance_cached=5_000_000,  # 500 k-Toman
-            color="#22C55E",
-            icon="wallet"
-        )
-        db.add(cash)
+            # 3. Cash wallet
+            cash = Account(
+                user_id=user.id,
+                name="کیف پول نقد",
+                account_type="ASSET",
+                subtype="CASH",
+                balance_cached=5_000_000,  # 500 k-Toman
+                color="#22C55E",
+                icon="wallet"
+            )
+            db.add(cash)
 
-        # 4. Opening Balance Equity Account
-        opening_equity = Account(
-            user_id=user.id,
-            name="موجودی اولیه (سرمایه)",
-            account_type="EQUITY",
-            subtype="opening_balance",
-            balance_cached=80_000_000,  # 8,000 k-Toman
-            color="#A855F7",
-            icon="pie-chart"
-        )
-        db.add(opening_equity)
+            # 4. Opening Balance Equity Account
+            opening_equity = Account(
+                user_id=user.id,
+                name="موجودی اولیه (سرمایه)",
+                account_type="EQUITY",
+                subtype="opening_balance",
+                balance_cached=80_000_000,  # 8,000 k-Toman
+                color="#A855F7",
+                icon="pie-chart"
+            )
+            db.add(opening_equity)
 
     await db.flush()

@@ -160,6 +160,30 @@ vi.mock('./lib/api', async () => {
           created_at: '2025-01-01T00:00:00Z',
           updated_at: '2025-01-01T00:00:00Z',
         }),
+        updateProfile: vi.fn().mockResolvedValue({
+          id: 'user-1',
+          username: 'amir',
+          email: 'amir@finflow.ir',
+          full_name: 'Amir Updated',
+          currency_preference: 'k-toman',
+          is_active: true,
+          created_at: '2025-01-01T00:00:00Z',
+          updated_at: '2025-01-02T00:00:00Z',
+        }),
+        changePassword: vi.fn().mockResolvedValue({
+          access_token: 'rotated-jwt-token',
+          token_type: 'bearer',
+          user: {
+            id: 'user-1',
+            username: 'amir',
+            email: 'amir@finflow.ir',
+            full_name: 'Amir Hossein',
+            currency_preference: 'k-toman',
+            is_active: true,
+            created_at: '2025-01-01T00:00:00Z',
+            updated_at: '2025-01-03T00:00:00Z',
+          },
+        }),
       },
       getAccounts: vi.fn().mockResolvedValue([
         {
@@ -1463,5 +1487,197 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     await waitFor(() => {
       expect(clearSpy).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('supports AuthModal language toggle, show/hide password, Sign-Up validation, and legacy Sign-In passwords', async () => {
+    localStorage.clear();
+    useAuthStore.setState({ user: null, isAuthenticated: false, isAuthChecking: false });
+    vi.mocked(api.auth.me).mockRejectedValue(new ApiError('Unauthorized', 401));
+    vi.mocked(api.auth.refresh).mockRejectedValue(new ApiError('Unauthorized', 401));
+    vi.mocked(api.auth.config).mockResolvedValue({ allow_public_registration: true });
+
+    renderApp();
+
+    expect(await screen.findByTestId('auth-trust-cues')).toBeInTheDocument();
+
+    // Language toggle inside AuthModal switches direction to RTL and back to LTR
+    const langToggle = await screen.findByTestId('auth-language-toggle');
+    fireEvent.click(langToggle);
+    await waitFor(() => {
+      expect(document.documentElement.dir).toBe('rtl');
+    });
+    fireEvent.click(await screen.findByTestId('auth-language-toggle'));
+    await waitFor(() => {
+      expect(document.documentElement.dir).toBe('ltr');
+    });
+
+    // Sign-In must NOT enforce minLength for legacy passwords
+    const signInPasswordInput = await screen.findByLabelText('Password');
+    expect(signInPasswordInput).not.toHaveAttribute('minlength');
+
+    // Show/hide password toggle works
+    expect(signInPasswordInput).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByTestId('auth-toggle-password'));
+    expect(signInPasswordInput).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByTestId('auth-toggle-password'));
+    expect(signInPasswordInput).toHaveAttribute('type', 'password');
+
+    // Legacy short password submits on Sign-In
+    fireEvent.change(screen.getByLabelText('Email or Username'), { target: { value: 'legacy@finflow.ir' } });
+    fireEvent.change(signInPasswordInput, { target: { value: '1234' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In to FinFlow' }));
+    await waitFor(() => {
+      expect(api.auth.login).toHaveBeenCalledWith({
+        identifier: 'legacy@finflow.ir',
+        password: '1234',
+      });
+    });
+
+    // Reset back to unauthenticated for Sign-Up checks
+    useAuthStore.setState({ user: null, isAuthenticated: false, isAuthChecking: false });
+    const createAccountTab = await screen.findByRole('button', { name: 'Create Account' });
+    fireEvent.click(createAccountTab);
+
+    const signUpName = await screen.findByLabelText('Full Name');
+    const signUpEmail = await screen.findByLabelText('Email Address');
+    const signUpPass = await screen.findByLabelText('Password');
+    const signUpConfirm = await screen.findByLabelText('Confirm Password');
+
+    fireEvent.change(signUpName, { target: { value: 'New User' } });
+    fireEvent.change(signUpPass, { target: { value: 'StrongPass123' } });
+    fireEvent.change(signUpConfirm, { target: { value: 'StrongPass123' } });
+
+    // Empty email blocked on Sign-Up before hitting api.auth.register
+    fireEvent.change(signUpEmail, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account & Start' }));
+    expect(await screen.findByTestId('auth-error-message')).toHaveTextContent(
+      'Enter a valid email address'
+    );
+    expect(api.auth.register).not.toHaveBeenCalled();
+
+    // Malformed email blocked on Sign-Up before hitting api.auth.register
+    fireEvent.change(signUpEmail, { target: { value: 'not-an-email' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account & Start' }));
+    expect(await screen.findByTestId('auth-error-message')).toHaveTextContent(
+      'Enter a valid email address'
+    );
+    expect(api.auth.register).not.toHaveBeenCalled();
+
+    fireEvent.change(signUpEmail, { target: { value: 'new@finflow.ir' } });
+
+    // < 8 characters blocked on Sign-Up
+    fireEvent.change(signUpPass, { target: { value: 'short7!' } });
+    fireEvent.change(signUpConfirm, { target: { value: 'short7!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account & Start' }));
+    expect(await screen.findByTestId('auth-error-message')).toHaveTextContent(
+      'Password must be at least 8 characters'
+    );
+    expect(api.auth.register).not.toHaveBeenCalled();
+
+    // > 72 UTF-8 bytes blocked on Sign-Up
+    const longPassword = 'ا'.repeat(40); // 80 UTF-8 bytes
+    fireEvent.change(signUpPass, { target: { value: longPassword } });
+    fireEvent.change(signUpConfirm, { target: { value: longPassword } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account & Start' }));
+    expect(await screen.findByTestId('auth-error-message')).toHaveTextContent(
+      'Password cannot exceed 72 UTF-8 bytes'
+    );
+    expect(api.auth.register).not.toHaveBeenCalled();
+
+    // Mismatch blocked on Sign-Up
+    fireEvent.change(signUpPass, { target: { value: 'StrongPass123' } });
+    fireEvent.change(signUpConfirm, { target: { value: 'DifferentPass123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account & Start' }));
+    expect(await screen.findByTestId('auth-error-message')).toHaveTextContent(
+      'Passwords do not match'
+    );
+    expect(api.auth.register).not.toHaveBeenCalled();
+
+    // Restore default mocks
+    vi.mocked(api.auth.me).mockResolvedValue(MOCK_USER);
+    vi.mocked(api.auth.refresh).mockResolvedValue({
+      access_token: 'test-jwt-token',
+      token_type: 'bearer',
+      user: MOCK_USER,
+    });
+  });
+
+  it('shows zero-account onboarding card in OverviewView while keeping KPI testids and opens AddAccountModal', async () => {
+    vi.mocked(api.getAccounts).mockResolvedValueOnce([]);
+
+    renderApp();
+
+    const onboardingCard = await screen.findByTestId('zero-accounts-onboarding');
+    expect(onboardingCard).toBeInTheDocument();
+
+    // Existing KPI testids remain preserved
+    expect(await screen.findByTestId('liquid-net-worth-value')).toBeInTheDocument();
+    expect(screen.getByTestId('monthly-inflow-value')).toBeInTheDocument();
+    expect(screen.getByTestId('monthly-outflow-value')).toBeInTheDocument();
+    expect(screen.getByTestId('net-debts-value')).toBeInTheDocument();
+
+    // Onboarding CTA opens AddAccountModal
+    fireEvent.click(screen.getByTestId('onboarding-add-account-btn'));
+    expect(await screen.findByText('Register New Bank Card or Account')).toBeInTheDocument();
+  });
+
+  it('opens AccountSettingsModal from Navbar, updates full_name via PATCH /auth/me, and changes password via POST /auth/change-password', async () => {
+    renderApp();
+
+    const settingsBtn = await screen.findByTestId('navbar-account-settings-btn');
+    fireEvent.click(settingsBtn);
+
+    const modal = await screen.findByTestId('account-settings-modal');
+    expect(modal).toBeInTheDocument();
+
+    // Profile update
+    const fullNameInput = await within(modal).findByLabelText('Full Name');
+    fireEvent.change(fullNameInput, { target: { value: 'Amir Updated' } });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() => {
+      expect(api.auth.updateProfile).toHaveBeenCalledWith({ full_name: 'Amir Updated' });
+      expect(useAuthStore.getState().user?.full_name).toBe('Amir Updated');
+      expect(JSON.parse(localStorage.getItem('finflow_user') || '{}').full_name).toBe(
+        'Amir Updated'
+      );
+    });
+    expect(await within(modal).findByTestId('account-profile-success')).toHaveTextContent(
+      'Profile updated'
+    );
+
+    // Switch to Change Password tab
+    fireEvent.click(within(modal).getByRole('tab', { name: 'Change Password' }));
+
+    const currentPass = await within(modal).findByLabelText('Current Password');
+    const newPass = await within(modal).findByLabelText('New Password');
+    const confirmNewPass = await within(modal).findByLabelText('Confirm New Password');
+
+    fireEvent.change(currentPass, { target: { value: 'oldpass' } });
+    fireEvent.change(newPass, { target: { value: 'NewStrongPass99' } });
+    fireEvent.change(confirmNewPass, { target: { value: 'Mismatch99' } });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Update Password' }));
+    expect(await within(modal).findByTestId('account-password-error')).toHaveTextContent(
+      'Passwords do not match'
+    );
+    expect(api.auth.changePassword).not.toHaveBeenCalled();
+
+    // Submit valid password change
+    fireEvent.change(confirmNewPass, { target: { value: 'NewStrongPass99' } });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Update Password' }));
+
+    await waitFor(() => {
+      expect(api.auth.changePassword).toHaveBeenCalledWith({
+        current_password: 'oldpass',
+        new_password: 'NewStrongPass99',
+      });
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    });
+    expect(await within(modal).findByTestId('account-password-success')).toHaveTextContent(
+      'Other devices have been signed out'
+    );
+    expect(currentPass).toHaveValue('');
+    expect(newPass).toHaveValue('');
+    expect(confirmNewPass).toHaveValue('');
   });
 });

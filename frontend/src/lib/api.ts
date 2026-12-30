@@ -61,6 +61,18 @@ export interface AuthConfigDTO {
   allow_public_registration: boolean;
 }
 
+export type CurrencyPreference = 'k-toman' | 'toman' | 'rial';
+
+export interface UserUpdatePayload {
+  full_name?: string | null;
+  currency_preference?: CurrencyPreference;
+}
+
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+}
+
 export interface MutationRequestOptions {
   idempotencyKey?: string;
   signal?: AbortSignal;
@@ -631,6 +643,10 @@ export const api = {
     logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' }),
     me: (signal?: AbortSignal) =>
       request<UserDTO>('/auth/me', signal ? { signal } : undefined),
+    updateProfile: (data: UserUpdatePayload) =>
+      request<UserDTO>('/auth/me', { method: 'PATCH', body: JSON.stringify(data) }),
+    changePassword: (data: ChangePasswordPayload) =>
+      request<AuthResponseDTO>('/auth/change-password', { method: 'POST', body: JSON.stringify(data) }),
   },
 
   // Accounts

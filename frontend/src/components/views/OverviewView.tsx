@@ -358,6 +358,63 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
       </div>
 
+      {/* Zero-Account Onboarding Guidance */}
+      {paymentAccounts.length === 0 && (
+        <section
+          data-testid="zero-accounts-onboarding"
+          aria-labelledby="onboarding-heading"
+          className="card-hero p-5 sm:p-6 space-y-4"
+        >
+          <div className="space-y-1">
+            <h2 id="onboarding-heading" className="text-base sm:text-lg font-bold text-primary">
+              {t.onboardingTitle}
+            </h2>
+            <p className="text-xs text-muted leading-relaxed">{t.onboardingDesc}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="p-4 rounded-xl bg-sunken border border-accent-border flex flex-col justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="w-6 h-6 rounded-lg bg-accent-subtle border border-accent-border text-accent-text text-xs font-bold tabular-nums flex items-center justify-center shrink-0">
+                  {formatDigits(1, lang)}
+                </span>
+                <div className="space-y-1 min-w-0">
+                  <h3 className="text-sm font-semibold text-primary">
+                    {t.onboardingStep1Title}
+                  </h3>
+                  <p className="text-xs text-muted leading-relaxed">
+                    {t.onboardingStep1Desc}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="onboarding-add-account-btn"
+                onClick={onOpenAddAccount}
+                className="btn-primary text-xs py-2 px-3.5 w-full sm:w-auto self-start"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t.onboardingStep1Cta}</span>
+              </button>
+            </div>
+
+            <div className="p-4 rounded-xl bg-surface border border-subtle flex items-start gap-3">
+              <span className="w-6 h-6 rounded-lg bg-elevated border border-default text-secondary text-xs font-bold tabular-nums flex items-center justify-center shrink-0">
+                {formatDigits(2, lang)}
+              </span>
+              <div className="space-y-1 min-w-0">
+                <h3 className="text-sm font-semibold text-primary">
+                  {t.onboardingStep2Title}
+                </h3>
+                <p className="text-xs text-muted leading-relaxed">
+                  {t.onboardingStep2Desc}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Period Progress Card */}
       <div className="card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -486,27 +543,33 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
 
           <div className="space-y-2.5 sm:space-y-3">
-            {paymentAccounts.slice(0, 3).map((acc) => (
-              <div
-                key={acc.id}
-                className="p-3.5 rounded-xl bg-surface border border-subtle flex items-center justify-between hover:border-default transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-elevated border border-subtle flex items-center justify-center text-accent-text">
-                    <CreditCard className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-primary block">{acc.name}</span>
-                    <span className="text-[10px] text-muted tabular-nums">
-                      {acc.card_last_4 ? `...${acc.card_last_4}` : acc.bank_name || 'Account'}
-                    </span>
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-primary tabular-nums">
-                  {formatKToman(acc.balance_ktoman, false, true, lang)}
-                </span>
+            {paymentAccounts.length === 0 ? (
+              <div className="p-5 rounded-xl bg-surface border border-subtle text-center text-xs text-muted">
+                {t.onboardingNoAccountsYet}
               </div>
-            ))}
+            ) : (
+              paymentAccounts.slice(0, 3).map((acc) => (
+                <div
+                  key={acc.id}
+                  className="p-3.5 rounded-xl bg-surface border border-subtle flex items-center justify-between hover:border-default transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-elevated border border-subtle flex items-center justify-center text-accent-text">
+                      <CreditCard className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold text-primary block">{acc.name}</span>
+                      <span className="text-[10px] text-muted tabular-nums">
+                        {acc.card_last_4 ? `...${acc.card_last_4}` : acc.bank_name || 'Account'}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-primary tabular-nums">
+                    {formatKToman(acc.balance_ktoman, false, true, lang)}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 

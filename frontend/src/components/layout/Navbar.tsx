@@ -35,6 +35,7 @@ export interface NavbarProps {
   onRefresh: () => void;
   onOpenQuickEntry: () => void;
   onOpenAddCategory: () => void;
+  onOpenAccountSettings?: () => void;
   user: UserDTO | null;
   onLogout: () => void;
   alerts?: AlertItemDTO[];
@@ -68,6 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onRefresh,
   onOpenQuickEntry,
   onOpenAddCategory,
+  onOpenAccountSettings,
   user,
   onLogout,
   alerts = EMPTY_ALERTS,
@@ -184,16 +186,34 @@ export const Navbar: React.FC<NavbarProps> = ({
               <kbd className="text-[10px] opacity-75 font-mono tabular-nums">[N]</kbd>
             </button>
 
-            {/* User Pill & Sign Out */}
+            {/* User Settings & Sign Out */}
             <div className="flex items-center gap-1.5 ps-1 border-s border-separator">
-              {displayUser && (
-                <div
-                  className="hidden 2xl:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-elevated/70 border border-subtle text-xs text-muted max-w-[130px]"
-                  title={user?.email || displayUser}
+              {onOpenAccountSettings ? (
+                <button
+                  type="button"
+                  onClick={onOpenAccountSettings}
+                  data-testid="navbar-account-settings-btn"
+                  title={user?.email ? `${t.accountSettingsBtn} (${user.email})` : t.accountSettingsBtn}
+                  aria-label={t.accountSettingsBtn}
+                  className="px-2 py-1.5 rounded-lg bg-elevated hover:bg-hover border border-default hover:border-strong text-xs text-primary flex items-center gap-1.5 max-w-[144px] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <UserIcon className="w-3.5 h-3.5 text-accent-text flex-shrink-0" />
-                  <span className="truncate font-medium text-primary">{displayUser}</span>
-                </div>
+                  {displayUser && (
+                    <span className="hidden 2xl:inline truncate font-medium text-primary">
+                      {displayUser}
+                    </span>
+                  )}
+                </button>
+              ) : (
+                displayUser && (
+                  <div
+                    className="hidden 2xl:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-elevated/70 border border-subtle text-xs text-muted max-w-[130px]"
+                    title={user?.email || displayUser}
+                  >
+                    <UserIcon className="w-3.5 h-3.5 text-accent-text flex-shrink-0" />
+                    <span className="truncate font-medium text-primary">{displayUser}</span>
+                  </div>
+                )
               )}
               <button
                 type="button"
@@ -246,6 +266,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <RotateCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
+            {onOpenAccountSettings && (
+              <button
+                type="button"
+                onClick={onOpenAccountSettings}
+                title={t.accountSettingsBtn}
+                aria-label={t.accountSettingsBtn}
+                className="p-2 rounded-lg bg-elevated border border-default text-accent-text hover:border-strong"
+              >
+                <UserIcon className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onLogout}

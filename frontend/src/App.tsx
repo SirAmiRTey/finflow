@@ -90,6 +90,9 @@ const HeatmapDayInspector = lazy(() =>
 const ConfirmModal = lazy(() =>
   import('./components/ConfirmModal').then((m) => ({ default: m.ConfirmModal }))
 );
+const AccountSettingsModal = lazy(() =>
+  import('./components/AccountSettingsModal').then((m) => ({ default: m.AccountSettingsModal }))
+);
 
 type AppTab = 'overview' | 'debts' | 'transactions' | 'analytics' | 'accounts' | 'budgets';
 
@@ -157,6 +160,7 @@ export default function App() {
   const [isAddAccountOpen, setIsAddAccountOpen] = useState<boolean>(false);
   const [isAddDebtOpen, setIsAddDebtOpen] = useState<boolean>(false);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState<boolean>(false);
+  const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState<boolean>(false);
   const [settleDebtTarget, setSettleDebtTarget] = useState<DebtDTO | null>(null);
   const [topupDebtTarget, setTopupDebtTarget] = useState<DebtDTO | null>(null);
   const [editTxTarget, setEditTxTarget] = useState<TransactionDTO | null>(null);
@@ -678,6 +682,7 @@ export default function App() {
     setDeleteTxTargetId(null);
     setDrillCategoryId(null);
     setInspectTarget(null);
+    setIsAccountSettingsOpen(false);
     queryClient.clear();
     logout();
   }, [logout, queryClient]);
@@ -700,7 +705,7 @@ export default function App() {
             <span className="text-xs font-semibold">{toast.message}</span>
           </div>
         )}
-        <AuthModal isOpen={true} lang={lang} />
+        <AuthModal isOpen={true} lang={lang} onToggleLanguage={toggleLanguage} />
       </div>
     );
   }
@@ -745,6 +750,7 @@ export default function App() {
         onRefresh={refreshActiveData}
         onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
         onOpenAddCategory={() => setIsAddCategoryOpen(true)}
+        onOpenAccountSettings={() => setIsAccountSettingsOpen(true)}
         user={user}
         onLogout={handleLogout}
         alerts={alerts}
@@ -1168,6 +1174,16 @@ export default function App() {
             lang={lang}
             onConfirm={handleConfirmDeleteTransaction}
             onCancel={() => setDeleteTxTargetId(null)}
+          />
+        )}
+
+        {isAccountSettingsOpen && (
+          <AccountSettingsModal
+            isOpen={isAccountSettingsOpen}
+            user={user}
+            onClose={() => setIsAccountSettingsOpen(false)}
+            onNotify={showToast}
+            lang={lang}
           />
         )}
       </Suspense>
