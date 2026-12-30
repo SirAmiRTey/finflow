@@ -58,7 +58,6 @@ jobs:
           --health-retries 10
     env:
       ENVIRONMENT: test
-      SECRET_KEY: ci-test-secret-key-at-least-32-characters-long
       DATABASE_URL: postgresql+asyncpg://finflow_ci:ci-test-postgres-password@127.0.0.1:5432/finflow_ci
     steps:
       - name: Checkout repository
