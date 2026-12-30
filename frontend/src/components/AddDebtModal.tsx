@@ -3,6 +3,7 @@ import { X, HandCoins, Plus, Loader2, AlertCircle, ArrowDownLeft, ArrowUpRight, 
 import { api, AccountDTO, CategoryDTO } from '../lib/api';
 import { formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { useIdempotencyKey } from '../lib/idempotency';
 
 interface AddDebtModalProps {
   isOpen: boolean;
@@ -41,8 +42,10 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
   const [notes, setNotes] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const { getKey: getIdempotencyKey, resetKey: resetIdempotencyKey } = useIdempotencyKey();
 
   useEffect(() => {
+    resetIdempotencyKey();
     if (isOpen) {
       setDebtType('RECEIVABLE');
       setOriginType('CASH_OUTFLOW');
@@ -54,7 +57,24 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
       setBankAccountId(accounts[0]?.id || '');
       setIncomeCategoryId(incomeCategories[0]?.id || categories[0]?.id || '');
     }
-  }, [isOpen, accounts, categories, incomeCategories]);
+    return () => {
+      resetIdempotencyKey();
+    };
+  }, [isOpen, accounts, categories, incomeCategories, resetIdempotencyKey]);
+
+  useEffect(() => {
+    resetIdempotencyKey();
+  }, [
+    debtType,
+    originType,
+    contactName,
+    contactPhone,
+    amountKToman,
+    bankAccountId,
+    incomeCategoryId,
+    notes,
+    resetIdempotencyKey,
+  ]);
 
   useEffect(() => {
     if (!incomeCategoryId && incomeCategories.length > 0) {
@@ -103,17 +123,21 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      await api.createDebt({
-        contact_name: contactName.trim(),
-        contact_phone: contactPhone.trim() || undefined,
-        type: debtType,
-        origin_type: isReceivable ? originType : 'CASH_OUTFLOW',
-        amount_ktoman: amt,
-        bank_account_id: isServiceIncome ? undefined : (bankAccountId || undefined),
-        income_category_id: isServiceIncome ? (incomeCategoryId || undefined) : undefined,
-        notes: notes.trim() || undefined,
-      });
+      await api.createDebt(
+        {
+          contact_name: contactName.trim(),
+          contact_phone: contactPhone.trim() || undefined,
+          type: debtType,
+          origin_type: isReceivable ? originType : 'CASH_OUTFLOW',
+          amount_ktoman: amt,
+          bank_account_id: isServiceIncome ? undefined : (bankAccountId || undefined),
+          income_category_id: isServiceIncome ? (incomeCategoryId || undefined) : undefined,
+          notes: notes.trim() || undefined,
+        },
+        { idempotencyKey: getIdempotencyKey() }
+      );
 
+      resetIdempotencyKey();
       onSuccess();
       onClose();
     } catch (err: any) {

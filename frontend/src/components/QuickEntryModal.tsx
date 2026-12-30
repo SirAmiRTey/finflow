@@ -12,7 +12,6 @@ import {
   Plus,
   Calendar,
   MessageSquareText,
-  Sparkles,
 } from 'lucide-react';
 import { api, AccountDTO, CategoryDTO, ParsedSMSDTO, TransactionDTO } from '../lib/api';
 import {
@@ -22,6 +21,7 @@ import {
 } from '../lib/jalali';
 import { kTomanToRials, formatDigits, formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { useIdempotencyKey } from '../lib/idempotency';
 import { CategoryTile } from './CategoryTile';
 
 export interface QuickEntryModalProps {
@@ -74,6 +74,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const smsInputRef = useRef<HTMLTextAreaElement>(null);
   const parseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { getKey: getIdempotencyKey, resetKey: resetIdempotencyKey } = useIdempotencyKey();
 
   const todayJalali = useMemo(() => getTehranJalaliOffset(0).formatted, [isOpen]);
   const yesterdayJalali = useMemo(() => getTehranJalaliOffset(-1).formatted, [isOpen]);
@@ -108,8 +109,9 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
     });
   }, [categories, type, recentTransactions]);
 
-  // Reset form state when modal opens
+  // Reset form state and idempotency key when modal opens/closes
   useEffect(() => {
+    resetIdempotencyKey();
     if (isOpen) {
       const jNow = getTehranJalaliOffset(0).formatted;
       setDateMode('today');
@@ -127,8 +129,27 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
       if (parseTimeoutRef.current) {
         clearTimeout(parseTimeoutRef.current);
       }
+      resetIdempotencyKey();
     };
-  }, [isOpen]);
+  }, [isOpen, resetIdempotencyKey]);
+
+  // Reset idempotency key whenever payload inputs change
+  useEffect(() => {
+    resetIdempotencyKey();
+  }, [
+    type,
+    amountKToman,
+    accountId,
+    toAccountId,
+    categoryId,
+    description,
+    dateMode,
+    customJalaliDate,
+    customGregorianDate,
+    isSmsOpen,
+    smsText,
+    resetIdempotencyKey,
+  ]);
 
   // Ensure default source and destination accounts when available
   useEffect(() => {
@@ -321,17 +342,21 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
           ? 'انتقال حساب'
           : 'Transfer';
 
-      await api.createQuickEntry({
-        amount_ktoman: amt,
-        type,
-        account_id: accountId,
-        to_account_id: type === 'TRANSFER' ? toAccountId : undefined,
-        category_id: type !== 'TRANSFER' ? categoryId : undefined,
-        description: description.trim() || defaultDesc,
-        date: effectiveJalaliDate,
-        raw_sms: isSmsOpen && smsText.trim() ? smsText : undefined,
-      });
+      await api.createQuickEntry(
+        {
+          amount_ktoman: amt,
+          type,
+          account_id: accountId,
+          to_account_id: type === 'TRANSFER' ? toAccountId : undefined,
+          category_id: type !== 'TRANSFER' ? categoryId : undefined,
+          description: description.trim() || defaultDesc,
+          date: effectiveJalaliDate,
+          raw_sms: isSmsOpen && smsText.trim() ? smsText : undefined,
+        },
+        { idempotencyKey: getIdempotencyKey() }
+      );
 
+      resetIdempotencyKey();
       onSuccess();
       onClose();
     } catch (err: unknown) {
@@ -420,7 +445,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
             <div className="space-y-3 p-3.5 rounded-xl bg-sunken border border-default">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-primary flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-accent-text" />
+                  <MessageSquareText className="w-3.5 h-3.5 text-accent-text" />
                   <span>{t.smsParserHeader}</span>
                 </label>
                 <button

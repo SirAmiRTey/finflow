@@ -1,18 +1,24 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Search, Plus, Calendar, Loader2 } from 'lucide-react';
 import {
   AccountDTO,
+  api,
   CategoryDTO,
   getRangePeriodLabel,
   TimeRange,
   TransactionDTO,
+  TransactionListResult,
 } from '../../lib/api';
 import { formatDigits } from '../../lib/currency';
 import { getCurrentJalali } from '../../lib/jalali';
 import { Language, translations } from '../../lib/i18n';
+import { queryKeys } from '../../lib/queryKeys';
 import { TransactionRowCard } from '../TransactionRowCard';
 
 const NON_EDITABLE_SUBTYPES = new Set(['loan_receivable', 'loan_payable']);
+const PAGE_SIZE = 100;
+const SEARCH_DEBOUNCE_MS = 300;
 
 export function isTransactionEditable(tx: TransactionDTO, accounts: AccountDTO[] = []): boolean {
   if ((tx.status || '').toUpperCase() === 'VOIDED') return false;
@@ -40,10 +46,6 @@ export interface TransactionsViewProps {
   range?: TimeRange;
   selectedYear?: number;
   selectedMonth?: number;
-  transactions: TransactionDTO[];
-  totalCount?: number;
-  loadingMore?: boolean;
-  onLoadMore?: () => void;
   accounts: AccountDTO[];
   categories: CategoryDTO[];
   searchQuery: string;
@@ -58,10 +60,6 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   range = 'month',
   selectedYear,
   selectedMonth,
-  transactions,
-  totalCount,
-  loadingMore = false,
-  onLoadMore,
   accounts,
   categories,
   searchQuery,
@@ -72,13 +70,86 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 }) => {
   const t = translations[lang];
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL');
+  const [debouncedSearch, setDebouncedSearch] = useState<string>(() => searchQuery.trim());
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setDebouncedSearch('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(trimmed);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const currentJDate = getCurrentJalali();
+  const queryYear = range === 'month' ? selectedYear : undefined;
+  const queryMonth = range === 'month' ? selectedMonth : undefined;
+  const activeCategoryId = selectedCategoryFilter === 'ALL' ? undefined : selectedCategoryFilter;
   const activePeriodLabel = getRangePeriodLabel(
     range,
     selectedYear ?? currentJDate.year,
     selectedMonth ?? currentJDate.month,
     lang
   );
+
+  const txQuery = useInfiniteQuery({
+    queryKey: queryKeys.transactions(range, queryYear, queryMonth, debouncedSearch, activeCategoryId),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam, signal }) => {
+      const items = await api.getTransactions(
+        {
+          range,
+          year: queryYear,
+          month: queryMonth,
+          limit: PAGE_SIZE,
+          ...(pageParam > 0 ? { offset: pageParam } : {}),
+          ...(debouncedSearch ? { search: debouncedSearch } : {}),
+          ...(activeCategoryId ? { category_id: activeCategoryId } : {}),
+        },
+        signal
+      );
+      const totalCount =
+        typeof (items as TransactionListResult)?.totalCount === 'number'
+          ? (items as TransactionListResult).totalCount
+          : undefined;
+      return { items, totalCount };
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      if (lastPage.totalCount === undefined || lastPage.items.length === 0) {
+        return undefined;
+      }
+      const loaded = allPages.reduce((sum, page) => sum + page.items.length, 0);
+      return loaded < lastPage.totalCount ? loaded : undefined;
+    },
+  });
+
+  const transactions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: TransactionDTO[] = [];
+    for (const page of txQuery.data?.pages ?? []) {
+      for (const tx of page.items) {
+        if (!seen.has(tx.id)) {
+          seen.add(tx.id);
+          list.push(tx);
+        }
+      }
+    }
+    return list;
+  }, [txQuery.data]);
+
+  const totalCount = useMemo(() => {
+    const pages = txQuery.data?.pages;
+    if (!pages || pages.length === 0) return undefined;
+    for (let i = pages.length - 1; i >= 0; i -= 1) {
+      if (pages[i].totalCount !== undefined) {
+        return pages[i].totalCount;
+      }
+    }
+    return undefined;
+  }, [txQuery.data]);
 
   const categoryById = useMemo(() => {
     const map = new Map<string, CategoryDTO>();
@@ -88,21 +159,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     return map;
   }, [categories]);
 
-  const filteredTransactions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return transactions.filter((tx) => {
-      const matchesQuery =
-        !q ||
-        tx.description.toLowerCase().includes(q) ||
-        (tx.reference_number || '').toLowerCase().includes(q) ||
-        (tx.category_name || '').toLowerCase().includes(q);
-      const matchesCategory =
-        selectedCategoryFilter === 'ALL' || tx.category_id === selectedCategoryFilter;
-      return matchesQuery && matchesCategory;
-    });
-  }, [transactions, searchQuery, selectedCategoryFilter]);
-
-  const hasMore = Boolean(onLoadMore && totalCount !== undefined && transactions.length < totalCount);
+  const hasMore = Boolean(txQuery.hasNextPage);
+  const loadingMore = txQuery.isFetchingNextPage;
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -158,11 +216,16 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 
       {/* Unified Scannable Transaction Card Feed (Desktop & Mobile) */}
       <div className="bg-surface border border-subtle rounded-xl overflow-hidden shadow-sm">
-        {filteredTransactions.length === 0 ? (
+        {txQuery.isPending ? (
+          <div className="p-8 flex items-center justify-center gap-2 text-muted text-xs">
+            <Loader2 className="w-4 h-4 animate-spin text-accent-text" />
+            <span>{t.loadingMoreBtn}</span>
+          </div>
+        ) : transactions.length === 0 ? (
           <div className="p-8 text-center text-muted text-xs">{t.noTransactionsSearch}</div>
         ) : (
           <div className="divide-y divide-separator">
-            {filteredTransactions.map((tx) => (
+            {transactions.map((tx) => (
               <TransactionRowCard
                 key={tx.id}
                 transaction={tx}
@@ -189,7 +252,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           <button
             type="button"
             data-testid="load-more-transactions-btn"
-            onClick={onLoadMore}
+            onClick={() => txQuery.fetchNextPage()}
             disabled={loadingMore}
             className="btn-secondary text-xs py-2 px-5 min-h-[40px] cursor-pointer flex items-center gap-2"
           >

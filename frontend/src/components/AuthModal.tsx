@@ -1,18 +1,20 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Lock,
   Mail,
   User as UserIcon,
   ArrowRight,
   ShieldCheck,
-  Sparkles,
   X,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { Language, translations } from '../lib/i18n';
+import { queryKeys } from '../lib/queryKeys';
 import { useAuthStore } from '../store/useAuthStore';
+import { FinFlowLogo } from './FinFlowLogo';
 
 export interface AuthModalProps {
   isOpen: boolean;
@@ -35,6 +37,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [password, setPassword] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const authConfigQuery = useQuery({
+    queryKey: queryKeys.authConfig,
+    queryFn: ({ signal }) => api.auth.config(signal),
+    enabled: isOpen,
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  // Fail closed: hide Create Account while loading, on error, or when disabled on the server.
+  const allowPublicRegistration = authConfigQuery.data?.allow_public_registration === true;
+  const effectiveIsSignUp = isSignUp && allowPublicRegistration;
 
   useEffect(() => {
     if (isOpen) {
@@ -62,7 +76,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsSubmitting(true);
 
     try {
-      const authResponse = isSignUp
+      const authResponse = effectiveIsSignUp
         ? await api.auth.register({
             email: email.trim().toLowerCase(),
             password,
@@ -116,48 +130,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-accent-subtle border border-accent-border mb-3 text-accent-text">
-            <Sparkles className="w-6 h-6" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-sunken border border-accent-border mb-3.5 shadow-sm">
+            <FinFlowLogo className="w-7 h-7" />
           </div>
           <h2 id="auth-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
-            {isSignUp ? t.authCreateAccountTitle : t.authWelcomeBack}
+            {effectiveIsSignUp ? t.authCreateAccountTitle : t.authWelcomeBack}
           </h2>
-          <p className="text-xs text-muted mt-1">
-            {isSignUp ? t.authSubtitleSignUp : t.authSubtitleSignIn}
+          <p className="text-xs text-muted mt-1.5">
+            {effectiveIsSignUp ? t.authSubtitleSignUp : t.authSubtitleSignIn}
           </p>
         </div>
 
         {/* Mode Toggle */}
-        <div className="grid grid-cols-2 gap-1 p-1 bg-sunken rounded-xl border border-subtle mb-5">
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(false);
-              setErrorMsg(null);
-            }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              !isSignUp
-                ? 'bg-accent-subtle text-accent-text border border-accent-border font-bold shadow-sm'
-                : 'text-muted hover:text-primary border border-transparent'
-            }`}
-          >
-            {t.authSignIn}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(true);
-              setErrorMsg(null);
-            }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              isSignUp
-                ? 'bg-accent-subtle text-accent-text border border-accent-border font-bold shadow-sm'
-                : 'text-muted hover:text-primary border border-transparent'
-            }`}
-          >
-            {t.authSignUp}
-          </button>
-        </div>
+        {allowPublicRegistration && (
+          <div className="grid grid-cols-2 gap-1 p-1 bg-sunken rounded-xl border border-subtle mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(false);
+                setErrorMsg(null);
+              }}
+              className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                !effectiveIsSignUp
+                  ? 'bg-accent-subtle text-accent-text border border-accent-border font-bold shadow-sm'
+                  : 'text-muted hover:text-primary border border-transparent'
+              }`}
+            >
+              {t.authSignIn}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(true);
+                setErrorMsg(null);
+              }}
+              className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                effectiveIsSignUp
+                  ? 'bg-accent-subtle text-accent-text border border-accent-border font-bold shadow-sm'
+                  : 'text-muted hover:text-primary border border-transparent'
+              }`}
+            >
+              {t.authSignUp}
+            </button>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="mb-4 p-3 rounded-lg bg-expense-subtle border border-expense-border text-expense-text text-xs flex items-center gap-2">
@@ -167,7 +183,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {isSignUp ? (
+          {effectiveIsSignUp ? (
             <>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-primary">{t.authFullNameLabel}</label>
@@ -240,11 +256,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{isSignUp ? t.authCreatingAccount : t.authSigningIn}</span>
+                <span>{effectiveIsSignUp ? t.authCreatingAccount : t.authSigningIn}</span>
               </>
             ) : (
               <>
-                <span>{isSignUp ? t.authSignUpBtn : t.authSignInBtn}</span>
+                <span>{effectiveIsSignUp ? t.authSignUpBtn : t.authSignInBtn}</span>
                 <ArrowRight className="w-4 h-4 rtl:rotate-180" />
               </>
             )}

@@ -39,6 +39,9 @@ class Settings(BaseSettings):
         "sqlite+aiosqlite:///./finflow.db"
     )
 
+    # Observability / Alerting
+    ALERT_WEBHOOK_URL: Optional[str] = None
+
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",

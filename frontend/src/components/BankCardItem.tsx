@@ -12,12 +12,13 @@ interface BankCardItemProps {
 export const BankCardItem: React.FC<BankCardItemProps> = ({ account, lang = 'en' }) => {
   const t = translations[lang];
 
-  // Select card styling based on bank
+  // Select restrained obsidian & semantic token styling per bank
   const getBankStyle = (bank?: string, subtype?: string) => {
     if (subtype === 'CASH') {
       return {
-        bg: 'from-surface via-elevated to-sunken border-accent-border',
+        bg: 'from-accent-subtle via-surface to-sunken border-accent-border',
         badge: 'bg-accent-subtle text-accent-text border-accent-border',
+        topRule: 'border-t-accent-solid',
         label: lang === 'fa' ? 'کیف پول نقد' : 'Cash Wallet',
       };
     }
@@ -25,38 +26,44 @@ export const BankCardItem: React.FC<BankCardItemProps> = ({ account, lang = 'en'
     switch (bank) {
       case 'PASARGAD':
         return {
-          bg: 'from-amber-950/50 via-surface to-sunken border-warning-border',
+          bg: 'from-warning-subtle via-surface to-sunken border-warning-border',
           badge: 'bg-warning-subtle text-warning-text border-warning-border',
+          topRule: 'border-t-warning-solid',
           label: lang === 'fa' ? 'بانک پاسارگاد' : 'Pasargad Bank',
         };
       case 'SAMAN':
         return {
-          bg: 'from-sky-950/60 via-surface to-sunken border-accent-border',
-          badge: 'bg-accent-subtle text-accent-text border-accent-border',
+          bg: 'from-elevated via-surface to-sunken border-default',
+          badge: 'bg-elevated text-secondary border-default',
+          topRule: 'border-t-accent-solid/70',
           label: lang === 'fa' ? 'بلوبانک / سامان' : 'Blu / Saman Bank',
         };
       case 'MELLAT':
         return {
-          bg: 'from-rose-950/50 via-surface to-sunken border-expense-border',
+          bg: 'from-expense-subtle via-surface to-sunken border-expense-border',
           badge: 'bg-expense-subtle text-expense-text border-expense-border',
+          topRule: 'border-t-expense-solid',
           label: lang === 'fa' ? 'بانک ملت' : 'Mellat Bank',
         };
       case 'MELLI':
         return {
-          bg: 'from-indigo-950/50 via-surface to-sunken border-accent-border',
+          bg: 'from-accent-subtle via-surface to-sunken border-accent-border',
           badge: 'bg-accent-subtle text-accent-text border-accent-border',
+          topRule: 'border-t-accent-solid',
           label: lang === 'fa' ? 'بانک ملی ایران' : 'Bank Melli Iran',
         };
       case 'TEJARAT':
         return {
-          bg: 'from-emerald-950/50 via-surface to-sunken border-income-border',
+          bg: 'from-income-subtle via-surface to-sunken border-income-border',
           badge: 'bg-income-subtle text-income-text border-income-border',
+          topRule: 'border-t-income-solid',
           label: lang === 'fa' ? 'بانک تجارت' : 'Tejarat Bank',
         };
       default:
         return {
-          bg: 'from-surface via-elevated to-sunken border-default',
+          bg: 'from-elevated via-surface to-sunken border-default',
           badge: 'bg-elevated text-secondary border-default',
+          topRule: 'border-t-strong',
           label: account.bank_name || (lang === 'fa' ? 'حساب بانکی' : 'Bank Account'),
         };
     }
@@ -70,7 +77,7 @@ export const BankCardItem: React.FC<BankCardItemProps> = ({ account, lang = 'en'
 
   return (
     <div
-      className={`p-5 rounded-2xl bg-gradient-to-br ${style.bg} border shadow-md flex flex-col justify-between h-48 relative overflow-hidden transition-colors hover:border-strong`}
+      className={`p-5 rounded-2xl bg-gradient-to-br ${style.bg} border border-t-2 ${style.topRule} shadow-md flex flex-col justify-between h-48 relative overflow-hidden transition-colors hover:border-strong`}
     >
       {/* Top Header */}
       <div className="flex items-center justify-between relative z-10">
@@ -87,10 +94,10 @@ export const BankCardItem: React.FC<BankCardItemProps> = ({ account, lang = 'en'
         </span>
       </div>
 
-      {/* Card Chip & Masked Number */}
-      <div className="space-y-1 relative z-10">
-        <div className="w-9 h-6 rounded bg-warning-subtle border border-warning-border flex items-center justify-center">
-          <div className="w-5 h-3 border-t border-b border-warning-text/60" />
+      {/* Brushed Brass Card Chip & Masked Number */}
+      <div className="space-y-1.5 relative z-10">
+        <div className="w-9 h-6 rounded-md bg-accent-subtle border border-accent-border flex items-center justify-center">
+          <div className="w-5 h-3 border-t border-b border-accent-text/60" />
         </div>
         <p className="tabular-nums text-sm tracking-widest text-secondary text-left dir-ltr">
           {account.card_number_masked

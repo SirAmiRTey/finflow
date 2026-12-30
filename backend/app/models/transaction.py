@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, date, time, timezone
-from sqlalchemy import String, DateTime, Date, Time, SmallInteger, Text, Uuid, ForeignKey, Index
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import String, DateTime, Date, Time, SmallInteger, Text, Uuid, ForeignKey, Index, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from backend.app.core.database import Base
 
 
@@ -40,7 +40,23 @@ class Transaction(Base):
     ledger_entries = relationship("LedgerEntry", back_populates="transaction", cascade="all, delete-orphan")
     settlements = relationship("DebtSettlement", back_populates="transaction")
 
+    @validates("reference_number")
+    def _normalize_reference_number(self, _key: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
     __table_args__ = (
         Index("idx_transactions_user_date", "user_id", "transaction_date"),
         Index("idx_transactions_jalali", "user_id", "jalali_year", "jalali_month"),
+        Index(
+            "uq_transactions_user_source_ref",
+            "user_id",
+            "source",
+            "reference_number",
+            unique=True,
+            postgresql_where=text("reference_number IS NOT NULL AND reference_number <> ''"),
+            sqlite_where=text("reference_number IS NOT NULL AND reference_number <> ''"),
+        ),
     )

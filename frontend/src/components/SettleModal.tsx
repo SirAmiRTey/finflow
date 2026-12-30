@@ -3,6 +3,7 @@ import { X, CheckCircle, Loader2, AlertCircle, Briefcase } from 'lucide-react';
 import { api, DebtDTO, AccountDTO } from '../lib/api';
 import { formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { useIdempotencyKey } from '../lib/idempotency';
 
 interface SettleModalProps {
   debt: DebtDTO | null;
@@ -31,15 +32,24 @@ export const SettleModal: React.FC<SettleModalProps> = ({
   const [notes, setNotes] = useState<string>(lang === 'fa' ? 'تسویه حساب' : 'Settlement');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const { getKey: getIdempotencyKey, resetKey: resetIdempotencyKey } = useIdempotencyKey();
 
   useEffect(() => {
+    resetIdempotencyKey();
     if (isOpen && debt) {
       setAmountKToman(String(debt.remaining_amount_ktoman ?? 0));
       setBankAccountId(accounts[0]?.id || '');
       setNotes(lang === 'fa' ? 'تسویه حساب' : 'Settlement');
       setError(null);
     }
-  }, [isOpen, debt?.id, debt?.remaining_amount_ktoman, accounts, lang]);
+    return () => {
+      resetIdempotencyKey();
+    };
+  }, [isOpen, debt?.id, debt?.remaining_amount_ktoman, accounts, lang, resetIdempotencyKey]);
+
+  useEffect(() => {
+    resetIdempotencyKey();
+  }, [amountKToman, bankAccountId, notes, resetIdempotencyKey]);
 
   useEffect(() => {
     if (!bankAccountId && accounts.length > 0) {
@@ -77,11 +87,16 @@ export const SettleModal: React.FC<SettleModalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      await api.settleDebt(debt.id, {
-        amount_ktoman: amt,
-        bank_account_id: bankAccountId,
-        notes: notes.trim(),
-      });
+      await api.settleDebt(
+        debt.id,
+        {
+          amount_ktoman: amt,
+          bank_account_id: bankAccountId,
+          notes: notes.trim(),
+        },
+        { idempotencyKey: getIdempotencyKey() }
+      );
+      resetIdempotencyKey();
       onSuccess();
       onClose();
     } catch (err: any) {

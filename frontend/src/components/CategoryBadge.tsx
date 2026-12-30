@@ -58,9 +58,9 @@ export function resolveCalmCategoryHex(color?: string | null, seed?: string | nu
   const rgb = parseHexRgb(raw);
   if (!rgb) return getCategoryFallbackColor(seed);
 
-  // Mix 45% toward primary graphite text (#F4F5F7) so vibrant or dark legacy hexes
+  // Mix toward primary warm ivory text (#F2F0EA) so vibrant or dark legacy hexes
   // stay harmonious and pass WCAG contrast on dark elevated surfaces.
-  const target = parseHexRgb(THEME_COLORS.textPrimary) ?? [244, 245, 247];
+  const target = parseHexRgb(THEME_COLORS.textPrimary) ?? [242, 240, 234];
   const lum = relativeLuminance(rgb);
   const weight = lum < 0.32 ? 0.52 : 0.38;
   const r = Math.round(rgb[0] * (1 - weight) + target[0] * weight);

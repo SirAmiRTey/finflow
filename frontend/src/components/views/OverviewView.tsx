@@ -192,134 +192,168 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   }, [range, selectedYear, selectedMonth, budgetRunway, lang, t]);
 
   const dailyAvgSpendKToman = monthlyOutflowKToman / Math.max(1, elapsedDays);
+  const currencyUnit = lang === 'fa' ? 'ک.ت' : 'k-Toman';
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
-      {/* Top KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* KPI 1: Liquid Net Worth */}
-        <div className="card p-4 sm:p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted">{t.liquidNetWorth}</span>
-            <div className="w-7 h-7 rounded-lg bg-accent-subtle border border-accent-border text-accent-text flex items-center justify-center">
+      {/* Number-First Wealth Hierarchy: Hero Net Worth + Supporting Period KPIs */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+        {/* Hero KPI: Liquid Net Worth */}
+        <div className="card-hero lg:col-span-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-secondary">{t.liquidNetWorth}</span>
+            <div className="w-8 h-8 rounded-lg bg-accent-subtle border border-accent-border text-accent-text flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
-          <div>
+          <div className="space-y-1.5">
             <div
               data-testid="liquid-net-worth-value"
-              className={`text-2xl font-bold tabular-nums ${
-                balanceSheet ? 'text-accent-text' : 'text-muted'
+              className={`tabular-nums flex items-baseline flex-wrap gap-x-2 ${
+                balanceSheet ? 'text-primary' : 'text-muted'
               }`}
             >
-              {balanceSheet
-                ? formatKToman(balanceSheet.liquid_net_worth_ktoman, false, true, lang)
-                : t.dataUnavailableShort}
+              {balanceSheet ? (
+                <>
+                  <span className="text-3xl sm:text-[34px] font-bold tracking-tight leading-none text-accent-text">
+                    {formatKToman(balanceSheet.liquid_net_worth_ktoman, false, false, lang)}
+                  </span>{' '}
+                  <span className="text-xs sm:text-sm font-medium text-muted">
+                    {currencyUnit}
+                  </span>
+                </>
+              ) : (
+                <span className="text-3xl font-bold">{t.dataUnavailableShort}</span>
+              )}
             </div>
-            <span className="text-[11px] text-muted">{t.liquidNetWorthDesc}</span>
+            <p className="text-[11px] text-muted">{t.liquidNetWorthDesc}</p>
           </div>
         </div>
 
-        {/* KPI 2: Period Inflow */}
-        <div className="card p-4 sm:p-5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-xs text-muted truncate">{t.monthlyInflow}</span>
-              <span
-                data-testid="overview-inflow-period"
-                className="text-[10px] px-1.5 py-0.5 rounded-full bg-elevated border border-subtle text-muted tabular-nums whitespace-nowrap"
+        {/* Supporting KPI Trio */}
+        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          {/* KPI 2: Period Inflow */}
+          <div className="card p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-1">
+                <span className="text-xs text-muted block truncate">{t.monthlyInflow}</span>
+                <span
+                  data-testid="overview-inflow-period"
+                  className="text-[10px] px-1.5 py-0.5 rounded-md bg-elevated border border-subtle text-muted tabular-nums inline-block whitespace-nowrap"
+                >
+                  {activePeriodLabel}
+                </span>
+              </div>
+              <div className="w-7 h-7 rounded-lg bg-income-subtle border border-income-border text-income-text flex items-center justify-center shrink-0">
+                <ArrowUpRight className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="space-y-0.5">
+              <div
+                className={`tabular-nums flex items-baseline flex-wrap gap-x-1.5 ${
+                  hasOverview ? 'text-income-text' : 'text-muted'
+                }`}
+                data-testid="monthly-inflow-value"
               >
-                {activePeriodLabel}
-              </span>
-            </div>
-            <div className="w-7 h-7 rounded-lg bg-income-subtle border border-income-border text-income-text flex items-center justify-center shrink-0">
-              <ArrowUpRight className="w-4 h-4" />
+                {hasOverview ? (
+                  <>
+                    <span className="text-xl sm:text-2xl font-bold leading-tight">
+                      {formatKToman(monthlyInflowKToman, false, false, lang)}
+                    </span>{' '}
+                    <span className="text-[11px] font-medium text-muted">{currencyUnit}</span>
+                  </>
+                ) : (
+                  <span className="text-2xl font-bold">{t.dataUnavailableShort}</span>
+                )}
+              </div>
+              <span className="text-[11px] text-muted block">{t.monthlyInflowDesc}</span>
             </div>
           </div>
-          <div>
-            <div
-              className={`text-2xl font-bold tabular-nums ${
-                hasOverview ? 'text-income-text' : 'text-muted'
-              }`}
-              data-testid="monthly-inflow-value"
-            >
-              {hasOverview
-                ? formatKToman(monthlyInflowKToman, false, true, lang)
-                : t.dataUnavailableShort}
-            </div>
-            <span className="text-[11px] text-muted">{t.monthlyInflowDesc}</span>
-          </div>
-        </div>
 
-        {/* KPI 3: Period Outflow */}
-        <div className="card p-4 sm:p-5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-xs text-muted truncate">{t.monthlyOutflow}</span>
-              <span
-                data-testid="overview-outflow-period"
-                className="text-[10px] px-1.5 py-0.5 rounded-full bg-elevated border border-subtle text-muted tabular-nums whitespace-nowrap"
+          {/* KPI 3: Period Outflow */}
+          <div className="card p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-1">
+                <span className="text-xs text-muted block truncate">{t.monthlyOutflow}</span>
+                <span
+                  data-testid="overview-outflow-period"
+                  className="text-[10px] px-1.5 py-0.5 rounded-md bg-elevated border border-subtle text-muted tabular-nums inline-block whitespace-nowrap"
+                >
+                  {activePeriodLabel}
+                </span>
+              </div>
+              <div className="w-7 h-7 rounded-lg bg-expense-subtle border border-expense-border text-expense-text flex items-center justify-center shrink-0">
+                <ArrowDownLeft className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="space-y-0.5">
+              <div
+                className={`tabular-nums flex items-baseline flex-wrap gap-x-1.5 ${
+                  hasOverview ? 'text-expense-text' : 'text-muted'
+                }`}
+                data-testid="monthly-outflow-value"
               >
-                {activePeriodLabel}
-              </span>
-            </div>
-            <div className="w-7 h-7 rounded-lg bg-expense-subtle border border-expense-border text-expense-text flex items-center justify-center shrink-0">
-              <ArrowDownLeft className="w-4 h-4" />
+                {hasOverview ? (
+                  <>
+                    <span className="text-xl sm:text-2xl font-bold leading-tight">
+                      {formatKToman(monthlyOutflowKToman, false, false, lang)}
+                    </span>{' '}
+                    <span className="text-[11px] font-medium text-muted">{currencyUnit}</span>
+                  </>
+                ) : (
+                  <span className="text-2xl font-bold">{t.dataUnavailableShort}</span>
+                )}
+              </div>
+              <span className="text-[11px] text-muted block">{t.monthlyOutflowDesc}</span>
             </div>
           </div>
-          <div>
-            <div
-              className={`text-2xl font-bold tabular-nums ${
-                hasOverview ? 'text-expense-text' : 'text-muted'
-              }`}
-              data-testid="monthly-outflow-value"
-            >
-              {hasOverview
-                ? formatKToman(monthlyOutflowKToman, false, true, lang)
-                : t.dataUnavailableShort}
-            </div>
-            <span className="text-[11px] text-muted">{t.monthlyOutflowDesc}</span>
-          </div>
-        </div>
 
-        {/* KPI 4: Net Debts & Receivables */}
-        <div className="card p-4 sm:p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted">{t.netDebtsReceivables}</span>
-            <div className="w-7 h-7 rounded-lg bg-warning-subtle border border-warning-border text-warning-text flex items-center justify-center">
-              <HandCoins className="w-4 h-4" />
+          {/* KPI 4: Net Debts & Receivables */}
+          <div className="card p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs text-muted leading-snug">{t.netDebtsReceivables}</span>
+              <div className="w-7 h-7 rounded-lg bg-warning-subtle border border-warning-border text-warning-text flex items-center justify-center shrink-0">
+                <HandCoins className="w-4 h-4" />
+              </div>
             </div>
-          </div>
-          <div>
-            <div
-              data-testid="net-debts-value"
-              className={`text-2xl font-bold tabular-nums ${
-                debtsUnavailable
-                  ? 'text-muted'
-                  : netDebtsKToman > 0
-                  ? 'text-income-text'
-                  : netDebtsKToman < 0
-                  ? 'text-expense-text'
-                  : 'text-primary'
-              }`}
-            >
-              {debtsUnavailable
-                ? t.dataUnavailableShort
-                : `${netDebtsKToman > 0 ? '+' : ''}${formatKToman(netDebtsKToman, false, true, lang)}`}
-            </div>
-            <span
-              data-testid="net-debts-breakdown"
-              className="text-[11px] text-muted tabular-nums block truncate"
-              title={
-                debtsUnavailable
+            <div className="space-y-0.5">
+              <div
+                data-testid="net-debts-value"
+                className={`tabular-nums flex items-baseline flex-wrap gap-x-1.5 ${
+                  debtsUnavailable
+                    ? 'text-muted'
+                    : netDebtsKToman > 0
+                    ? 'text-income-text'
+                    : netDebtsKToman < 0
+                    ? 'text-expense-text'
+                    : 'text-primary'
+                }`}
+              >
+                {debtsUnavailable ? (
+                  <span className="text-2xl font-bold">{t.dataUnavailableShort}</span>
+                ) : (
+                  <>
+                    <bdi dir="ltr" className="text-xl sm:text-2xl font-bold leading-tight">
+                      {`${netDebtsKToman > 0 ? '+' : ''}${formatKToman(netDebtsKToman, false, false, lang)}`}
+                    </bdi>{' '}
+                    <span className="text-[11px] font-medium text-muted">{currencyUnit}</span>
+                  </>
+                )}
+              </div>
+              <span
+                data-testid="net-debts-breakdown"
+                className="text-[11px] text-muted tabular-nums block truncate"
+                title={
+                  debtsUnavailable
+                    ? t.ledgerUnavailable
+                    : `${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, true, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, true, lang)}`
+                }
+              >
+                {debtsUnavailable
                   ? t.ledgerUnavailable
-                  : `${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, true, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, true, lang)}`
-              }
-            >
-              {debtsUnavailable
-                ? t.ledgerUnavailable
-                : `${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, false, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, false, lang)}`}
-            </span>
+                  : `${t.owedToYou}: ${formatKToman(totalReceivablesKToman, false, false, lang)} • ${t.youOwe}: ${formatKToman(totalPayablesKToman, false, false, lang)}`}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -384,9 +418,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   : 'text-expense-text'
               }`}
             >
-              {hasOverview
-                ? `${netSavingsKToman > 0 ? '+' : ''}${formatKToman(netSavingsKToman, false, true, lang)}`
-                : t.dataUnavailableShort}
+              {hasOverview ? (
+                <>
+                  <bdi dir="ltr">
+                    {`${netSavingsKToman > 0 ? '+' : ''}${formatKToman(netSavingsKToman, false, false, lang)}`}
+                  </bdi>{' '}
+                  <span className="text-[11px] font-medium text-muted">{currencyUnit}</span>
+                </>
+              ) : (
+                t.dataUnavailableShort
+              )}
             </span>
           </div>
 

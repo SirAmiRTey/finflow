@@ -57,6 +57,31 @@ export interface AuthResponseDTO {
   user: UserDTO;
 }
 
+export interface AuthConfigDTO {
+  allow_public_registration: boolean;
+}
+
+export interface MutationRequestOptions {
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+}
+
+export interface LedgerEntryInputDTO {
+  account_id: string;
+  entry_type: 'DEBIT' | 'CREDIT';
+  amount_irr: number;
+  notes?: string | null;
+}
+
+export interface TransactionCreatePayload {
+  transaction_date: string;
+  transaction_time?: string | null;
+  description: string;
+  category_id?: string | null;
+  entries: LedgerEntryInputDTO[];
+  reference_number?: string | null;
+}
+
 export interface AccountDTO {
   id: string;
   name: string;
@@ -545,8 +570,20 @@ export interface TransactionsQueryParams {
   account_id?: string;
 }
 
+function buildMutationOptions(options?: MutationRequestOptions): RequestInit {
+  const init: RequestInit = {};
+  if (options?.signal) {
+    init.signal = options.signal;
+  }
+  if (options?.idempotencyKey) {
+    init.headers = { 'Idempotency-Key': options.idempotencyKey };
+  }
+  return init;
+}
+
 async function fetchTransactionsWithMeta(
-  params?: TransactionsQueryParams
+  params?: TransactionsQueryParams,
+  signal?: AbortSignal
 ): Promise<{ items: TransactionDTO[]; totalCount?: number }> {
   const query = buildQuery({
     range: params?.range,
@@ -559,7 +596,7 @@ async function fetchTransactionsWithMeta(
     account_id: params?.account_id,
   });
 
-  const response = await fetchWithCookieAuth(`/transactions/${query}`);
+  const response = await fetchWithCookieAuth(`/transactions/${query}`, signal ? { signal } : undefined);
 
   const rawTotal = response.headers.get('X-Total-Count');
   const parsedTotal =
@@ -573,6 +610,8 @@ async function fetchTransactionsWithMeta(
 export const api = {
   // Auth
   auth: {
+    config: (signal?: AbortSignal) =>
+      request<AuthConfigDTO>('/auth/config', signal ? { signal } : undefined),
     login: (data: { identifier?: string; email?: string; username?: string; password: string }) =>
       request<AuthResponseDTO>('/auth/login/json', { method: 'POST', body: JSON.stringify(data) }),
     register: (data: {
@@ -590,11 +629,13 @@ export const api = {
       return outcome.data;
     },
     logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' }),
-    me: () => request<UserDTO>('/auth/me'),
+    me: (signal?: AbortSignal) =>
+      request<UserDTO>('/auth/me', signal ? { signal } : undefined),
   },
 
   // Accounts
-  getAccounts: () => request<AccountDTO[]>('/accounts/'),
+  getAccounts: (signal?: AbortSignal) =>
+    request<AccountDTO[]>('/accounts/', signal ? { signal } : undefined),
   createAccount: (data: {
     name: string;
     account_type: string;
@@ -608,7 +649,8 @@ export const api = {
   }) => request<AccountDTO>('/accounts/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Categories
-  getCategories: () => request<CategoryDTO[]>('/categories/'),
+  getCategories: (signal?: AbortSignal) =>
+    request<CategoryDTO[]>('/categories/', signal ? { signal } : undefined),
   createCategory: (data: {
     name: string;
     slug: string;
@@ -619,8 +661,11 @@ export const api = {
   }) => request<CategoryDTO>('/categories/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Transactions
-  getTransactions: async (params?: TransactionsQueryParams): Promise<TransactionListResult> => {
-    const { items, totalCount } = await fetchTransactionsWithMeta(params);
+  getTransactions: async (
+    params?: TransactionsQueryParams,
+    signal?: AbortSignal
+  ): Promise<TransactionListResult> => {
+    const { items, totalCount } = await fetchTransactionsWithMeta(params, signal);
     if (totalCount !== undefined) {
       Object.defineProperty(items, 'totalCount', {
         value: totalCount,
@@ -631,21 +676,39 @@ export const api = {
     return items;
   },
 
-  getTransactionsPage: async (params?: TransactionsQueryParams): Promise<TransactionsPageDTO> => {
-    const { items, totalCount } = await fetchTransactionsWithMeta(params);
+  getTransactionsPage: async (
+    params?: TransactionsQueryParams,
+    signal?: AbortSignal
+  ): Promise<TransactionsPageDTO> => {
+    const { items, totalCount } = await fetchTransactionsWithMeta(params, signal);
     return { items, total: totalCount ?? items.length };
   },
 
-  createQuickEntry: (data: {
-    amount_ktoman: number;
-    type: 'EXPENSE' | 'INCOME' | 'TRANSFER';
-    account_id: string;
-    to_account_id?: string;
-    category_id?: string;
-    description: string;
-    date?: string;
-    raw_sms?: string;
-  }) => request<TransactionDTO>('/transactions/quick-entry', { method: 'POST', body: JSON.stringify(data) }),
+  createTransaction: (data: TransactionCreatePayload, options?: MutationRequestOptions) =>
+    request<TransactionDTO>('/transactions/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      ...buildMutationOptions(options),
+    }),
+
+  createQuickEntry: (
+    data: {
+      amount_ktoman: number;
+      type: 'EXPENSE' | 'INCOME' | 'TRANSFER';
+      account_id: string;
+      to_account_id?: string;
+      category_id?: string;
+      description: string;
+      date?: string;
+      raw_sms?: string;
+    },
+    options?: MutationRequestOptions
+  ) =>
+    request<TransactionDTO>('/transactions/quick-entry', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      ...buildMutationOptions(options),
+    }),
 
   updateTransaction: (id: string, data: TransactionUpdatePayload) =>
     request<TransactionDTO>(`/transactions/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
@@ -656,29 +719,46 @@ export const api = {
   parseSMS: (raw_sms: string) =>
     request<ParsedSMSDTO>('/sms/parse', { method: 'POST', body: JSON.stringify({ raw_sms }) }),
 
-  parseAndCreateSMS: (data: { raw_sms: string; account_id?: string; category_id?: string }) =>
-    request<TransactionDTO>('/sms/parse-and-create', { method: 'POST', body: JSON.stringify(data) }),
+  parseAndCreateSMS: (
+    data: { raw_sms: string; account_id?: string; category_id?: string },
+    options?: MutationRequestOptions
+  ) =>
+    request<TransactionDTO>('/sms/parse-and-create', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      ...buildMutationOptions(options),
+    }),
 
   // Ledger
-  getBalanceSheet: () => request<BalanceSheetDTO>('/ledger/balance-sheet'),
+  getBalanceSheet: (signal?: AbortSignal) =>
+    request<BalanceSheetDTO>('/ledger/balance-sheet', signal ? { signal } : undefined),
   verifyLedger: () =>
     request<{ is_valid: boolean; total_transactions_verified: number; message: string }>('/ledger/verify', {
       method: 'POST',
     }),
 
   // Debts
-  getDebts: () => request<DebtDTO[]>('/debts/'),
-  createDebt: (data: {
-    contact_name: string;
-    type: 'RECEIVABLE' | 'PAYABLE';
-    amount_ktoman: number;
-    bank_account_id?: string;
-    origin_type?: 'CASH_OUTFLOW' | 'SERVICE_INCOME';
-    income_category_id?: string;
-    due_date?: string;
-    contact_phone?: string;
-    notes?: string;
-  }) => request<DebtDTO>('/debts/', { method: 'POST', body: JSON.stringify(data) }),
+  getDebts: (signal?: AbortSignal) =>
+    request<DebtDTO[]>('/debts/', signal ? { signal } : undefined),
+  createDebt: (
+    data: {
+      contact_name: string;
+      type: 'RECEIVABLE' | 'PAYABLE';
+      amount_ktoman: number;
+      bank_account_id?: string;
+      origin_type?: 'CASH_OUTFLOW' | 'SERVICE_INCOME';
+      income_category_id?: string;
+      due_date?: string;
+      contact_phone?: string;
+      notes?: string;
+    },
+    options?: MutationRequestOptions
+  ) =>
+    request<DebtDTO>('/debts/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      ...buildMutationOptions(options),
+    }),
 
   topupDebt: (
     debtId: string,
@@ -686,51 +766,97 @@ export const api = {
       additional_amount_ktoman: number;
       bank_account_id?: string;
       notes?: string;
-    }
-  ) => request<DebtDTO>(`/debts/${debtId}/topup`, { method: 'POST', body: JSON.stringify(data) }),
+    },
+    options?: MutationRequestOptions
+  ) =>
+    request<DebtDTO>(`/debts/${debtId}/topup`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+      ...buildMutationOptions(options),
+    }),
 
-  settleDebt: (debtId: string, data: { amount_ktoman: number; bank_account_id: string; notes?: string }) =>
-    request<DebtDTO>(`/debts/${debtId}/settle`, { method: 'POST', body: JSON.stringify(data) }),
+  settleDebt: (
+    debtId: string,
+    data: { amount_ktoman: number; bank_account_id: string; notes?: string },
+    options?: MutationRequestOptions
+  ) =>
+    request<DebtDTO>(`/debts/${debtId}/settle`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+      ...buildMutationOptions(options),
+    }),
 
   // Budgets & Runway
-  getBudgets: (year?: number, month?: number) =>
-    request<BudgetDTO[]>(`/budgets/${buildQuery({ year, month })}`),
+  getBudgets: (year?: number, month?: number, signal?: AbortSignal) =>
+    request<BudgetDTO[]>(`/budgets/${buildQuery({ year, month })}`, signal ? { signal } : undefined),
 
-  getBudgetRunway: (year?: number, month?: number) =>
-    request<BudgetRunwayDTO>(`/budgets/runway${buildQuery({ year, month })}`),
+  getBudgetRunway: (year?: number, month?: number, signal?: AbortSignal) =>
+    request<BudgetRunwayDTO>(
+      `/budgets/runway${buildQuery({ year, month })}`,
+      signal ? { signal } : undefined
+    ),
 
   upsertBudget: (data: { category_id: string; jalali_year: number; jalali_month: number; amount_ktoman: number }) =>
     request<BudgetDTO>('/budgets/', { method: 'POST', body: JSON.stringify(data) }),
 
   // Analytics Suite
-  getAnalyticsOverview: (year?: number, month?: number, range?: TimeRange) =>
-    request<AnalyticsOverviewDTO>(`/analytics/overview${buildQuery({ range, year, month })}`),
-
-  getCategoryDrill: (categoryId: string, year?: number, month?: number, range?: TimeRange) =>
-    request<CategoryDrillDTO>(
-      `/analytics/category-drill${buildQuery({ category_id: categoryId, range, year, month })}`
+  getAnalyticsOverview: (year?: number, month?: number, range?: TimeRange, signal?: AbortSignal) =>
+    request<AnalyticsOverviewDTO>(
+      `/analytics/overview${buildQuery({ range, year, month })}`,
+      signal ? { signal } : undefined
     ),
 
-  getHeatmapDay: (day: number, year?: number, month?: number) =>
-    request<HeatmapDayDTO>(`/analytics/heatmap-day${buildQuery({ day, year, month })}`),
+  getCategoryDrill: (
+    categoryId: string,
+    year?: number,
+    month?: number,
+    range?: TimeRange,
+    signal?: AbortSignal
+  ) =>
+    request<CategoryDrillDTO>(
+      `/analytics/category-drill${buildQuery({ category_id: categoryId, range, year, month })}`,
+      signal ? { signal } : undefined
+    ),
 
-  getSankey: (year?: number, month?: number, range?: TimeRange) =>
-    request<SankeyDTO>(`/analytics/sankey${buildQuery({ range, year, month })}`),
+  getHeatmapDay: (day: number, year?: number, month?: number, signal?: AbortSignal) =>
+    request<HeatmapDayDTO>(
+      `/analytics/heatmap-day${buildQuery({ day, year, month })}`,
+      signal ? { signal } : undefined
+    ),
 
-  getJalaliHeatmap: (year?: number, month?: number, range?: TimeRange) =>
-    request<JalaliHeatmapDTO>(`/analytics/jalali-heatmap${buildQuery({ range, year, month })}`),
+  getSankey: (year?: number, month?: number, range?: TimeRange, signal?: AbortSignal) =>
+    request<SankeyDTO>(
+      `/analytics/sankey${buildQuery({ range, year, month })}`,
+      signal ? { signal } : undefined
+    ),
 
-  getCumulativeBurn: (year?: number, month?: number, range?: TimeRange) =>
-    request<CumulativeBurnDTO>(`/analytics/cumulative-burn${buildQuery({ range, year, month })}`),
+  getJalaliHeatmap: (year?: number, month?: number, range?: TimeRange, signal?: AbortSignal) =>
+    request<JalaliHeatmapDTO>(
+      `/analytics/jalali-heatmap${buildQuery({ range, year, month })}`,
+      signal ? { signal } : undefined
+    ),
 
-  getOutliers: (year?: number, month?: number, range?: TimeRange) =>
-    request<OutlierDTO[]>(`/analytics/outliers${buildQuery({ range, year, month })}`),
+  getCumulativeBurn: (year?: number, month?: number, range?: TimeRange, signal?: AbortSignal) =>
+    request<CumulativeBurnDTO>(
+      `/analytics/cumulative-burn${buildQuery({ range, year, month })}`,
+      signal ? { signal } : undefined
+    ),
 
-  getCategoryDonut: (year?: number, month?: number, range?: TimeRange) =>
-    request<CategoryDonutDTO>(`/analytics/category-donut${buildQuery({ range, year, month })}`),
+  getOutliers: (year?: number, month?: number, range?: TimeRange, signal?: AbortSignal) =>
+    request<OutlierDTO[]>(
+      `/analytics/outliers${buildQuery({ range, year, month })}`,
+      signal ? { signal } : undefined
+    ),
+
+  getCategoryDonut: (year?: number, month?: number, range?: TimeRange, signal?: AbortSignal) =>
+    request<CategoryDonutDTO>(
+      `/analytics/category-donut${buildQuery({ range, year, month })}`,
+      signal ? { signal } : undefined
+    ),
 
   // Alerts Center
-  getAlerts: () => request<AlertsResponseDTO>('/alerts/'),
+  getAlerts: (signal?: AbortSignal) =>
+    request<AlertsResponseDTO>('/alerts/', signal ? { signal } : undefined),
 
   setAlertState: (alertKey: string, state: AlertPersistedState) =>
     request<AlertStateResponseDTO>('/alerts/state', {
