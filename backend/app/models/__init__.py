@@ -8,6 +8,7 @@ from backend.app.models.debt import DebtLoan, DebtSettlement
 from backend.app.models.budget import Budget
 from backend.app.models.alert import AlertState
 from backend.app.models.refresh_token import RefreshToken
+from backend.app.models.idempotency_key import IdempotencyKey
 
 __all__ = [
     "Base",
@@ -21,4 +22,5 @@ __all__ = [
     "Budget",
     "AlertState",
     "RefreshToken",
+    "IdempotencyKey",
 ]

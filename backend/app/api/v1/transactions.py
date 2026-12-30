@@ -2,8 +2,9 @@ import logging
 import uuid
 from typing import List, Optional, Tuple
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Response, status, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Response, status, Query
 from sqlalchemy import distinct, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.database import get_db
@@ -21,6 +22,13 @@ from backend.app.api.v1.deps import get_current_user
 from backend.app.services.analytics_service import resolve_range_context
 from backend.app.services.category_utils import get_accessible_category, get_or_create_fallback_category
 from backend.app.services.currency import ktoman_to_rials, rials_to_ktoman, format_ktoman
+from backend.app.services.idempotency import (
+    IDEMPOTENCY_HEADER,
+    begin_idempotency,
+    complete_idempotency,
+    compute_request_hash,
+    is_duplicate_reference_error,
+)
 from backend.app.services.jalali import parse_jalali_date, gregorian_to_jalali, get_jalali_month_range, tehran_today
 from backend.app.services.ledger_engine import LedgerEngine, FinancialLedgerImbalanceError
 
@@ -125,26 +133,38 @@ def serialize_transaction(tx: Transaction) -> TransactionRead:
 async def create_quick_entry(
     entry_in: QuickEntryCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    idempotency_key: Optional[str] = Header(default=None, alias=IDEMPOTENCY_HEADER),
 ):
     """
     Sub-3s quick entry endpoint:
     Converts amount in k-Toman to exact IRR and writes balanced double-entry.
     """
-    amount_irr = ktoman_to_rials(entry_in.amount_ktoman)
-    if amount_irr <= 0:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="مبلغ تراکنش باید بزرگتر از صفر باشد."
-        )
-
-    # Resolve date strictly (422 on invalid input)
-    tx_date = _parse_optional_tx_date(entry_in.date) if entry_in.date else tehran_today()
-
     user_id = current_user.id
-    entry_type = entry_in.type.upper()
+    request_hash = compute_request_hash(entry_in)
 
     try:
+        claim = await begin_idempotency(
+            db=db,
+            user_id=user_id,
+            endpoint="POST /api/v1/transactions/quick-entry",
+            raw_key=idempotency_key,
+            request_hash=request_hash,
+        )
+        if claim.replay_response is not None:
+            return claim.replay_response
+
+        amount_irr = ktoman_to_rials(entry_in.amount_ktoman)
+        if amount_irr <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="مبلغ تراکنش باید بزرگتر از صفر باشد."
+            )
+
+        # Resolve date strictly (422 on invalid input)
+        tx_date = _parse_optional_tx_date(entry_in.date) if entry_in.date else tehran_today()
+        entry_type = entry_in.type.upper()
+
         if entry_type == "TRANSFER":
             if not entry_in.to_account_id:
                 raise HTTPException(
@@ -208,19 +228,32 @@ async def create_quick_entry(
                 raw_sms=entry_in.raw_sms
             )
 
-        await db.commit()
-
-        # Reload with relationships
+        # Reload with relationships before single atomic commit
         q = select(Transaction).options(
             selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
             selectinload(Transaction.category)
         ).where(Transaction.id == tx.id)
         full_tx = (await db.execute(q)).scalar_one()
-        return serialize_transaction(full_tx)
+        response_data = serialize_transaction(full_tx)
+        complete_idempotency(
+            claim.record,
+            status.HTTP_201_CREATED,
+            response_data.model_dump(mode="json"),
+        )
+        await db.commit()
+        return response_data
 
     except HTTPException:
         await db.rollback()
         raise
+    except IntegrityError as exc:
+        await db.rollback()
+        detail = (
+            "تراکنش با این شماره پیگیری قبلاً ثبت شده است."
+            if is_duplicate_reference_error(exc)
+            else "درخواست تکراری یا تعارض در ثبت تراکنش رخ داد."
+        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
     except FinancialLedgerImbalanceError:
         await db.rollback()
         logger.warning("Ledger imbalance in quick entry for user %s", user_id)
@@ -248,25 +281,39 @@ async def create_quick_entry(
 async def create_transaction(
     tx_in: TransactionCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    idempotency_key: Optional[str] = Header(default=None, alias=IDEMPOTENCY_HEADER),
 ):
-    if tx_in.category_id:
-        cat = await get_accessible_category(db, current_user.id, tx_in.category_id)
-        if not cat:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
-
-    entries_data = [
-        {
-            "account_id": e.account_id,
-            "entry_type": e.entry_type,
-            "amount": e.amount_irr,
-            "notes": e.notes
-        }
-        for e in tx_in.entries
-    ]
-
     user_id = current_user.id
+    request_hash = compute_request_hash(tx_in)
+
     try:
+        claim = await begin_idempotency(
+            db=db,
+            user_id=user_id,
+            endpoint="POST /api/v1/transactions/",
+            raw_key=idempotency_key,
+            request_hash=request_hash,
+        )
+        if claim.replay_response is not None:
+            return claim.replay_response
+
+        if tx_in.category_id:
+            cat = await get_accessible_category(db, current_user.id, tx_in.category_id)
+            if not cat:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="دسته‌بندی یافت نشد.")
+
+        entries_data = [
+            {
+                "account_id": e.account_id,
+                "entry_type": e.entry_type,
+                "amount": e.amount_irr,
+                "notes": e.notes
+            }
+            for e in tx_in.entries
+        ]
+
+        ref_num = tx_in.reference_number.strip() or None if tx_in.reference_number is not None else None
         tx = await LedgerEngine.post_transaction(
             session=db,
             user_id=user_id,
@@ -275,20 +322,34 @@ async def create_transaction(
             description=tx_in.description,
             entries_data=entries_data,
             category_id=tx_in.category_id,
-            reference_number=tx_in.reference_number
+            reference_number=ref_num
         )
-        await db.commit()
 
         q = select(Transaction).options(
             selectinload(Transaction.ledger_entries).selectinload(LedgerEntry.account),
             selectinload(Transaction.category)
         ).where(Transaction.id == tx.id)
         full_tx = (await db.execute(q)).scalar_one()
-        return serialize_transaction(full_tx)
+        response_data = serialize_transaction(full_tx)
+        complete_idempotency(
+            claim.record,
+            status.HTTP_201_CREATED,
+            response_data.model_dump(mode="json"),
+        )
+        await db.commit()
+        return response_data
 
     except HTTPException:
         await db.rollback()
         raise
+    except IntegrityError as exc:
+        await db.rollback()
+        detail = (
+            "تراکنش با این شماره پیگیری قبلاً ثبت شده است."
+            if is_duplicate_reference_error(exc)
+            else "درخواست تکراری یا تعارض در ثبت سند رخ داد."
+        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
     except FinancialLedgerImbalanceError:
         await db.rollback()
         logger.warning("Ledger imbalance in create_transaction for user %s", user_id)
