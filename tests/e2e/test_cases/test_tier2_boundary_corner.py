@@ -505,6 +505,7 @@ class TestTier2F6DebtLifecycleBoundaries:
             "amount_ktoman": 1000.0,
             "bank_account_id": str(acc.id)
         })
+        assert d_res.status_code == 201, d_res.text
         debt_id = d_res.json()["id"]
 
         # Attempt to settle 1,200 on 1,000 remaining
@@ -513,7 +514,16 @@ class TestTier2F6DebtLifecycleBoundaries:
             "bank_account_id": str(acc.id)
         })
         assert s_res.status_code == 400
-        assert "Settlement amount exceeds remaining debt" in s_res.text or "exceeds" in s_res.text.lower() or "بیشتر" in s_res.text
+        # API returns a sanitized Persian error detail without leaking internal ValueError text
+        detail = s_res.json().get("detail", "")
+        assert detail == "اطلاعات یا مبلغ عملیات بدهی/طلب نامعتبر است."
+
+        # Verify debt state remained unchanged after rejected over-settlement
+        list_res = await authenticated_client.get("/api/v1/debts/")
+        assert list_res.status_code == 200, list_res.text
+        debt_after = next(d for d in list_res.json() if d["id"] == debt_id)
+        assert debt_after["status"] == "ACTIVE"
+        assert debt_after["remaining_amount_ktoman"] == 1000.0
 
     @pytest.mark.asyncio
     async def test_tier2_f6_02_settlement_on_already_settled_debt_rejected(
