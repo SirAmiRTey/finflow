@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   X,
   Layers,
@@ -10,9 +11,10 @@ import {
   ArrowUpRight,
   Target,
 } from 'lucide-react';
-import { api, CategoryDrillDTO, getRangePeriodLabel, TimeRange } from '../lib/api';
+import { api, getRangePeriodLabel, TimeRange } from '../lib/api';
 import { formatDigits, formatKToman } from '../lib/currency';
 import { Language, translations } from '../lib/i18n';
+import { queryKeys } from '../lib/queryKeys';
 import { CategoryBadge } from './CategoryBadge';
 
 export interface CategoryDrillDrawerProps {
@@ -35,43 +37,22 @@ export const CategoryDrillDrawer: React.FC<CategoryDrillDrawerProps> = ({
   lang = 'en',
 }) => {
   const t = translations[lang];
-  const [data, setData] = useState<CategoryDrillDTO | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const queryYear = range === 'month' ? year : undefined;
+  const queryMonth = range === 'month' ? month : undefined;
 
-  useEffect(() => {
-    if (!isOpen || !categoryId) return;
-    let cancelled = false;
+  const drillQuery = useQuery({
+    queryKey: queryKeys.categoryDrill(categoryId ?? '', range, queryYear, queryMonth),
+    queryFn: ({ signal }) => api.getCategoryDrill(categoryId!, queryYear, queryMonth, range, signal),
+    enabled: isOpen && Boolean(categoryId),
+  });
 
-    const loadDrill = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await api.getCategoryDrill(
-          categoryId,
-          range === 'month' ? year : undefined,
-          range === 'month' ? month : undefined,
-          range
-        );
-        if (!cancelled) {
-          setData(res);
-        }
-      } catch (err: unknown) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load category breakdown.');
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadDrill();
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, categoryId, year, month, range]);
+  const data = drillQuery.data ?? null;
+  const loading = drillQuery.isPending;
+  const error = drillQuery.isError
+    ? drillQuery.error instanceof Error
+      ? drillQuery.error.message
+      : 'Failed to load category breakdown.'
+    : null;
 
   useEffect(() => {
     if (!isOpen) return;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Cigarette, Coffee, Folder, Utensils } from 'lucide-react';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -105,6 +106,7 @@ vi.mock('./lib/api', async () => {
     getRangePeriodLabel: actual.getRangePeriodLabel,
     api: {
       auth: {
+        config: vi.fn().mockResolvedValue({ allow_public_registration: true }),
         login: vi.fn().mockResolvedValue({
           access_token: 'test-jwt-token',
           token_type: 'bearer',
@@ -307,6 +309,7 @@ vi.mock('./lib/api', async () => {
         transaction_count: 1,
         transactions: [],
       }),
+      createTransaction: vi.fn().mockResolvedValue({}),
       createQuickEntry: vi.fn().mockResolvedValue({}),
       updateTransaction: vi.fn().mockResolvedValue({}),
       deleteTransaction: vi.fn().mockResolvedValue({ success: true }),
@@ -349,10 +352,33 @@ function seedAuthenticatedSession() {
   });
 }
 
+let activeTestQueryClient: QueryClient;
+
+function createTestQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: 0,
+      },
+    },
+  });
+}
+
+function renderApp(client?: QueryClient) {
+  activeTestQueryClient = client ?? createTestQueryClient();
+  return render(
+    <QueryClientProvider client={activeTestQueryClient}>
+      <App />
+    </QueryClientProvider>
+  );
+}
+
 describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    vi.mocked(api.auth.config).mockResolvedValue({ allow_public_registration: true });
     vi.mocked(api.getTransactions).mockResolvedValue([]);
     vi.mocked(api.getBudgetRunway).mockResolvedValue(null as unknown as BudgetRunwayDTO);
     vi.mocked(api.getBalanceSheet).mockResolvedValue({
@@ -404,7 +430,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       isAuthChecking: false,
     });
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByText('Welcome Back')).toBeInTheDocument();
@@ -419,7 +445,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('renders FinFlow title, English interface, and monthly KPIs from /analytics/overview', async () => {
-    render(<App />);
+    renderApp();
     await waitFor(() => {
       expect(screen.getByText('FinFlow')).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
@@ -436,7 +462,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('renders concise navigation tabs in strict order (Overview -> Debts -> Transactions -> Analytics -> Accounts -> Budgets)', async () => {
-    render(<App />);
+    renderApp();
     await waitFor(() => {
       const tabs = screen.getAllByRole('tab');
       expect(tabs).toHaveLength(6);
@@ -450,7 +476,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('includes dynamic Jalali year 1405 and current year in year selector', async () => {
-    render(<App />);
+    renderApp();
     const curYear = getCurrentJalali().year;
 
     await waitFor(() => {
@@ -464,7 +490,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('toggles language seamlessly between English and Persian', async () => {
-    render(<App />);
+    renderApp();
     await waitFor(() => {
       expect(screen.getByText('فارسی')).toBeInTheDocument();
     });
@@ -487,7 +513,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('renders Net Debts & Receivables KPI card on Overview and moves Double-Entry Invariant pill to AccountsView', async () => {
-    render(<App />);
+    renderApp();
     await waitFor(() => {
       expect(screen.getByText('Net Debts & Receivables')).toBeInTheDocument();
       expect(screen.getByTestId('net-debts-value')).toHaveTextContent('+1,000 k-Toman');
@@ -506,7 +532,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('opens QuickEntryModal on pressing N keyboard shortcut and closes on Escape', async () => {
-    render(<App />);
+    renderApp();
 
     fireEvent.keyDown(window, { key: 'n', code: 'KeyN' });
 
@@ -522,7 +548,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('opens AddCategoryModal and renders visual icon picker', async () => {
-    render(<App />);
+    renderApp();
 
     const addCatBtn = screen.getAllByTitle('Create Custom Category')[0];
     fireEvent.click(addCatBtn);
@@ -538,7 +564,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   it('opens EditTransactionModal from TransactionsView and calls api.updateTransaction', async () => {
     vi.mocked(api.getTransactions).mockResolvedValue([SAMPLE_TX, VOIDED_TX]);
 
-    render(<App />);
+    renderApp();
 
     const ledgerTab = screen.getByRole('tab', { name: /Transactions/i });
     fireEvent.click(ledgerTab);
@@ -578,7 +604,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('allows setting a category budget cap in BudgetsView and calls api.upsertBudget', async () => {
-    render(<App />);
+    renderApp();
 
     const budgetsTab = screen.getByRole('tab', { name: /Budgets/i });
     fireEvent.click(budgetsTab);
@@ -622,7 +648,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       ],
     });
 
-    render(<App />);
+    renderApp();
 
     const analyticsTab = screen.getByRole('tab', { name: /Analytics/i });
     fireEvent.click(analyticsTab);
@@ -639,7 +665,8 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
           'cat-1',
           expect.any(Number),
           expect.any(Number),
-          'month'
+          'month',
+          expect.any(AbortSignal)
         );
         expect(screen.getByText(/Category Breakdown/i)).toBeInTheDocument();
       },
@@ -648,7 +675,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('navigates to Debts tab, displays debt with origin badge, and opens Top-Up modal', async () => {
-    render(<App />);
+    renderApp();
 
     const debtsTab = screen.getByRole('tab', { name: /^Debts/i });
     fireEvent.click(debtsTab);
@@ -668,7 +695,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('opens AddDebtModal with dual receivable origin toggles', async () => {
-    render(<App />);
+    renderApp();
 
     const debtsTab = screen.getByRole('tab', { name: /^Debts/i });
     fireEvent.click(debtsTab);
@@ -687,7 +714,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('supports QuickEntryModal quick chips, Today/Yesterday date pills, and collapsible SMS Paste toggle', async () => {
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByText('FinFlow')).toBeInTheDocument();
@@ -734,7 +761,8 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
           type: 'EXPENSE',
           account_id: 'acc-1',
           date: getTehranJalaliOffset(-1).formatted,
-        })
+        }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) })
       );
     });
   });
@@ -782,7 +810,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       },
     ]);
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByText('Snapp Ride 1')).toBeInTheDocument();
@@ -806,7 +834,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('switches PeriodRangeSelector to 30d, updates period_label across views, and calls multi-range APIs', async () => {
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByTestId('range-btn-30d')).toBeInTheDocument();
@@ -815,17 +843,26 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     fireEvent.click(screen.getByTestId('range-btn-30d'));
 
     await waitFor(() => {
-      expect(api.getAnalyticsOverview).toHaveBeenCalledWith(undefined, undefined, '30d');
-      expect(api.getTransactions).toHaveBeenCalledWith({
-        range: '30d',
-        year: undefined,
-        month: undefined,
-        limit: 100,
-      });
-      expect(api.getJalaliHeatmap).toHaveBeenCalledWith(undefined, undefined, '30d');
+      expect(api.getAnalyticsOverview).toHaveBeenCalledWith(
+        undefined,
+        undefined,
+        '30d',
+        expect.any(AbortSignal)
+      );
+      expect(api.getTransactions).toHaveBeenCalledWith(
+        {
+          range: '30d',
+          year: undefined,
+          month: undefined,
+          limit: 100,
+        },
+        expect.any(AbortSignal)
+      );
       expect(screen.getByTestId('overview-inflow-period')).toHaveTextContent('Last 30 Days');
       expect(screen.getByTestId('overview-period-badge')).toHaveTextContent('Last 30 Days');
     });
+    // Non-overview analytics query stays lazy until Analytics tab is opened
+    expect(api.getJalaliHeatmap).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
     await waitFor(() => {
@@ -834,6 +871,12 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
     await waitFor(() => {
+      expect(api.getJalaliHeatmap).toHaveBeenCalledWith(
+        undefined,
+        undefined,
+        '30d',
+        expect.any(AbortSignal)
+      );
       expect(screen.getByTestId('analytics-period-badge')).toHaveTextContent('Last 30 Days');
       expect(screen.queryByLabelText('Analytics Month')).not.toBeInTheDocument();
     });
@@ -899,7 +942,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       };
     });
 
-    render(<App />);
+    renderApp();
     fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
     fireEvent.click(screen.getByTestId('range-btn-30d'));
 
@@ -911,7 +954,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     fireEvent.click(crossMonthDayBtns[0]);
 
     await waitFor(() => {
-      expect(api.getHeatmapDay).toHaveBeenCalledWith(29, 1404, 12);
+      expect(api.getHeatmapDay).toHaveBeenCalledWith(29, 1404, 12, expect.any(AbortSignal));
     });
 
     // Close day inspector if open, then test 1y monthly rollup drill
@@ -925,7 +968,12 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     fireEvent.click(within(screen.getByTestId('heatmap-month-grid')).getByText('Khordad 1405'));
 
     await waitFor(() => {
-      expect(api.getAnalyticsOverview).toHaveBeenCalledWith(1405, 3, 'month');
+      expect(api.getAnalyticsOverview).toHaveBeenCalledWith(
+        1405,
+        3,
+        'month',
+        expect.any(AbortSignal)
+      );
       expect(screen.getByTestId('analytics-period-badge')).toHaveTextContent('Khordad 1405');
     });
   });
@@ -947,7 +995,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       ],
     });
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       const charts = screen.getAllByTestId('mock-echarts');
@@ -957,7 +1005,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('renders v2.3 version pill, non-clipping wrapped desktop nav, and MobileBottomNav with More sheet', async () => {
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByText('v2.3')).toBeInTheDocument();
@@ -1018,7 +1066,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       return page1;
     });
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       const txTab = screen.getByRole('tab', { name: /^Transactions/i });
@@ -1039,7 +1087,8 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
         expect.objectContaining({
           offset: 2,
           limit: 100,
-        })
+        }),
+        expect.any(AbortSignal)
       );
       expect(screen.getByText('Third Tx')).toBeInTheDocument();
       expect(screen.queryByTestId('load-more-transactions-btn')).not.toBeInTheDocument();
@@ -1070,7 +1119,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       status: 'ON_TRACK',
     });
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByText('Period Progress')).toBeInTheDocument();
@@ -1109,7 +1158,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
       },
     ]);
 
-    render(<App />);
+    renderApp();
 
     fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
 
@@ -1126,7 +1175,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   it('shows Retry banner, unknown ledger badge, and em-dash instead of fake 0 k-Toman when balance-sheet rejects (500)', async () => {
     vi.mocked(api.getBalanceSheet).mockRejectedValue(new Error('500 Internal Server Error'));
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByTestId('partial-error-banner')).toBeInTheDocument();
@@ -1149,7 +1198,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   it('shows Retry banner and em-dash instead of fake 0 k-Toman when /analytics/overview rejects (500)', async () => {
     vi.mocked(api.getAnalyticsOverview).mockRejectedValue(new Error('500 Internal Server Error'));
 
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByTestId('partial-error-banner')).toBeInTheDocument();
@@ -1163,7 +1212,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('preserves last known good data on transient refresh failure while showing Retry banner', async () => {
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.getByTestId('monthly-inflow-value')).toHaveTextContent('1,200 k-Toman');
@@ -1185,7 +1234,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     vi.mocked(api.getTransactions).mockResolvedValue([SAMPLE_TX]);
     vi.mocked(api.deleteTransaction).mockRejectedValueOnce(new Error('Delete rejected by server'));
 
-    render(<App />);
+    renderApp();
 
     fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
 
@@ -1213,7 +1262,7 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
   });
 
   it('shows and hides offline banner in response to browser offline/online events', async () => {
-    render(<App />);
+    renderApp();
 
     await waitFor(() => {
       expect(screen.queryByTestId('offline-banner')).not.toBeInTheDocument();
@@ -1246,5 +1295,173 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     expect(screen.getByText('Boom render crash')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reload page/i })).toBeInTheDocument();
     consoleSpy.mockRestore();
+  });
+
+  it('hides Create Account tab in AuthModal when registration is disabled or config fails', async () => {
+    localStorage.clear();
+    useAuthStore.setState({ user: null, isAuthenticated: false, isAuthChecking: false });
+    vi.mocked(api.auth.me).mockRejectedValue(new ApiError('Unauthorized', 401));
+    vi.mocked(api.auth.refresh).mockRejectedValue(new ApiError('Unauthorized', 401));
+    vi.mocked(api.auth.config).mockResolvedValueOnce({ allow_public_registration: false });
+
+    const { unmount } = renderApp();
+
+    await waitFor(() => {
+      expect(api.auth.config).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Welcome Back')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Create Account' })).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api.auth.config).mockRejectedValueOnce(new Error('network error'));
+    const { unmount: unmountErr } = renderApp();
+    await waitFor(() => {
+      expect(api.auth.config).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('Welcome Back')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Create Account' })).not.toBeInTheDocument();
+    unmountErr();
+
+    vi.mocked(api.auth.config).mockResolvedValueOnce({ allow_public_registration: true });
+    renderApp();
+    expect(await screen.findByRole('button', { name: 'Create Account' })).toBeInTheDocument();
+
+    // Restore default mocks for subsequent tests
+    vi.mocked(api.auth.me).mockResolvedValue(MOCK_USER);
+    vi.mocked(api.auth.refresh).mockResolvedValue({
+      access_token: 'test-jwt-token',
+      token_type: 'bearer',
+      user: MOCK_USER,
+    });
+  });
+
+  it('lazy-enables analytics and budgets queries only when their tabs are visited', async () => {
+    renderApp();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('monthly-inflow-value')).toHaveTextContent('1,200 k-Toman');
+    });
+
+    expect(api.getSankey).not.toHaveBeenCalled();
+    expect(api.getJalaliHeatmap).not.toHaveBeenCalled();
+    expect(api.getOutliers).not.toHaveBeenCalled();
+    expect(api.getBudgets).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
+    await waitFor(() => {
+      expect(api.getSankey).toHaveBeenCalledTimes(1);
+      expect(api.getJalaliHeatmap).toHaveBeenCalledTimes(1);
+      expect(api.getOutliers).toHaveBeenCalledTimes(1);
+    });
+    expect(api.getBudgets).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Budgets' }));
+    await waitFor(() => {
+      expect(api.getBudgets).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('uses debounced server-side search and category filter in TransactionsView', async () => {
+    vi.mocked(api.getTransactions).mockImplementation(async (params) => {
+      if (params?.search === 'REF-42') {
+        return [{ ...SAMPLE_TX, id: 'tx-ref', description: 'Utility REF', reference_number: 'REF-42' }];
+      }
+      if (params?.category_id === 'cat-1') {
+        return [{ ...SAMPLE_TX, id: 'tx-cat', description: 'Filtered Cat Tx' }];
+      }
+      return [SAMPLE_TX];
+    });
+
+    renderApp();
+    fireEvent.click(screen.getByRole('tab', { name: /^Transactions/i }));
+
+    const searchInput = await screen.findByPlaceholderText(/Search/i);
+    fireEvent.change(searchInput, { target: { value: 'REF-42' } });
+
+    await waitFor(
+      () => {
+        expect(api.getTransactions).toHaveBeenCalledWith(
+          expect.objectContaining({ search: 'REF-42' }),
+          expect.any(AbortSignal)
+        );
+        expect(screen.getByText('Utility REF')).toBeInTheDocument();
+      },
+      { timeout: 1500 }
+    );
+
+    fireEvent.change(searchInput, { target: { value: '' } });
+    const categorySelect = screen.getByLabelText(/Category/i);
+    fireEvent.change(categorySelect, { target: { value: 'cat-1' } });
+
+    await waitFor(() => {
+      expect(api.getTransactions).toHaveBeenCalledWith(
+        expect.objectContaining({ category_id: 'cat-1' }),
+        expect.any(AbortSignal)
+      );
+      expect(screen.getByText('Filtered Cat Tx')).toBeInTheDocument();
+    });
+  });
+
+  it('reuses idempotency key on retry and rotates key after input change or success in QuickEntryModal', async () => {
+    vi.mocked(api.createQuickEntry)
+      .mockRejectedValueOnce(new Error('Transient network failure'))
+      .mockResolvedValueOnce({} as any)
+      .mockResolvedValueOnce({} as any);
+
+    renderApp();
+    await waitFor(() => {
+      expect(screen.getByText('FinFlow')).toBeInTheDocument();
+    });
+
+    fireEvent.keyDown(window, { key: 'n', code: 'KeyN' });
+    const amountInput = await screen.findByLabelText('Amount (k-Toman)');
+    fireEvent.change(amountInput, { target: { value: '120' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Post to Double-Entry Ledger/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Transient network failure')).toBeInTheDocument();
+    });
+    const firstKey = vi.mocked(api.createQuickEntry).mock.calls[0][1]?.idempotencyKey;
+    expect(firstKey).toBeTruthy();
+
+    // Retry without changing inputs reuses exact same key
+    fireEvent.click(submitBtn);
+    await waitFor(() => {
+      expect(api.createQuickEntry).toHaveBeenCalledTimes(2);
+    });
+    const retryKey = vi.mocked(api.createQuickEntry).mock.calls[1][1]?.idempotencyKey;
+    expect(retryKey).toBe(firstKey);
+
+    // After success, reopening & submitting generates a brand new key
+    fireEvent.keyDown(window, { key: 'n', code: 'KeyN' });
+    const amountInput2 = await screen.findByLabelText('Amount (k-Toman)');
+    fireEvent.change(amountInput2, { target: { value: '120' } });
+    fireEvent.click(screen.getByRole('button', { name: /Post to Double-Entry Ledger/i }));
+
+    await waitFor(() => {
+      expect(api.createQuickEntry).toHaveBeenCalledTimes(3);
+    });
+    const thirdKey = vi.mocked(api.createQuickEntry).mock.calls[2][1]?.idempotencyKey;
+    expect(thirdKey).toBeTruthy();
+    expect(thirdKey).not.toBe(firstKey);
+  });
+
+  it('clears TanStack Query cache on logout', async () => {
+    const qc = createTestQueryClient();
+    const clearSpy = vi.spyOn(qc, 'clear');
+
+    renderApp(qc);
+    await waitFor(() => {
+      expect(screen.getByTestId('monthly-inflow-value')).toHaveTextContent('1,200 k-Toman');
+    });
+
+    const logoutBtn = screen.getAllByTitle(/Logout|Sign Out/i)[0];
+    fireEvent.click(logoutBtn);
+
+    await waitFor(() => {
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

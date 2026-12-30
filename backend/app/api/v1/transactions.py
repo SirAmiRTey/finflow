@@ -414,7 +414,11 @@ async def list_transactions(
 
     if search:
         escaped_search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        conditions.append(Transaction.description.ilike(f"%{escaped_search}%", escape="\\"))
+        pattern = f"%{escaped_search}%"
+        conditions.append(
+            Transaction.description.ilike(pattern, escape="\\")
+            | Transaction.reference_number.ilike(pattern, escape="\\")
+        )
 
     count_query = select(func.count(distinct(Transaction.id))).where(*conditions)
     query = (

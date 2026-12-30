@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   X,
   Calendar,
@@ -10,10 +11,11 @@ import {
   Loader2,
   Scale,
 } from 'lucide-react';
-import { api, HeatmapDayDTO, TransactionDTO } from '../lib/api';
+import { api, TransactionDTO } from '../lib/api';
 import { formatDigits, formatKToman } from '../lib/currency';
 import { formatJalaliMonthName } from '../lib/jalali';
 import { Language, translations } from '../lib/i18n';
+import { queryKeys } from '../lib/queryKeys';
 import { CategoryBadge } from './CategoryBadge';
 
 export interface HeatmapDayInspectorProps {
@@ -43,38 +45,20 @@ export const HeatmapDayInspector: React.FC<HeatmapDayInspectorProps> = ({
   lang = 'en',
 }) => {
   const t = translations[lang];
-  const [data, setData] = useState<HeatmapDayDTO | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen || day === null) return;
-    let cancelled = false;
+  const dayQuery = useQuery({
+    queryKey: queryKeys.heatmapDay(day ?? 0, year, month),
+    queryFn: ({ signal }) => api.getHeatmapDay(day!, year, month, signal),
+    enabled: isOpen && day !== null,
+  });
 
-    const loadDay = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await api.getHeatmapDay(day, year, month);
-        if (!cancelled) {
-          setData(res);
-        }
-      } catch (err: unknown) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load day transactions.');
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadDay();
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, day, year, month]);
+  const data = dayQuery.data ?? null;
+  const loading = dayQuery.isPending;
+  const error = dayQuery.isError
+    ? dayQuery.error instanceof Error
+      ? dayQuery.error.message
+      : 'Failed to load day transactions.'
+    : null;
 
   useEffect(() => {
     if (!isOpen) return;

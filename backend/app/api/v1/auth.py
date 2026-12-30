@@ -3,6 +3,7 @@ import re
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.config import settings
@@ -343,6 +344,17 @@ async def logout(
 
     _clear_auth_cookies(response)
     return {"success": True}
+
+
+class AuthConfigResponse(BaseModel):
+    allow_public_registration: bool
+
+
+@router.get("/config", response_model=AuthConfigResponse)
+async def get_auth_config():
+    return AuthConfigResponse(
+        allow_public_registration=bool(settings.ALLOW_PUBLIC_REGISTRATION)
+    )
 
 
 @router.get("/me", response_model=UserRead)
