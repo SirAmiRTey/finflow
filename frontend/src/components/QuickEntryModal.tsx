@@ -12,7 +12,6 @@ import {
   Plus,
   Calendar,
   MessageSquareText,
-  Sparkles,
 } from 'lucide-react';
 import { api, AccountDTO, CategoryDTO, ParsedSMSDTO, TransactionDTO } from '../lib/api';
 import {
@@ -446,7 +445,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
             <div className="space-y-3 p-3.5 rounded-xl bg-sunken border border-default">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-primary flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-accent-text" />
+                  <MessageSquareText className="w-3.5 h-3.5 text-accent-text" />
                   <span>{t.smsParserHeader}</span>
                 </label>
                 <button

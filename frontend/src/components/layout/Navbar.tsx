@@ -1,7 +1,6 @@
 import React from 'react';
 import {
-  Layers,
-  Sparkles,
+  Plus,
   RotateCw,
   Globe,
   Tag,
@@ -12,6 +11,7 @@ import { AlertItemDTO, AlertTargetTab, BalanceSheetDTO, UserDTO } from '../../li
 import { formatKToman } from '../../lib/currency';
 import { Language, translations } from '../../lib/i18n';
 import { AlertsBell } from '../AlertsBell';
+import { FinFlowLogo } from '../FinFlowLogo';
 import {
   PeriodRangeSelector,
   TimeRange,
@@ -89,18 +89,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           {/* Logo & Brand */}
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-subtle border border-accent-border flex items-center justify-center text-accent-text shadow-sm flex-shrink-0">
-              <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-accent-text" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sunken border border-accent-border flex items-center justify-center shadow-sm flex-shrink-0">
+              <FinFlowLogo data-testid="finflow-brand-mark" className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-primary">
-                  {t.brandName}
-                </h1>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent-subtle text-accent-text font-semibold border border-accent-border hidden xs:inline tabular-nums" dir="ltr">
-                  v2.3
-                </span>
-              </div>
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-primary leading-tight">
+                {t.brandName}
+              </h1>
               <p className="text-[10px] sm:text-[11px] text-muted hidden 2xl:block">
                 {t.brandTagline}
               </p>
@@ -184,9 +179,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="btn-primary text-xs py-2 px-3.5 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title={t.pressNShortcut}
             >
-              <Sparkles className="w-4 h-4" />
+              <Plus className="w-4 h-4 stroke-[2.25]" />
               <span className="font-semibold">{t.quickEntryBtn}</span>
-              <span className="text-[11px] opacity-80 tabular-nums">[N]</span>
+              <kbd className="text-[10px] opacity-75 font-mono tabular-nums">[N]</kbd>
             </button>
 
             {/* User Pill & Sign Out */}
@@ -283,7 +278,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onOpenQuickEntry}
             className="btn-primary sm:hidden text-xs py-1.5 px-3 flex-shrink-0 ms-auto"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 stroke-[2.25]" />
             <span className="font-semibold">{t.quickEntryBtn}</span>
           </button>
         </div>

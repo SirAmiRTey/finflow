@@ -197,7 +197,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               aria-label={`${t.quickEntryBtn} [N]`}
               title={t.pressNShortcut}
-              className="-mt-4 w-12 h-12 min-h-[44px] min-w-[44px] rounded-full bg-accent-solid hover:bg-accent-solid-hover text-white border-2 border-accent-border shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mt-4 w-12 h-12 min-h-[44px] min-w-[44px] rounded-full bg-accent-solid hover:bg-accent-solid-hover text-on-accent border-2 border-accent-border shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Plus className="w-5 h-5" />
             </button>

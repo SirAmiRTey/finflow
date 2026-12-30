@@ -6,7 +6,6 @@ import {
   User as UserIcon,
   ArrowRight,
   ShieldCheck,
-  Sparkles,
   X,
   AlertCircle,
   Loader2,
@@ -15,6 +14,7 @@ import { api } from '../lib/api';
 import { Language, translations } from '../lib/i18n';
 import { queryKeys } from '../lib/queryKeys';
 import { useAuthStore } from '../store/useAuthStore';
+import { FinFlowLogo } from './FinFlowLogo';
 
 export interface AuthModalProps {
   isOpen: boolean;
@@ -130,13 +130,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-accent-subtle border border-accent-border mb-3 text-accent-text">
-            <Sparkles className="w-6 h-6" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-sunken border border-accent-border mb-3.5 shadow-sm">
+            <FinFlowLogo className="w-7 h-7" />
           </div>
           <h2 id="auth-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
             {effectiveIsSignUp ? t.authCreateAccountTitle : t.authWelcomeBack}
           </h2>
-          <p className="text-xs text-muted mt-1">
+          <p className="text-xs text-muted mt-1.5">
             {effectiveIsSignUp ? t.authSubtitleSignUp : t.authSubtitleSignIn}
           </p>
         </div>

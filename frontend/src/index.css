@@ -46,74 +46,74 @@
   color-scheme: dark;
   --font-ui: 'YekanBakh', system-ui, sans-serif;
 
-  /* Tier 1: Primitives (Linear Minimal Graphite, OKLCH -> sRGB gamut-safe hexes) */
-  /* Neutral Graphite (0% neon, crisp neutral dark) */
-  --graphite-975: #08090B;
-  --graphite-950: #0E0F12;
-  --graphite-900: #16171C;
-  --graphite-850: #1F2028;
-  --graphite-800: #262832;
-  --graphite-750: #2B2D37;
-  --graphite-700: #383B47;
-  --graphite-600: #626572;
-  --graphite-500: #7C8190;
-  --graphite-400: #A9AEBA;
-  --graphite-300: #CCD0D9;
-  --graphite-100: #F4F5F7;
-  --graphite-50: #F7F8FA;
+  /* Tier 1: Primitives (Sovereign Obsidian & Warm Brass, sRGB gamut-safe hexes) */
+  /* Warm Obsidian Charcoal (calm architectural dark, zero neon) */
+  --obsidian-975: #0B0C0B;
+  --obsidian-950: #101210;
+  --obsidian-900: #171917;
+  --obsidian-850: #202320;
+  --obsidian-800: #282C28;
+  --obsidian-750: #262A26;
+  --obsidian-700: #323732;
+  --obsidian-600: #525750;
+  --obsidian-500: #868279;
+  --obsidian-400: #A5A196;
+  --obsidian-300: #CFCBC0;
+  --obsidian-100: #F2F0EA;
+  --obsidian-50: #F7F5F0;
 
-  /* Linear Indigo Accent */
-  --indigo-950: #222544;
-  --indigo-900: #2E3361;
-  --indigo-800: #383E73;
-  --indigo-700: #4C57BE;
-  --indigo-600: #5B66CE;
-  --indigo-500: #717CE0;
-  --indigo-400: #ADB6FF;
-  --indigo-300: #C5CCFF;
+  /* Matte Warm Brass Brand Accent */
+  --brass-950: #2A2213;
+  --brass-900: #42341A;
+  --brass-800: #4F3D1E;
+  --brass-700: #B38637;
+  --brass-600: #C89B4B;
+  --brass-500: #D4AE62;
+  --brass-400: #E5C483;
+  --brass-300: #F2DFB6;
 
-  /* Income: Muted Mint-Emerald */
-  --emerald-950: #11291D;
-  --emerald-800: #1D4B34;
-  --emerald-600: #268051;
-  --emerald-400: #6ED39D;
+  /* Income: Calm Emerald (strictly separated from brass) */
+  --emerald-950: #11241A;
+  --emerald-800: #1F4A34;
+  --emerald-600: #2F855A;
+  --emerald-400: #6BCB97;
 
-  /* Expense: Muted Rose */
-  --rose-950: #371A1D;
-  --rose-800: #6D2F35;
-  --rose-600: #BD464F;
-  --rose-400: #FF9CA1;
+  /* Expense: Soft Coral-Rose */
+  --rose-950: #2C1717;
+  --rose-800: #5E2C2B;
+  --rose-600: #AD4845;
+  --rose-400: #EC9491;
 
-  /* Warning: Muted Amber */
-  --amber-950: #302611;
-  --amber-800: #5D481A;
-  --amber-600: #906A14;
-  --amber-400: #E8BF62;
+  /* Warning: Muted Ochre-Amber */
+  --amber-950: #2A2112;
+  --amber-800: #57421D;
+  --amber-600: #9A7225;
+  --amber-400: #E5B965;
 
   /* Tier 2: Semantic Role Tokens */
-  --color-bg-canvas: var(--graphite-950);
-  --color-bg-surface: var(--graphite-900);
-  --color-bg-elevated: var(--graphite-850);
-  --color-bg-sunken: var(--graphite-975);
-  --color-bg-hover: var(--graphite-800);
+  --color-bg-canvas: var(--obsidian-950);
+  --color-bg-surface: var(--obsidian-900);
+  --color-bg-elevated: var(--obsidian-850);
+  --color-bg-sunken: var(--obsidian-975);
+  --color-bg-hover: var(--obsidian-800);
 
-  --color-border-subtle: var(--graphite-750);
-  --color-border-default: var(--graphite-700);
-  --color-border-strong: var(--graphite-600);
-  --color-separator: var(--graphite-750);
+  --color-border-subtle: var(--obsidian-750);
+  --color-border-default: var(--obsidian-700);
+  --color-border-strong: var(--obsidian-600);
+  --color-separator: var(--obsidian-750);
 
-  --color-text-primary: var(--graphite-100);
-  --color-text-secondary: var(--graphite-300);
-  --color-text-muted: var(--graphite-400);
-  --color-text-disabled: var(--graphite-500);
-  --color-text-on-accent: var(--graphite-50);
+  --color-text-primary: var(--obsidian-100);
+  --color-text-secondary: var(--obsidian-300);
+  --color-text-muted: var(--obsidian-400);
+  --color-text-disabled: var(--obsidian-500);
+  --color-text-on-accent: var(--obsidian-975);
 
-  --color-accent-solid: var(--indigo-600);
-  --color-accent-solid-hover: var(--indigo-700);
-  --color-accent-subtle: var(--indigo-950);
-  --color-accent-border: var(--indigo-800);
-  --color-accent-text: var(--indigo-400);
-  --color-ring: var(--indigo-400);
+  --color-accent-solid: var(--brass-600);
+  --color-accent-solid-hover: var(--brass-700);
+  --color-accent-subtle: var(--brass-950);
+  --color-accent-border: var(--brass-800);
+  --color-accent-text: var(--brass-400);
+  --color-ring: var(--brass-400);
 
   --color-income-subtle: var(--emerald-950);
   --color-income-border: var(--emerald-800);
@@ -139,10 +139,10 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  --shadow-sm: 0 1px 2px rgba(4, 5, 8, 0.45);
-  --shadow-md: 0 4px 12px rgba(4, 5, 8, 0.48);
-  --shadow-lg: 0 10px 20px rgba(4, 5, 8, 0.55);
-  --shadow-xl: 0 20px 30px rgba(4, 5, 8, 0.62);
+  --shadow-sm: 0 1px 2px rgba(4, 5, 4, 0.45);
+  --shadow-md: 0 4px 12px rgba(4, 5, 4, 0.5);
+  --shadow-lg: 0 10px 24px rgba(4, 5, 4, 0.56);
+  --shadow-xl: 0 20px 32px rgba(4, 5, 4, 0.64);
 }
 
 html[lang="en"],
@@ -219,26 +219,26 @@ th {
   animation: slideUp 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Linear Minimal Graphite Component Primitives */
+/* Sovereign Obsidian & Warm Brass Component Primitives */
 .btn-primary {
   background-color: var(--color-accent-solid);
   color: var(--color-text-on-accent);
   padding: 8px 18px;
   border-radius: 10px;
   font-weight: 600;
-  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms ease;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   box-shadow: var(--shadow-sm);
-  border: 1px solid var(--color-accent-border);
+  border: 1px solid var(--brass-500);
 }
 
 .btn-primary:hover {
   background-color: var(--color-accent-solid-hover);
-  box-shadow: var(--shadow-md);
+  border-color: var(--color-accent-solid);
 }
 
 .btn-primary:active {
@@ -258,7 +258,7 @@ th {
   padding: 8px 16px;
   border-radius: 10px;
   font-weight: 600;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms ease;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -277,10 +277,24 @@ th {
   border-radius: 14px;
   padding: 20px;
   box-shadow: var(--shadow-sm);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease;
 }
 
 .card:hover {
   border-color: var(--color-border-default);
+}
+
+.card-hero {
+  background-color: #181B18;
+  border: 1px solid var(--color-accent-border);
+  border-top: 2px solid var(--color-accent-solid);
+  border-radius: 16px;
+  padding: 22px;
   box-shadow: var(--shadow-md);
+  transition: border-color 180ms ease;
+}
+
+.card-hero:hover {
+  border-color: color-mix(in oklab, var(--color-accent-solid) 65%, transparent);
+  border-top-color: var(--color-accent-text);
 }

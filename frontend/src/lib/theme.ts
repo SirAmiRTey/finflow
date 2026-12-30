@@ -1,102 +1,102 @@
 /**
- * Linear Minimal Graphite central theme constants for ECharts, heatmap buckets,
- * and harmonized qualitative category swatches.
+ * Sovereign Obsidian & Warm Brass central theme constants for ECharts,
+ * heatmap buckets, and harmonized qualitative category swatches.
  *
- * Every value is derived from OKLCH ramps mapped to gamut-safe sRGB hexes
- * and verified against WCAG 2.1 (>= 4.5:1 text) and APCA Lc thresholds.
+ * Every value is sRGB gamut-safe and verified against WCAG 2.1 (>= 4.5:1 text)
+ * contrast thresholds on warm charcoal surfaces.
  */
 
 export const THEME_COLORS = {
   fontFamily: "'YekanBakh', 'Inter', system-ui, sans-serif",
 
-  // Surfaces
-  bgSunken: '#08090B',
-  bgCanvas: '#0E0F12',
-  bgSurface: '#16171C',
-  bgElevated: '#1F2028',
-  bgHover: '#262832',
+  // Surfaces (Warm Obsidian Charcoal)
+  bgSunken: '#0B0C0B',
+  bgCanvas: '#101210',
+  bgSurface: '#171917',
+  bgElevated: '#202320',
+  bgHover: '#282C28',
 
   // Borders
-  borderSubtle: '#2B2D37',
-  borderDefault: '#383B47',
-  borderStrong: '#626572',
-  separator: '#2B2D37',
+  borderSubtle: '#262A26',
+  borderDefault: '#323732',
+  borderStrong: '#525750',
+  separator: '#262A26',
 
-  // Text
-  textPrimary: '#F4F5F7',
-  textSecondary: '#CCD0D9',
-  textMuted: '#A9AEBA',
-  textDisabled: '#7C8190',
-  textOnAccent: '#F7F8FA',
+  // Text (Warm Ivory)
+  textPrimary: '#F2F0EA',
+  textSecondary: '#CFCBC0',
+  textMuted: '#A5A196',
+  textDisabled: '#868279',
+  textOnAccent: '#0B0C0B',
 
-  // Primary Accent (Linear Indigo)
-  accentSolid: '#5B66CE',
-  accentSolidHover: '#4C57BE',
-  accentSubtle: '#222544',
-  accentBorder: '#383E73',
-  accentText: '#ADB6FF',
-  accentMid: '#717CE0',
-  accentLight: '#C5CCFF',
+  // Primary Brand Accent (Matte Warm Brass)
+  accentSolid: '#C89B4B',
+  accentSolidHover: '#B38637',
+  accentSubtle: '#2A2213',
+  accentBorder: '#4F3D1E',
+  accentText: '#E5C483',
+  accentMid: '#D4AE62',
+  accentLight: '#F2DFB6',
 
-  // Semantic Status
-  incomeSubtle: '#11291D',
-  incomeBorder: '#1D4B34',
-  incomeSolid: '#268051',
-  incomeText: '#6ED39D',
+  // Semantic Status (strictly separated from brass)
+  incomeSubtle: '#11241A',
+  incomeBorder: '#1F4A34',
+  incomeSolid: '#2F855A',
+  incomeText: '#6BCB97',
 
-  expenseSubtle: '#371A1D',
-  expenseBorder: '#6D2F35',
-  expenseSolid: '#BD464F',
-  expenseText: '#FF9CA1',
+  expenseSubtle: '#2C1717',
+  expenseBorder: '#5E2C2B',
+  expenseSolid: '#AD4845',
+  expenseText: '#EC9491',
 
-  warningSubtle: '#302611',
-  warningBorder: '#5D481A',
-  warningSolid: '#906A14',
-  warningText: '#E8BF62',
+  warningSubtle: '#2A2112',
+  warningBorder: '#57421D',
+  warningSolid: '#9A7225',
+  warningText: '#E5B965',
 
   // Chart-specific semantic tokens
   chart: {
-    tooltipBg: '#16171C',
-    tooltipBorder: '#383B47',
-    tooltipText: '#F4F5F7',
-    axisLine: '#383B47',
-    splitLine: '#1F2028',
-    idealLine: '#7C8190',
-    actualLine: '#ADB6FF',
-    actualAreaStart: 'rgba(173, 182, 255, 0.24)',
-    actualAreaEnd: 'rgba(173, 182, 255, 0.0)',
-    projectedLine: '#FF9CA1',
-    sankeyIncomeNode: '#6ED39D',
-    sankeyAccountNode: '#717CE0',
-    sankeyExpenseNode: '#BD464F',
+    tooltipBg: '#171917',
+    tooltipBorder: '#323732',
+    tooltipText: '#F2F0EA',
+    axisLine: '#323732',
+    splitLine: '#202320',
+    idealLine: '#868279',
+    actualLine: '#E5C483',
+    actualAreaStart: 'rgba(229, 196, 131, 0.22)',
+    actualAreaEnd: 'rgba(229, 196, 131, 0.0)',
+    projectedLine: '#EC9491',
+    sankeyIncomeNode: '#6BCB97',
+    sankeyAccountNode: '#C89B4B',
+    sankeyExpenseNode: '#AD4845',
   },
 
-  // 4-step Linear Indigo intensity ramp for JalaliHeatmapChart (all text pairs >= 4.66:1 WCAG AA)
+  // 4-step Warm Brass / Amber-Gold intensity ramp for JalaliHeatmapChart (all text pairs >= 5.96:1 WCAG AA)
   heatmap: {
     zero: {
-      bg: '#0E0F12',
-      border: '#2B2D37',
-      text: '#A9AEBA',
+      bg: '#101210',
+      border: '#262A26',
+      text: '#A5A196',
     },
     low: {
-      bg: '#222544',
-      border: '#383E73',
-      text: '#C5CCFF',
+      bg: '#2A2213',
+      border: '#4F3D1E',
+      text: '#E5C483',
     },
     moderate: {
-      bg: '#2E3361',
-      border: '#4C57BE',
-      text: '#D5DAFF',
+      bg: '#42341A',
+      border: '#8A672C',
+      text: '#F2DFB6',
     },
     high: {
-      bg: '#4C57BE',
-      border: '#717CE0',
-      text: '#F7F8FA',
+      bg: '#B38637',
+      border: '#D4AE62',
+      text: '#0B0C0B',
     },
     peak: {
-      bg: '#5B66CE',
-      border: '#ADB6FF',
-      text: '#F7F8FA',
+      bg: '#C89B4B',
+      border: '#F2DFB6',
+      text: '#0B0C0B',
     },
   },
 } as const;
@@ -108,21 +108,21 @@ export interface CategorySwatchMeta {
 
 /**
  * 12 harmonized, sRGB-safe, perceptually lightness-matched
- * qualitative category colors. Every swatch passes >= 8.5:1 WCAG contrast on bgSurface.
+ * qualitative category colors. Every swatch passes >= 7.0:1 WCAG contrast on bgSurface.
  */
 export const CATEGORY_SWATCH_META: readonly CategorySwatchMeta[] = [
-  { name: 'Indigo', hex: '#ADB6FF' },
-  { name: 'Cobalt', hex: '#87B8FF' },
-  { name: 'Sky', hex: '#6BC5E8' },
-  { name: 'Teal', hex: '#62CCB8' },
-  { name: 'Mint', hex: '#6ED39D' },
-  { name: 'Olive', hex: '#B8C26E' },
-  { name: 'Amber', hex: '#E8BF62' },
-  { name: 'Coral', hex: '#F5A17D' },
-  { name: 'Rose', hex: '#FF9CA1' },
-  { name: 'Mauve', hex: '#EB9BC4' },
-  { name: 'Plum', hex: '#D2A2EA' },
-  { name: 'Lavender', hex: '#B8ADFA' },
+  { name: 'Brass', hex: '#E5C483' },
+  { name: 'Bronze', hex: '#D4A56A' },
+  { name: 'Copper', hex: '#DA9274' },
+  { name: 'Coral', hex: '#EC9491' },
+  { name: 'Rose', hex: '#E89EB0' },
+  { name: 'Mauve', hex: '#CFA0C8' },
+  { name: 'Slate', hex: '#A9B2C0' },
+  { name: 'Steel', hex: '#8DB3CC' },
+  { name: 'Teal', hex: '#6EC4B4' },
+  { name: 'Emerald', hex: '#6BCB97' },
+  { name: 'Sage', hex: '#9EC486' },
+  { name: 'Olive', hex: '#BFC072' },
 ] as const;
 
 export const CATEGORY_SWATCHES: readonly string[] = CATEGORY_SWATCH_META.map((s) => s.hex);
