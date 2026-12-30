@@ -8,3 +8,9 @@ description = "Allow dummy CI test SECRET_KEY literal in ci.yml (present in git 
 condition = "AND"
 paths = ['''^\.github/workflows/ci\.yml$''']
 regexes = ['''ci-test-secret-key-at-least-32-characters-long''']
+
+[[allowlists]]
+description = "Allow dummy change-password fixture in App.test.tsx (present in git history)"
+condition = "AND"
+paths = ['''^frontend/src/App\.test\.tsx$''']
+regexes = ['''^NewStrongPass99$''']
