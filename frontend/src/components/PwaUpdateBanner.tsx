@@ -28,7 +28,7 @@ export const PwaUpdateBanner: React.FC<PwaUpdateBannerProps> = ({ lang }) => {
     <div
       role="status"
       data-testid="pwa-update-banner"
-      className="fixed bottom-20 md:bottom-6 end-4 start-4 md:start-auto z-[60] max-w-sm bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center justify-between gap-3"
+      className="fixed bottom-20 md:bottom-6 end-4 start-4 md:start-auto z-[70] max-w-sm bg-elevated border border-accent-border text-primary px-4 py-3 rounded-xl shadow-xl flex items-center justify-between gap-3"
     >
       <span className="text-xs font-medium">
         {isFa ? 'نسخه جدید آماده است.' : 'A new version is available.'}

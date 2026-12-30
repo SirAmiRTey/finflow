@@ -706,6 +706,7 @@ export default function App() {
           </div>
         )}
         <AuthModal isOpen={true} lang={lang} onToggleLanguage={toggleLanguage} />
+        <PwaUpdateBanner lang={lang} />
       </div>
     );
   }

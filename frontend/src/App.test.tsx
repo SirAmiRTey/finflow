@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Cigarette, Coffee, Folder, Utensils } from 'lucide-react';
 import App from './App';
@@ -466,6 +466,34 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
     expect(api.getTransactions).not.toHaveBeenCalled();
     expect(api.getBalanceSheet).not.toHaveBeenCalled();
     expect(api.getAnalyticsOverview).not.toHaveBeenCalled();
+  });
+
+  it('renders PwaUpdateBanner above AuthModal when unauthenticated', async () => {
+    localStorage.clear();
+    vi.mocked(api.auth.me).mockRejectedValueOnce(new ApiError('Unauthorized', 401));
+    vi.mocked(api.auth.refresh).mockRejectedValueOnce(new ApiError('Unauthorized', 401));
+    useAuthStore.setState({
+      user: null,
+      isAuthenticated: false,
+      isAuthChecking: false,
+    });
+
+    renderApp();
+
+    await waitFor(() => {
+      expect(screen.getByText('Sign In to FinFlow')).toBeInTheDocument();
+    });
+
+    const updateSW = vi.fn();
+    act(() => {
+      window.dispatchEvent(new CustomEvent('finflow:sw-update', { detail: { updateSW } }));
+    });
+
+    const banner = await screen.findByTestId('pwa-update-banner');
+    expect(banner).toBeInTheDocument();
+    expect(banner.className).toContain('z-[70]');
+    fireEvent.click(within(banner).getByRole('button', { name: 'Update' }));
+    expect(updateSW).toHaveBeenCalledTimes(1);
   });
 
   it('renders FinFlow title, English interface, and monthly KPIs from /analytics/overview', async () => {

@@ -3,14 +3,10 @@ title = "FinFlow gitleaks configuration"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Allow dummy CI test SECRET_KEY literal in ci.yml (present in git history)"
-condition = "AND"
-paths = ['''^\.github/workflows/ci\.yml$''']
-regexes = ['''ci-test-secret-key-at-least-32-characters-long''']
-
-[[allowlists]]
-description = "Allow dummy change-password fixture in App.test.tsx (present in git history)"
-condition = "AND"
-paths = ['''^frontend/src/App\.test\.tsx$''']
-regexes = ['''^NewStrongPass99$''']
+[allowlist]
+description = "Allow exact dummy CI/test literals present in git history (v8-compatible syntax; no path/commit wildcards)"
+regexTarget = "secret"
+regexes = [
+  '''^ci-test-secret-key-at-least-32-characters-long$''',
+  '''^NewStrongPass99$''',
+]
