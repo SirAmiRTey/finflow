@@ -1,0 +1,10 @@
+title = "FinFlow gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow dummy CI test SECRET_KEY literal in ci.yml (present in git history)"
+condition = "AND"
+paths = ['''^\.github/workflows/ci\.yml$''']
+regexes = ['''ci-test-secret-key-at-least-32-characters-long''']

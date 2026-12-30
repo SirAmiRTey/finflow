@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import { Cigarette, Coffee, Folder, Utensils } from 'lucide-react';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { api, BudgetRunwayDTO, TransactionListResult } from './lib/api';
+import { api, ApiError, BudgetRunwayDTO, TransactionListResult } from './lib/api';
 import { THEME_COLORS } from './lib/theme';
 import { useAuthStore } from './store/useAuthStore';
 import { getCurrentJalali, getTehranJalaliOffset } from './lib/jalali';
@@ -133,6 +133,21 @@ vi.mock('./lib/api', async () => {
             updated_at: '2025-01-01T00:00:00Z',
           },
         }),
+        refresh: vi.fn().mockResolvedValue({
+          access_token: 'test-jwt-token',
+          token_type: 'bearer',
+          user: {
+            id: 'user-1',
+            username: 'amir',
+            email: 'amir@finflow.ir',
+            full_name: 'Amir Hossein',
+            currency_preference: 'k-toman',
+            is_active: true,
+            created_at: '2025-01-01T00:00:00Z',
+            updated_at: '2025-01-01T00:00:00Z',
+          },
+        }),
+        logout: vi.fn().mockResolvedValue({ success: true }),
         me: vi.fn().mockResolvedValue({
           id: 'user-1',
           username: 'amir',
@@ -326,10 +341,8 @@ vi.mock('./lib/api', async () => {
 });
 
 function seedAuthenticatedSession() {
-  localStorage.setItem('finflow_token', 'test-jwt-token');
   localStorage.setItem('finflow_user', JSON.stringify(MOCK_USER));
   useAuthStore.setState({
-    token: 'test-jwt-token',
     user: MOCK_USER,
     isAuthenticated: true,
     isAuthChecking: false,
@@ -383,8 +396,9 @@ describe('FinFlow App Component (Bilingual, Auth-Gated & Modular)', () => {
 
   it('renders AuthModal when unauthenticated without firing protected data fetches', async () => {
     localStorage.clear();
+    vi.mocked(api.auth.me).mockRejectedValueOnce(new ApiError('Unauthorized', 401));
+    vi.mocked(api.auth.refresh).mockRejectedValueOnce(new ApiError('Unauthorized', 401));
     useAuthStore.setState({
-      token: null,
       user: null,
       isAuthenticated: false,
       isAuthChecking: false,

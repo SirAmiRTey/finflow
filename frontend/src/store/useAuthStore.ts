@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { api, ApiError, AuthResponseDTO, UserDTO } from '../lib/api';
 
-const TOKEN_STORAGE_KEY = 'finflow_token';
+const LEGACY_TOKEN_STORAGE_KEY = 'finflow_token';
 const USER_STORAGE_KEY = 'finflow_user';
 
-function readStoredToken(): string | null {
-  if (typeof localStorage === 'undefined') return null;
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
+function purgeLegacyToken(): void {
+  if (typeof localStorage === 'undefined') return;
+  localStorage.removeItem(LEGACY_TOKEN_STORAGE_KEY);
 }
 
 function readStoredUser(): UserDTO | null {
@@ -20,63 +20,64 @@ function readStoredUser(): UserDTO | null {
   }
 }
 
-function writeStoredAuth(token: string, user: UserDTO): void {
+function writeStoredUser(user: UserDTO): void {
   if (typeof localStorage === 'undefined') return;
-  localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  purgeLegacyToken();
   localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
 }
 
 function clearStoredAuth(): void {
   if (typeof localStorage === 'undefined') return;
-  localStorage.removeItem(TOKEN_STORAGE_KEY);
+  purgeLegacyToken();
   localStorage.removeItem(USER_STORAGE_KEY);
 }
 
 export interface AuthState {
-  token: string | null;
   user: UserDTO | null;
   isAuthenticated: boolean;
   isAuthChecking: boolean;
 
   setAuth: (authResponse: AuthResponseDTO) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   clearUnauthorized: () => void;
 }
 
-const initialToken = readStoredToken();
-const initialUser = initialToken ? readStoredUser() : null;
+purgeLegacyToken();
+const initialUser = readStoredUser();
 
 export const useAuthStore = create<AuthState>((set) => ({
-  token: initialToken,
   user: initialUser,
-  isAuthenticated: Boolean(initialToken),
-  isAuthChecking: Boolean(initialToken),
+  isAuthenticated: Boolean(initialUser),
+  isAuthChecking: true,
 
   setAuth: (authResponse: AuthResponseDTO) => {
-    writeStoredAuth(authResponse.access_token, authResponse.user);
+    writeStoredUser(authResponse.user);
     set({
-      token: authResponse.access_token,
       user: authResponse.user,
       isAuthenticated: true,
       isAuthChecking: false,
     });
   },
 
-  logout: () => {
-    clearStoredAuth();
-    set({
-      token: null,
-      user: null,
-      isAuthenticated: false,
-      isAuthChecking: false,
-    });
+  logout: async () => {
+    try {
+      await api.auth.logout();
+    } catch {
+      // Always clear local UI session even when offline or server revoke fails.
+    } finally {
+      clearStoredAuth();
+      set({
+        user: null,
+        isAuthenticated: false,
+        isAuthChecking: false,
+      });
+    }
   },
 
   clearUnauthorized: () => {
     clearStoredAuth();
     set({
-      token: null,
       user: null,
       isAuthenticated: false,
       isAuthChecking: false,
@@ -84,53 +85,61 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   checkAuth: async () => {
-    const storedToken = readStoredToken();
-    if (!storedToken) {
-      clearStoredAuth();
-      set({
-        token: null,
-        user: null,
-        isAuthenticated: false,
-        isAuthChecking: false,
-      });
-      return;
-    }
-
+    purgeLegacyToken();
     const storedUser = readStoredUser();
     set({
-      token: storedToken,
       user: storedUser,
-      isAuthenticated: true,
+      isAuthenticated: Boolean(storedUser),
       isAuthChecking: true,
     });
 
     try {
       const me = await api.auth.me();
-      writeStoredAuth(storedToken, me);
+      writeStoredUser(me);
       set({
-        token: storedToken,
         user: me,
         isAuthenticated: true,
         isAuthChecking: false,
       });
     } catch (err) {
-      // Strictly clear persisted auth only on 401 Unauthorized; preserve token when offline or on 5xx
       if (err instanceof ApiError && err.status === 401) {
-        clearStoredAuth();
-        set({
-          token: null,
-          user: null,
-          isAuthenticated: false,
-          isAuthChecking: false,
-        });
-      } else {
-        set({
-          token: storedToken,
-          user: storedUser,
-          isAuthenticated: true,
-          isAuthChecking: false,
-        });
+        try {
+          const refreshed = await api.auth.refresh();
+          writeStoredUser(refreshed.user);
+          set({
+            user: refreshed.user,
+            isAuthenticated: true,
+            isAuthChecking: false,
+          });
+          return;
+        } catch (refreshErr) {
+          if (
+            refreshErr instanceof ApiError &&
+            (refreshErr.status === 401 || refreshErr.status === 403)
+          ) {
+            clearStoredAuth();
+            set({
+              user: null,
+              isAuthenticated: false,
+              isAuthChecking: false,
+            });
+            return;
+          }
+          // Preserve UI hint on offline/5xx during refresh
+          set({
+            user: storedUser,
+            isAuthenticated: Boolean(storedUser),
+            isAuthChecking: false,
+          });
+          return;
+        }
       }
+      // Strictly clear persisted UI hint only on 401; preserve when offline or on 5xx
+      set({
+        user: storedUser,
+        isAuthenticated: Boolean(storedUser),
+        isAuthChecking: false,
+      });
     }
   },
 }));
