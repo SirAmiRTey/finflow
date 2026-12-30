@@ -44,6 +44,7 @@ services:
       - ENVIRONMENT=${ENVIRONMENT:-production}
       - SEED_DEMO_DATA=${SEED_DEMO_DATA:-false}
       - ALLOW_DEMO_AUTH_FALLBACK=${ALLOW_DEMO_AUTH_FALLBACK:-false}
+      - ALLOW_PUBLIC_REGISTRATION=${ALLOW_PUBLIC_REGISTRATION:-false}
       - SECRET_KEY=${SECRET_KEY:?Set a strong SECRET_KEY in .env}
       - API_V1_STR=${API_V1_STR:-/api/v1}
       - PROJECT_NAME=${PROJECT_NAME:-FinFlow}
