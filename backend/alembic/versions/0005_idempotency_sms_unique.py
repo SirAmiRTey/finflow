@@ -1,6 +1,6 @@
 """Add idempotency_keys table and partial unique index for transaction reference_number
 
-Revision ID: 0005_add_idempotency_and_sms_unique
+Revision ID: 0005_idempotency_sms_unique
 Revises: 0004_add_refresh_tokens
 Create Date: 2026-12-30 00:00:00.000000
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = "0005_add_idempotency_and_sms_unique"
+revision: str = "0005_idempotency_sms_unique"
 down_revision: Union[str, Sequence[str], None] = "0004_add_refresh_tokens"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

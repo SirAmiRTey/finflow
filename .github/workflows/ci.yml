@@ -39,6 +39,55 @@ jobs:
       - name: Run pytest
         run: pytest backend/tests/ -q
 
+  alembic-postgres:
+    name: Alembic Migrations (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: finflow_ci
+          POSTGRES_PASSWORD: ci-test-postgres-password
+          POSTGRES_DB: finflow_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finflow_ci -d finflow_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ENVIRONMENT: test
+      SECRET_KEY: ci-test-secret-key-at-least-32-characters-long
+      DATABASE_URL: postgresql+asyncpg://finflow_ci:ci-test-postgres-password@127.0.0.1:5432/finflow_ci
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run Alembic upgrade head on PostgreSQL 16
+        run: alembic -c backend/alembic.ini upgrade head
+
+      - name: Verify Alembic head and schema objects
+        env:
+          PGPASSWORD: ci-test-postgres-password
+        run: |
+          psql -h 127.0.0.1 -U finflow_ci -d finflow_ci -v ON_ERROR_STOP=1 \
+            -c "SELECT version_num FROM finflow.alembic_version;" \
+            -c "SELECT to_regclass('finflow.idempotency_keys') IS NOT NULL AS idempotency_keys_exists;" \
+            -c "SELECT indexname FROM pg_indexes WHERE schemaname='finflow' AND indexname='uq_transactions_user_source_ref';"
+
   frontend-checks:
     name: Frontend Checks (tsc, vitest, build)
     runs-on: ubuntu-latest
