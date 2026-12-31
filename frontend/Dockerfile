@@ -19,7 +19,7 @@ COPY . .
 RUN pnpm build
 
 # Stage 2: Serve with non-root unprivileged Nginx
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 USER root
 
